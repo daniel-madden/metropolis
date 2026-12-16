@@ -24,7 +24,9 @@ This is a playable experimental reconstruction under active development, not a f
 
 ## Play
 
-Download [`Metropolis-1927-Vertical-City-2.8-Human-Scale.html`](Metropolis-1927-Vertical-City-2.8-Human-Scale.html) from this repository and open it in a modern desktop web browser.
+Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The root entry point is an exact copy of the current archived release, [Version 2.8 — Human Scale Edition](releases/v2.8-human-scale.html).
+
+Browse the [version archive](releases/README.md) and [changelog](CHANGELOG.md) for the project's development history. Historical builds are listed as missing when their original HTML has not yet been recovered.
 
 1. Select **Enter City**.
 2. Begin on the observation balcony overlooking Babel.

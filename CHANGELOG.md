@@ -1,0 +1,69 @@
+# Changelog
+
+Development history as documented in the project README. Descriptions of earlier versions are not evidence that the original executable files have been recovered. See [release archive](releases/README.md) for actual availability.
+
+## Development history
+
+The early prototypes evolved rapidly; the entries below group early milestones where an exact release-by-release record has not been established.
+
+### 0.1.0 — The Heart Machine
+
+- Original approximately 48 KB single-file 3D prototype.
+- Industrial machinery, gantry environment, procedural rendering and audio, and multiple cameras.
+
+### Early campaign, City Life, Living World, and Vertical City iterations
+
+- Expanded into film-inspired chapters and objectives, then interconnected free-roam locations.
+- Added citizens, portals, trains, elevators, upper galleries, and first-person exploration.
+- Reconstructed Babel, the monumental skyline, and the opening observation balcony from visual references.
+- Introduced the Atlas, direct travel, and progressively more detailed city activity.
+
+### 2.0 — Vertical City
+
+- Developed 24-hour occupancy and activity schedules, aircraft corridors, and rooftop searchlights with architectural occlusion.
+- Expanded the city's elevated environments and visual density.
+
+### 2.1 — Refactored
+
+- Consolidated simulation, rendering, and UI organization; introduced spatial indexing and renderer reuse.
+- Added diegetic transit boards, portal plaques, architectural commentary medallions, ambient audio, and Photo/Postcard Mode.
+
+### 2.2 — Uphill
+
+- Introduced continuous elevation surfaces, inclined transportation, stairs, escalators, and multimodal route guidance.
+- Improved pedestrian orientation and three-dimensional aircraft paths.
+
+### 2.3 — Radial City
+
+- Replaced the square surface street plan with a five-spoke, ring-based amphitheater centered on Babel.
+- Rebuilt the five-point crown and terraced tower at monumental scale.
+- Revised climbing railway alignments and restored features from 2.1.
+
+### 2.4 — Archival Edition
+
+- Redesigned the HUD, City Atlas, menus, and PC keyboard controls.
+- Introduced the archival disc-menu aesthetic, interactive map filters, and adjustable camera settings.
+
+### 2.5 — Atmosphere Edition
+
+- Condensed the menu hierarchy and separated the Atlas map from its scrollable directory.
+- Added rain, snow, automatic weather transitions, surface shading, and weather audio.
+
+### 2.6 — Streets & Motoring
+
+- Replaced uniform outer rings with irregular wards, freeways, alleys, traffic circles, and service streets.
+- Added eight driveable automobiles, street-network collision, improved traffic spacing, and aircraft separation guards.
+
+### 2.7 — Civil Engineering Edition
+
+- Regraded road and rail alignments, introduced gravity-aware automobile dynamics, and added the approximately 240-metre Babel collector.
+- Added rack/cable guideways, leveled passenger compartments, reversing railway termini, and terminal housings.
+- Introduced 190 human-scale street-wall buildings and numerical grade audits.
+
+### 2.8 — Human Scale Edition
+
+- Calibrated pedestrians, automobiles, portal openings, floor heights, and curb dimensions in metres.
+- Increased street-wall infill to 270 buildings.
+- Removed identified high-altitude ground-reaching bridge supports and introduced facade-linked architectural connections.
+- Added under-track counterweight representations and refined first-person driving.
+- Retained the original 20 film environments and existing diagnostic interfaces.
