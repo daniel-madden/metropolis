@@ -26,3 +26,9 @@ The archive contains world.json, mesh buffers for 22 scenes, primitive definitio
 The city is a persistent architectural asset. Refactoring the renderer must not silently regenerate the streets, neighborhoods or film environments. Preserve stable asset identities and compare generated geometry, mobility networks and meaningful gameplay journeys. Resolve the documented clearance defects deliberately.
 
 The recovery report established 132 matching mesh buffers and 500 blocked sampled positions. These are historical development-test results, not new exhaustive verification by this repository upload. Exact film fidelity, hardware-accelerated performance and full traversal remain outstanding.
+
+## Civil Survey 3.3
+
+[Survey and reproduction instructions](../RECONSTRUCTION.md) · [Current plan](clearance.svg) · [Before and after register](clearance.csv) · [Current obstacles and surface tests](audit.json) · [Simulation and mesh hashes](simulation.json) · [Camera records](views.json) · [Inherited sources](references.json)
+
+The reassembled ZIP is a generated local copy. The nine original parts remain authoritative.

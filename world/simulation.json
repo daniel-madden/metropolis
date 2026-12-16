@@ -1,0 +1,753 @@
+{
+  "walk": [
+    [
+      "surface",
+      null,
+      0,
+      320,
+      187.53
+    ],
+    [
+      "surface",
+      null,
+      -0.1365037006713138,
+      320,
+      189.4768667394367
+    ],
+    [
+      "surface",
+      null,
+      -0.039024186312336374,
+      320,
+      188.08657751395333
+    ]
+  ],
+  "drive": [
+    [
+      "surface",
+      "car",
+      -9,
+      4.504984632615257,
+      157.00018079276168
+    ],
+    [
+      "surface",
+      "car",
+      -9,
+      4.696985249473925,
+      154.74135000618912
+    ],
+    [
+      "surface",
+      "car",
+      -9,
+      4.721713229419015,
+      154.45043259507042
+    ],
+    [
+      "surface",
+      null,
+      -11,
+      4.721713229419015,
+      154.45043259507042
+    ]
+  ],
+  "lift": [
+    [
+      "surface",
+      "lift",
+      -4.5,
+      13.230648781105325,
+      48
+    ],
+    [
+      "surface",
+      null,
+      -4.5,
+      21.39,
+      48
+    ]
+  ],
+  "transfer": [
+    [
+      "surface",
+      null,
+      -4.290657898294155,
+      21.39,
+      45.01428479249619
+    ],
+    [
+      "surface",
+      null,
+      -4.25057593719706,
+      21.39,
+      44.44262089966715
+    ],
+    [
+      "surface",
+      "rail",
+      -8,
+      21.39,
+      44
+    ],
+    [
+      "surface",
+      null,
+      -4.55,
+      23.15,
+      0
+    ]
+  ],
+  "rail": [
+    [
+      "surface",
+      "rail",
+      -8,
+      21.39,
+      44
+    ],
+    [
+      "surface",
+      "rail",
+      -8,
+      22.22984848484854,
+      23.00378787878653
+    ],
+    [
+      "surface",
+      null,
+      -4.55,
+      23.15,
+      0
+    ]
+  ],
+  "grades": {
+    "maxRoadGrade": 0.09500000000000682,
+    "maxAdhesionRailGrade": 0.040000000000000924,
+    "maxCableGrade": 1.251513298292367,
+    "roadSamples": 3617,
+    "adhesionSamples": 107,
+    "cableSamples": 95,
+    "roadFailures": [],
+    "adhesionFailures": [],
+    "infill": 270,
+    "infillRoadConflicts": 0,
+    "roadProfiles": [
+      {
+        "length": 265.6208677837466,
+        "elevation": 16.75
+      },
+      {
+        "length": 265.6208677837466,
+        "elevation": 16.75
+      }
+    ]
+  },
+  "continuity": {
+    "samples": 29995,
+    "fail": []
+  },
+  "rooms": [
+    "garden",
+    "stadium",
+    "babel",
+    "josaphat",
+    "freder",
+    "night",
+    "house",
+    "lab",
+    "square",
+    "nave",
+    "roof",
+    "workers",
+    "machine",
+    "clock",
+    "heart",
+    "homes",
+    "crypt",
+    "shaft",
+    "gantry",
+    "vision"
+  ],
+  "renderMs": 6287.5,
+  "renderer": "software",
+  "air": {
+    "min": 78.44743462982075,
+    "pairs": 277939,
+    "pass": true
+  },
+  "manifest": {
+    "surface": {
+      "box": {
+        "count": 153537,
+        "sha256": "9cce4fd5ab85c7134ff5dc31a5bc5f1e608ea5b5d40b43d41eb9500108029590"
+      },
+      "cyl": {
+        "count": 2048,
+        "sha256": "74e40c21c348402b3cda4af975e0908214ae20039cff88db85e132c578547e61"
+      },
+      "orb": {
+        "count": 630,
+        "sha256": "387ef1f120e5e9fb97fc7926fcbe19e69c5e9314ad53c8626063d156be8d2c7c"
+      },
+      "ring": {
+        "count": 30,
+        "sha256": "320c7f6078359b1d9a83c3509b2e16b68ed6e645407e6dc12052522082e5450c"
+      },
+      "star": {
+        "count": 3,
+        "sha256": "4b0cf76f350d9ee72474386195602e92d7b5180c1ceedf6287acb082553758fa"
+      },
+      "taper": {
+        "count": 11,
+        "sha256": "327a82f66e2a35fc81cc9b6784d53eced44de13529c796a1119eb9ad0f483ebd"
+      }
+    },
+    "lower": {
+      "box": {
+        "count": 1543,
+        "sha256": "ca2946701f43f44b1e19cc9f1fad25a87ff1bfc1b4eeb3cd403a82f8d1ba8527"
+      },
+      "cyl": {
+        "count": 113,
+        "sha256": "29c63c8861e97cfa8d0fc33290e686ff017fcb90d40c116d64d4ca985de6ecfb"
+      },
+      "orb": {
+        "count": 50,
+        "sha256": "447520ea252274694582f1a3a037df456b102ddcd0743a8b0769af9695f532aa"
+      },
+      "ring": {
+        "count": 11,
+        "sha256": "ad3569208b15971191139fab531a3225b3ec25d1ae2a99955b0ea41402990c78"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "garden": {
+      "box": {
+        "count": 8414,
+        "sha256": "e6604d48b74e3428611fb433d52f2ac3ebb8351217dbb5c46a0a090dc799229f"
+      },
+      "cyl": {
+        "count": 24,
+        "sha256": "f0e724f8c36b93e12078d5fe7091a721b979f19e342ca79b32ed74edcd056231"
+      },
+      "orb": {
+        "count": 30,
+        "sha256": "81c4fe4d46709cec7fedaba02b9a1dd7820af5d6a621ccb8a77571c35ddb3b97"
+      },
+      "ring": {
+        "count": 2,
+        "sha256": "3fd9a338edf1a1182fc712fc3f65672d056ed19ef1bf33fe294b366803169b06"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "stadium": {
+      "box": {
+        "count": 8503,
+        "sha256": "ceebfba658c306e40152c7331f3f1b10450996af76edd7b113e7ce8248c3c83e"
+      },
+      "cyl": {
+        "count": 27,
+        "sha256": "91e3da4c48150d828c5147a01e9cbccc2891390136170975dcd18c989e091cee"
+      },
+      "orb": {
+        "count": 54,
+        "sha256": "545dab3b668c849bc9bea38e6029b2e34cf49d65fbf9ab17c92738375b5a0517"
+      },
+      "ring": {
+        "count": 2,
+        "sha256": "1cb24b71ceb84088d900738280d085252ecc1299c48f64fb1e0c578a9042ece6"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "babel": {
+      "box": {
+        "count": 312,
+        "sha256": "e18ec325f13702a835a3e5685eaae15501082eba573a665fa8da5a09b07102d0"
+      },
+      "cyl": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "orb": {
+        "count": 16,
+        "sha256": "679df3ddccbc75431a3bc607ee1ac9b80474aec0a52a234f78d67a860b7a5652"
+      },
+      "ring": {
+        "count": 1,
+        "sha256": "0c25a82edb702136b32ee0aa4d60ffe67294c6e4e04114c83a60ce71dd281d95"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "josaphat": {
+      "box": {
+        "count": 317,
+        "sha256": "edc384cae665166605201ab09cb41b497eb2ffe8dc638b785e887ef9cc704140"
+      },
+      "cyl": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "orb": {
+        "count": 16,
+        "sha256": "679df3ddccbc75431a3bc607ee1ac9b80474aec0a52a234f78d67a860b7a5652"
+      },
+      "ring": {
+        "count": 1,
+        "sha256": "0c25a82edb702136b32ee0aa4d60ffe67294c6e4e04114c83a60ce71dd281d95"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "freder": {
+      "box": {
+        "count": 320,
+        "sha256": "b57c2d0b88952ffa7cc73f7620dda409df2e6c670aa3edd14a28b60a1ece1078"
+      },
+      "cyl": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "orb": {
+        "count": 18,
+        "sha256": "c444e9dce41650c67380a8bdb891d29a2e09beed4db58b14bd1366d919dd6b00"
+      },
+      "ring": {
+        "count": 2,
+        "sha256": "64aecfacc53120b52563e66c53947212a58db5fc35b823ded3175241e99284be"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "night": {
+      "box": {
+        "count": 11040,
+        "sha256": "59db5aed61c948e9fe1b4612b7cfab642364e81ac8fdf4027a2b23df0f42b10d"
+      },
+      "cyl": {
+        "count": 42,
+        "sha256": "60f6c4bd95f4e8f1818ab8d2e8001cda6571fc2cba405c21a80e47ace72d295f"
+      },
+      "orb": {
+        "count": 79,
+        "sha256": "d6d96a155f5b96cb7c41c8a2e904260dfc497b75f18c78d4466913a767f2c5f4"
+      },
+      "ring": {
+        "count": 1,
+        "sha256": "0c25a82edb702136b32ee0aa4d60ffe67294c6e4e04114c83a60ce71dd281d95"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "house": {
+      "box": {
+        "count": 295,
+        "sha256": "7a84df98f7f503614e695e1c80c622a8920b812fd1922e159b52f3a58f1ddb16"
+      },
+      "cyl": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "orb": {
+        "count": 18,
+        "sha256": "f86321b06bdb3b3a59c5b3f2e90dfe0987d835e848661286e43788a0c865bc71"
+      },
+      "ring": {
+        "count": 3,
+        "sha256": "4af38610536c53798386b1f153612a57311c99b0b5d308847a9c78ba088c1613"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "lab": {
+      "box": {
+        "count": 336,
+        "sha256": "aaa003d63b64860986b2a9a67b20344c217802b2bebbefb9c86244b938dffa7e"
+      },
+      "cyl": {
+        "count": 66,
+        "sha256": "990e1bbc2f7277d553e15bcd0d9bbfcde00502e01cdc4e1d7773851ace0d78d0"
+      },
+      "orb": {
+        "count": 14,
+        "sha256": "e87c3e20830fc7bacf32e9d4dccf7a139b678a4633ad89fc55112a6c5068ba57"
+      },
+      "ring": {
+        "count": 17,
+        "sha256": "e7b56583db6cd58bc8f361ff2af7b3de53d604f8eb0bdd319aa6d1afd27dd42d"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "square": {
+      "box": {
+        "count": 11013,
+        "sha256": "1ed667831c1155a1af0961e02df594e3249fa7b9555108dab561c679fa7a3c48"
+      },
+      "cyl": {
+        "count": 31,
+        "sha256": "60ec26c6321985852660df83b50fa780562fefbfa0e18ba11ecd26f205f14846"
+      },
+      "orb": {
+        "count": 24,
+        "sha256": "7cd57342057fd2c6089439754867932ffdc6dbed8efe71a86f4b5a86792779ea"
+      },
+      "ring": {
+        "count": 4,
+        "sha256": "52fe5a8dab6fcf56517e261865ec841ed4c58c8c3de058cc42be766f3db9b453"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "nave": {
+      "box": {
+        "count": 9962,
+        "sha256": "9c7378cfcda202c897942df8944b3871bf7c9bc3bab83884644988deaa08a86a"
+      },
+      "cyl": {
+        "count": 30,
+        "sha256": "3cb694820d73295a788494116c771b67cacd58662bb15d8ab476aa636d776391"
+      },
+      "orb": {
+        "count": 30,
+        "sha256": "519244d2863ba70d117e915daafcc10456620001fdf52168eb4a491662de2510"
+      },
+      "ring": {
+        "count": 3,
+        "sha256": "813414e786655712f529b3f8241317f095448f7aedf2652f9a3ed9bdd5235fd5"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "roof": {
+      "box": {
+        "count": 10224,
+        "sha256": "0f0bbc127cd1591ed9d9b1f0b8f72ed7e0a9c40bda1f805aadf2a3d91bfc4064"
+      },
+      "cyl": {
+        "count": 6,
+        "sha256": "5b35c9fe693f6ce5d735160fb1a6d5864c23d15cdbe46e777d1ad3adac96e8b9"
+      },
+      "orb": {
+        "count": 8,
+        "sha256": "568f74fbaefe3efc0c332fcce87e21c9afff3a042725d59873d6ce3ae19199e2"
+      },
+      "ring": {
+        "count": 1,
+        "sha256": "0c25a82edb702136b32ee0aa4d60ffe67294c6e4e04114c83a60ce71dd281d95"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "workers": {
+      "box": {
+        "count": 5904,
+        "sha256": "41c579f69bfcd627135b38ea3cdf289541c4f7bb838f1cc99d9593571a4c812c"
+      },
+      "cyl": {
+        "count": 30,
+        "sha256": "b194d4f7b9fb69d15d460eb8a6e2cc73201b7962a33aac56163822497bf8a4e6"
+      },
+      "orb": {
+        "count": 24,
+        "sha256": "e42aa8eba7234826b0f23fc0b7642ff3c03efa5693a2f45023044b213b630168"
+      },
+      "ring": {
+        "count": 2,
+        "sha256": "64aecfacc53120b52563e66c53947212a58db5fc35b823ded3175241e99284be"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "machine": {
+      "box": {
+        "count": 315,
+        "sha256": "c9b88abf68758129eba0b1e19613c0da5061fd3431c1096f12063d927fa55052"
+      },
+      "cyl": {
+        "count": 70,
+        "sha256": "a452136bafe11f88ff901f9cd8e0fe5fbed959335c7c1976098d9aebbdde2eaa"
+      },
+      "orb": {
+        "count": 20,
+        "sha256": "160aca5255fba1c3e2d53f23ab8cb43e9a18b58163b5e501a8f768fff7d6dd77"
+      },
+      "ring": {
+        "count": 4,
+        "sha256": "9ff8e13384473a9229c83bc4577f899293f6bc2d11e47b67161aaf4d70e2180d"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "clock": {
+      "box": {
+        "count": 351,
+        "sha256": "341d9bd083e77ab6debb75ae9187148fc545f18918ea360c4b6bc2450833e944"
+      },
+      "cyl": {
+        "count": 66,
+        "sha256": "bf29332b103443276c92325eb8cc75923052af32d49262c6ec40fc7b752d44e9"
+      },
+      "orb": {
+        "count": 18,
+        "sha256": "210ddb6ccb0fb1835cbb7f27db905c1635eb9782e7ec46ee647802ca8480f7a3"
+      },
+      "ring": {
+        "count": 3,
+        "sha256": "56841f66125648e4a1124772733f7ec5b23102b8d0b8834a029eb6a8ede226c6"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "heart": {
+      "box": {
+        "count": 315,
+        "sha256": "338b77e5118e969e4e1304e5d656a277a65f7822f4f08e8a2d7d07c69e57e1c6"
+      },
+      "cyl": {
+        "count": 70,
+        "sha256": "a452136bafe11f88ff901f9cd8e0fe5fbed959335c7c1976098d9aebbdde2eaa"
+      },
+      "orb": {
+        "count": 20,
+        "sha256": "f5d69465f04a322320c7e0cba11ad29356e61b5fc7723a0191f9ebeb1c07671d"
+      },
+      "ring": {
+        "count": 4,
+        "sha256": "c880c8473fd46bec9518e62cd9a1949aa256c45d5a17b6fc3b76411456405a83"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "homes": {
+      "box": {
+        "count": 11173,
+        "sha256": "0181fc1cb19c1434a1a514a0ec1a01bffb94aa9e7c912426cdda9e9ceed11655"
+      },
+      "cyl": {
+        "count": 30,
+        "sha256": "6f7fff5cf0c55e10675d0672644d4b580080e395b6c368d2374936244f25a706"
+      },
+      "orb": {
+        "count": 34,
+        "sha256": "77463c63c8d1ce7d8646969ca7ec6d3e91ff04a2726db66833f5a2062df17257"
+      },
+      "ring": {
+        "count": 3,
+        "sha256": "89cc2058e30b24bc0ca37b4ce43c1568d27e75636908d859aa4f01175e0334fe"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "crypt": {
+      "box": {
+        "count": 436,
+        "sha256": "1d21d48ac688754a8b8ce7af16248a08e3f480f0445ab7c7f0c2cb2339c7c288"
+      },
+      "cyl": {
+        "count": 36,
+        "sha256": "05634dbfa0c6c45e147b3113317a20ba2a32941af741987d7cc8a1eec0762858"
+      },
+      "orb": {
+        "count": 52,
+        "sha256": "1e6b0a7070c0a381f3548d13d2d36b590605e642fb5eb2be5add38f949ae4571"
+      },
+      "ring": {
+        "count": 2,
+        "sha256": "64aecfacc53120b52563e66c53947212a58db5fc35b823ded3175241e99284be"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "shaft": {
+      "box": {
+        "count": 134,
+        "sha256": "21a8c836eb399c4fe4076fa40d2cda10e5dfb3e62185f7045d6897f4e1515f01"
+      },
+      "cyl": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "orb": {
+        "count": 18,
+        "sha256": "c9bbdf36d8d384efe2e2103765b39821cc9086154dbe2caccc1630c46749514d"
+      },
+      "ring": {
+        "count": 2,
+        "sha256": "b8a1dd77806278079ef3edc2a9f4aa8e06e9d0f0a7aa3e165ef6bb06aa1092cd"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "gantry": {
+      "box": {
+        "count": 26399,
+        "sha256": "7529bb33ff8407b639adfcc80314846038f43412d23c2a786e0db7c6b548c35d"
+      },
+      "cyl": {
+        "count": 71,
+        "sha256": "6b12d9173345bb1a827ea0be82cb023c2d0dc9a95a7be472d525691a78f8995f"
+      },
+      "orb": {
+        "count": 45,
+        "sha256": "b5e04924738d2e9bc1df95ec19389de43da0e4a164aae2b0ce2ef89e48b2a298"
+      },
+      "ring": {
+        "count": 6,
+        "sha256": "58ba52d02f8237fd335e6fb94e9fb572cf41f4cac5c5e5a5554e79d0cf3bbf39"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "vision": {
+      "box": {
+        "count": 282,
+        "sha256": "82969a855639fa601be3417cc59d4272072f627b69ed768ec2c4a3d59d73e683"
+      },
+      "cyl": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "orb": {
+        "count": 9,
+        "sha256": "50d0c7e684c67a1a4b18b2e3ef5b56f311445a79e82a3dbbc024b71b73a45e33"
+      },
+      "ring": {
+        "count": 1,
+        "sha256": "0c25a82edb702136b32ee0aa4d60ffe67294c6e4e04114c83a60ce71dd281d95"
+      },
+      "star": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taper": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  }
+}

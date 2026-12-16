@@ -89,3 +89,10 @@ The early prototypes evolved rapidly; the entries below group early milestones w
 - Added reusable instance upload buffers, reduced-allocation collision queries, cached minimap, context-loss handling and telemetry.
 - Reported preservation checks: 132/132 identical mesh buffers, 20/20 film destinations and unchanged road, transit and schedule records.
 - Retained 500 blocked clearance samples as known defects; hardware GPU performance and exhaustive traversal remain unverified.
+
+### 3.3 — Civil Survey
+
+- Repositioned the opening observer on the existing balcony and added camera projection diagnostics.
+- Adjusted narrow-walk lamps, graded panels and stair treads. Replayed all 500 historical conflicts and cleared 191 records.
+- Applied oriented traffic checks to driveable cars, corrected reverse pitch and checked passenger exits.
+- Added current mesh hashes, browser captures, a clearance map and repeatable checks. See the [survey report](RECONSTRUCTION.md) for unresolved issues.
