@@ -10,23 +10,25 @@ The project is also an experiment in software minimalism: how much of a conventi
 
 ## Current release
 
-**Version 2.8 — Human Scale Edition** · December 16, 2026
+**Version 3.2 — World Recovery** · December 16, 2026
 
-- Approximately 346 KiB in a single HTML file.
-- Zero external runtime dependencies, frameworks, or game engines.
-- WebGL 2 rendering with a Canvas 2D software fallback.
-- Procedurally generated geometry, music, and environmental sound.
-- 20 connected film environments, including the original Heart Machine gantry.
-- A 710-metre New Tower of Babel, 270 street-wall buildings, eight driveable automobiles, and three climbing railway lines.
-- 54 scheduled citizens and 24 aircraft corridors.
+- 401,530-byte standalone HTML; no external runtime dependencies.
+- Recovered all 20 original film sets and both city hubs from 3.0.
+- All 132 static mesh buffers matched the 3.0 baseline byte-for-byte in the reported recovery tests.
+- 263,628 static instances across 22 scenes; 1,149 road segments; 20,582 navigation nodes.
+- 1,784 ambient pedestrian slots, 396 autonomous vehicle slots, 44 aircraft corridors, 16 lifts and eight driveable automobiles.
+- Incremental renderer and collision-query optimization, cached minimap and performance telemetry.
+- Known limitations: 500 blocked clearance samples, incomplete film-still fidelity, no verified hardware-accelerated performance or sustained 60 FPS.
 
-This is a playable experimental reconstruction under active development, not a finished commercial game or an exact historical model of the film's fictional geography.
+This release recovers the cumulative world rather than adopting the reduced 3.1 Rebuilt map. See the [world recovery archive](world/README.md) for preservation data, the actual master plan and verification scope.
+
+![Opening view](screenshots/Metropolis-3.2-Opening.png)
 
 ## Play
 
-Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The root entry point is an exact copy of the current archived release, [Version 2.8 — Human Scale Edition](releases/v2.8-human-scale.html).
+Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The root entry point is an exact copy of [Version 3.2 — World Recovery](releases/v3.2-world-recovery.html).
 
-Browse the [version archive](releases/README.md) and [changelog](CHANGELOG.md) for the project's development history. Historical builds are listed as missing when their original HTML has not yet been recovered.
+Browse the [version archive](releases/README.md) and [changelog](CHANGELOG.md) for the project's development history. The release inventory distinguishes archived files from historical descriptions.
 
 1. Select **Enter City**.
 2. Begin on the observation balcony overlooking Babel.

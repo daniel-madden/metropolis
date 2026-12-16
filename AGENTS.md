@@ -7,3 +7,7 @@
 - Distinguish actual measured browser and geometry tests from untested assumptions. Do not claim universal regression coverage from sampled tests.
 - Do not fabricate missing historical versions. Recover original files and record their provenance.
 - Preserve the repository license and historical attribution. No external runtime dependencies.
+
+- Canonical world baseline: the recovered 3.0 world in world/archive-parts. Engine refactors must preserve world identity and original film-set geometry; intentional architectural changes need explicit diffs and rationale.
+- Do not equate room counts or graph connectivity with actual content preservation or physical clearance. Retain the known defect register and validate meaningful journeys.
+- The 3.1 Film Reconstruction and 3.1 Rebuilt branches are distinct; do not treat the reduced rebuilt map as canonical.

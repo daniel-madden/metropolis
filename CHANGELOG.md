@@ -67,3 +67,25 @@ The early prototypes evolved rapidly; the entries below group early milestones w
 - Removed identified high-altitude ground-reaching bridge supports and introduced facade-linked architectural connections.
 - Added under-track counterweight representations and refined first-person driving.
 - Retained the original 20 film environments and existing diagnostic interfaces.
+
+
+### 2.9 — Civil Clearance
+
+- Added physical pedestrian clearance auditing, southern canyon pavement improvements and targeted infrastructure repairs.
+
+### 3.0 — Cityscape
+
+- Expanded population, vendors, period vehicle types and aviation; revised the opening cityscape.
+- Retained the cumulative world and exposed remaining structural clearance conflicts.
+
+### 3.1 — Film Reconstruction and Rebuilt (separate branches)
+
+- Film Reconstruction: targeted architectural composition changes on the cumulative world.
+- Rebuilt: independent engine rewrite that simplified world content; not the canonical world baseline.
+
+### 3.2 — World Recovery
+
+- Recovered and archived the complete 3.0 static geometry, world records and engineering defect register.
+- Added reusable instance upload buffers, reduced-allocation collision queries, cached minimap, context-loss handling and telemetry.
+- Reported preservation checks: 132/132 identical mesh buffers, 20/20 film destinations and unchanged road, transit and schedule records.
+- Retained 500 blocked clearance samples as known defects; hardware GPU performance and exhaustive traversal remain unverified.

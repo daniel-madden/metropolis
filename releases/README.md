@@ -4,6 +4,8 @@ Each archived HTML file is intended to be an unmodified, standalone, playable sn
 
 ## Inventory
 
+The 3.2 snapshot is now the current distribution. The 3.0 world is also preserved in the [binary recovery archive](../world/README.md).
+
 | Version | Milestone | Original HTML status |
 | --- | --- | --- |
 | 0.1.0 | Heart Machine | Missing; original requested |
@@ -18,6 +20,8 @@ Each archived HTML file is intended to be an unmodified, standalone, playable sn
 | 2.6 | Streets & Motoring | Missing |
 | 2.7 | Civil Engineering | Missing |
 | 2.8 | Human Scale Edition | [Archived original](v2.8-human-scale.html) (354,047 bytes; Git blob `17ad288fd9b44057a51513e1ab7b648b08e08228`) |
+
+| 3.2 | World Recovery | [Archived original](v3.2-world-recovery.html) (401,530 bytes; Git blob `872c8a208df5a57702a459ede819b053b44ac924`) |
 
 No missing builds are reconstructed from later versions or represented by placeholder HTML. When the original files are recovered, add each under a version-specific name, record its original filename and Git blob SHA, and update this inventory. Keep existing snapshots immutable.
 
