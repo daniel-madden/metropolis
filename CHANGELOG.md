@@ -89,3 +89,9 @@ The early prototypes evolved rapidly; the entries below group early milestones w
 - Added reusable instance upload buffers, reduced-allocation collision queries, cached minimap, context-loss handling and telemetry.
 - Reported preservation checks: 132/132 identical mesh buffers, 20/20 film destinations and unchanged road, transit and schedule records.
 - Retained 500 blocked clearance samples as known defects; hardware GPU performance and exhaustive traversal remain unverified.
+
+### Reconstruction governance — December 16, 2026
+
+- Established [RECONSTRUCTION.md](RECONSTRUCTION.md) as the binding film-derived reconstruction standard, including the source hierarchy, GC-01 opening-view acceptance procedure, period-informed inference and whole-city release gates.
+- Updated README and AGENTS to explicitly reject generic Metropolis-inspired substitutes and distinguish archival world preservation from historical fidelity.
+- Documentation-only change; playable 3.2 HTML and archived assets unchanged.

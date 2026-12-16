@@ -2,7 +2,13 @@
 
 **An imagined city. A century-old film. One HTML file.**
 
-An independent, playable reconstruction of the world of Fritz Lang's *Metropolis* (1927), built entirely with HTML, CSS, and JavaScript. Explore a monumental, procedurally generated city as an ordinary citizen: walk its streets, ride its trains, drive period automobiles, visit the film's locations, and watch the skyline change with the hour and weather.
+> **A historically grounded, spatially faithful, film-derived reconstruction of the city of Metropolis as depicted on screen and in surviving production art.**
+
+This is an independent, explorable reconstruction of Fritz Lang's 1927 film, not an original city merely inspired by its aesthetics. Documented architecture, film compositions and production designs govern the actual geometry. Where evidence is incomplete, use the best defensible spatial inference and real 1920s infrastructure precedents. Explore as an ordinary citizen: walk, ride trains, drive period automobiles and inhabit the film's locations.
+
+**[Binding reconstruction standard](RECONSTRUCTION.md)** · [Contributor instructions](AGENTS.md) · [Recovered world baseline](world/README.md)
+
+The goal is the closest attainable 1:1 reproduction. The current build does not yet meet that goal: its opening vista does not reproduce the film's dense canyon, Babel's foreground occlusions, varied building silhouettes and crisscrossing bridges. Those are explicit reconstruction defects, not artistic preferences. Unknown dimensions and unseen places are documented interpretations, not authenticated historical facts.
 
 The project is also an experiment in software minimalism: how much of a conventional video game can be expressed as executable instructions rather than distributed as assets?
 
@@ -43,9 +49,9 @@ For the best experience, use a browser with hardware-accelerated WebGL 2. The so
 
 ### A living cinematic city
 
-- Free exploration of interconnected locations inspired by the 1927 film.
+- Free exploration of interconnected film locations; fidelity to documented designs remains a release acceptance requirement.
 - Five camera perspectives, including first-person pointer-lock exploration.
-- Monumental Art Deco and German Expressionist architecture, drawing on film stills and production designs.
+- Reconstruction of specific architectural forms from film stills and production designs, with period-informed extrapolation where evidence is missing.
 - A radial Babel precinct surrounded by irregular neighborhoods, streets, alleys, roundabouts, service courts, cul-de-sacs, and expressways.
 - Twenty film environments, with contextual interactions and film-event tableaux.
 - Scheduled pedestrian, automobile, railway, and aircraft activity.
