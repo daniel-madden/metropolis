@@ -95,3 +95,10 @@ The early prototypes evolved rapidly; the entries below group early milestones w
 - Established [RECONSTRUCTION.md](RECONSTRUCTION.md) as the binding film-derived reconstruction standard, including the source hierarchy, GC-01 opening-view acceptance procedure, period-informed inference and whole-city release gates.
 - Updated README and AGENTS to explicitly reject generic Metropolis-inspired substitutes and distinguish archival world preservation from historical fidelity.
 - Documentation-only change; playable 3.2 HTML and archived assets unchanged.
+
+### 3.3 — Civil Survey
+
+- Repositioned the opening observer on the existing balcony and added camera projection diagnostics.
+- Adjusted narrow-walk lamps, graded panels and stair treads. Replayed all 500 historical conflicts and cleared 191 records.
+- Applied oriented traffic checks to driveable cars, corrected reverse pitch and checked passenger exits.
+- Added current mesh hashes, browser captures, a clearance map and repeatable checks. See the [survey report](CIVIL-SURVEY.md) for unresolved issues.

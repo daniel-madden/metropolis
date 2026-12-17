@@ -30,3 +30,9 @@ The recovery report established 132 matching mesh buffers and 500 blocked sample
 ## Historical authority
 
 Read [RECONSTRUCTION.md](../RECONSTRUCTION.md). The recovered archive is the baseline for content preservation, not a historically authoritative city plan. Reference-supported corrections are necessary where the film disagrees; preserve stable identities and document intentional geometry changes. The opening GC-01 composition is not yet accepted.
+
+## Civil Survey 3.3
+
+[Survey and reproduction instructions](../CIVIL-SURVEY.md) · [Current plan](clearance.svg) · [Before and after register](clearance.csv) · [Current obstacles and surface tests](audit.json) · [Simulation and mesh hashes](simulation.json) · [Camera records](views.json) · [Inherited sources](references.json)
+
+The reassembled ZIP is a generated local copy. The nine original parts remain authoritative.

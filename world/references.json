@@ -1,0 +1,218 @@
+[
+  {
+    "id": "R01",
+    "topic": "3.0 · Cityscape and circulation",
+    "attribution": "User-supplied opening composition and crowd studies",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Original 3D reconstruction informed by the supplied film frame: cross-canyon railways, narrow street walls, populated pavements and period vehicle types. No exact production dimensions or pixel-identical reproduction are claimed.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R02",
+    "topic": "2.9 · Civil clearance",
+    "attribution": "Player-supplied concept drawings · separated traffic and human-scale junctions",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "The supplied boulevard study shows generous pavements, a depressed double-track railway, parallel motor lanes and short pedestrian crossings; these inform the revised cross-section and junctions. Geometry clearance is sampled in metres, and unresolved structural conflicts are reported separately from walkable-surface tests.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R03",
+    "topic": "2.8 · Human scale",
+    "attribution": "Meter-scale models and open canyon trusses",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Original interpretive reconstruction: calibrated pedestrians, automobiles, portal frames and infill; high gallery ground poles removed in favor of shallow facade-linked trusses. Road and rail grades retain the 2.7 engineering model. No structural certification is implied.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R04",
+    "topic": "2.7 · Civil engineering",
+    "attribution": "Road grades, railway mechanics and street-wall infill",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Original engineering reconstruction: ordinary roads grade-limited, including a 240 m collector to the 48 m podium; the local and trench railways use adhesion, while Lines I–III are represented as cable/rack-assisted inclined systems. The extended Crown Funicular and reversing terminals with horizontal articulated cabins are interpretive, not historical engineering records.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R05",
+    "topic": "2.6 · Urban circulation",
+    "attribution": "Hybrid ward reconstruction",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Original interpretive outer wards, irregular alleys, traffic circles and motorcar handling. Inner Babel precinct and film sets retained; no authenticated 1927 street plan is asserted.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R06",
+    "topic": "00n · Five-spoke city",
+    "attribution": "Original reconstruction 2.3 · user-supplied film stills and aerial concept art",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Five radial canyons, three concentric rings, five-point crown, continuous graded road routing and revised rail interchanges are interpretive geometry based on the supplied visual references; no authenticated dimensional city plan is claimed.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R07",
+    "topic": "00m · Uphill circulation",
+    "attribution": "Vertical City 2.2 · original reconstruction",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Film-inspired continuous grades, enlarged Babel, sloping viaducts, shared climbing railway stations, stair belts and transfer galleries. The dimensions, station locations and line names are invented gameplay reconstruction choices, not authenticated plans from 1927. The original film locations and archival credits are preserved.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R08",
+    "topic": "00l · Daily city simulation",
+    "attribution": "Original simulation design · Vertical City 2.0",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Fictional day profiles, ten-hour industrial shifts, mixed civilian models, traffic demand and stable room occupancy. Searchlight volumes are limited by architectural solids and camera depth. Schedules are interpretive, not historical traffic counts.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R09",
+    "topic": "00k · Babel massing and transport",
+    "attribution": "Player-supplied film stills and production concept art · December 16, 2026",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "The new radial tower is reconstructed from the aerial still and concept drawing: 264m-wide terraced podium, deep ribs, four-point roof and concentric crown. Two supplied street views informed the parallel raised motorways, central railway trench, delicate bridge trusses, traffic streams and illuminated vertical signs. The ring roads, raised traffic decks, sunken railway, bridge placement and all dimensions are interpretive rather than verified film plans.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R10",
+    "topic": "00j · All-direction skyline",
+    "attribution": "Vertical City 2.0 · reconstruction notes",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Scenic outer districts extend behind and around the opening balcony. Their plans are interpretive; they are not playable interiors. Babel remains the tallest modeled architectural landmark.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R11",
+    "topic": "00i · Night architecture",
+    "attribution": "Player-supplied nighttime film still · December 16, 2026",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Reference for rounded Babel mass, luminous window grids and rooftop searchlights. Dietrich Neumann discusses New York night architecture and floodlit skyscrapers as influences. Day/night timing and light locations are interpretive; no source image embedded.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R12",
+    "topic": "00h · Opening composition",
+    "attribution": "Player-supplied film still · December 16, 2026",
+    "url": "https://www.youtube.com/watch?v=fugbcB-mZzw",
+    "inherited_note": "Reference for the opening view: monumental pale Babel, dark framing towers, multi-tier roads and rail crossings. Composition reconstructed in live 3D; no film image embedded. Balcony elevation and dimensions are interpretive.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R13",
+    "topic": "00g · Landmark and circulation revision",
+    "attribution": "Player-supplied cityscape frames",
+    "url": "https://www.youtube.com/watch?v=fugbcB-mZzw",
+    "inherited_note": "The New Tower of Babel now terminates the main northward vista. Its radial flared crown, central shaft and surrounding elevated routes are original interpretive geometry, not authenticated dimensions. Supported pedestrian connections and direct travel are gameplay additions.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R14",
+    "topic": "00f · Contemporary sectional diagram",
+    "attribution": "Smithsonian — 1927 Magazine Looks at Metropolis",
+    "url": "https://www.smithsonianmag.com/history/1927-magazine-looks-at-metropolis-a-movie-based-on-science-4328353/",
+    "inherited_note": "Contemporary Science and Invention illustration describes the capitalist city, machine rooms and underground homes. Upper pedestrian network and floor numbering are interpretive.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R15",
+    "topic": "00c · Vertical city",
+    "attribution": "Dietrich Neumann — The Urbanist Vision of Fritz Lang’s Metropolis",
+    "url": "https://www.neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Kettelhut’s evolving city compositions and layered pedestrian, automobile and railway traffic; varied modernist and monumental design. Upper floors and connections are original reconstruction.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R16",
+    "topic": "00d · Production design",
+    "attribution": "LACMA — Metropolis, Dr. Caligari, and the Aesthetics of Expressionist Cinema",
+    "url": "https://lacma.wordpress.com/2012/10/11/metropolis-dr-caligari-and-the-aesthetics-of-expressionist-cinema/",
+    "inherited_note": "New York skyline influence and expressionist set design.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R17",
+    "topic": "00e · Film excerpt supplied by player",
+    "attribution": "Metropolis (1927) – The Cityscape",
+    "url": "https://www.youtube.com/watch?v=fugbcB-mZzw",
+    "inherited_note": "Video title verified; footage was not accessible directly. Four player-supplied frames are direct visual references: square punched windows, glazed stepped blocks, slender trussed crossings, tiered roads, deep canyons and the flared Babel crown.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R18",
+    "topic": "00 · City-scale pass",
+    "attribution": "University of Wuppertal — Visionary monumental film Metropolis",
+    "url": "https://www.uni-wuppertal.de/en/transfer/science-communication/jahr100wissen-/-100-years-ago/2025/visionaere-monumentalfilm-metropolis/",
+    "inherited_note": "Street canyons, bridges, elevated roads and air traffic. User-supplied Horst von Harbou film still is the direct visual reference; dimensions and street layout are reconstructed.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R19",
+    "topic": "00b · Miniatures",
+    "attribution": "TCM — Behind the Classics: Metropolis",
+    "url": "https://www.tcm.com/articles/behind-the-classics/962149/behind-the-classics-metropolis-1927",
+    "inherited_note": "Miniature cars, planes and elevated trains animated with stop motion. New overhead routes are visual infrastructure; original railway remains rideable. Aircraft and distant traffic use original synthesized sound cues.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R20",
+    "topic": "01 · Primary film record",
+    "attribution": "Friedrich-Wilhelm-Murnau-Stiftung — Metropolis",
+    "url": "https://www.murnau-stiftung.de/movie/106",
+    "inherited_note": "Film identity, release, story and the vertical separation of the city.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R21",
+    "topic": "02 · Full production credits",
+    "attribution": "DFF / filmportal.de — Metropolis",
+    "url": "https://www.filmportal.de/en/movie/metropolis_ea43d4a6990b5006e03053d50b37753d",
+    "inherited_note": "Expanded film credits, cast, crew, technical format and version history.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R22",
+    "topic": "03 · Archival images",
+    "attribution": "Deutsche Kinemathek — The Complete Metropolis",
+    "url": "https://www.deutsche-kinemathek.de/en/gallery/complete-metropolis",
+    "inherited_note": "Production and behind-the-scenes images from the 2010 exhibition.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R23",
+    "topic": "04 · Architecture",
+    "attribution": "Dietrich Neumann — The Urbanist Vision of Fritz Lang’s Metropolis",
+    "url": "https://neugraphic.com/metropolis/metropolis-text1.html",
+    "inherited_note": "Architectural analysis and reproduced production sketches. Secondary reference.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R24",
+    "topic": "05 · Visual reference index",
+    "attribution": "Neugraphic — Metropolis Gallery",
+    "url": "https://www.neugraphic.com/metropolis/gallery.html",
+    "inherited_note": "Supplementary gallery; individual image attributions should be checked with original archives.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R25",
+    "topic": "06 · Film context",
+    "attribution": "British Film Institute — Metropolis (1927)",
+    "url": "https://www.bfi.org.uk/film/bda6ff8a-ed7e-5942-980d-c2910c0120ec/metropolis",
+    "inherited_note": "Film-historical context and visual effects.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R26",
+    "topic": "07 · Restoration",
+    "attribution": "Friedrich-Wilhelm-Murnau-Stiftung — Metropolis 100",
+    "url": "https://murnau-stiftung.de/metropolis-100",
+    "inherited_note": "Restoration and preservation history, including the restored film’s 2010 premiere.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  },
+  {
+    "id": "R27",
+    "topic": "08 · Restoration release",
+    "attribution": "Kino Lorber — The Complete Metropolis",
+    "url": "https://kinolorber.com/film/thecompletemetropolis",
+    "inherited_note": "Distributor listing for the restored edition; full page not accessible during this credit review.",
+    "verification": "Inherited from world.json. External content and rights unverified."
+  }
+]

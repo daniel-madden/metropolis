@@ -16,23 +16,21 @@ The project is also an experiment in software minimalism: how much of a conventi
 
 ## Current release
 
-**Version 3.2 — World Recovery** · December 16, 2026
+**Version 3.3 — Civil Survey** · development snapshot
 
-- 401,530-byte standalone HTML; no external runtime dependencies.
-- Recovered all 20 original film sets and both city hubs from 3.0.
-- All 132 static mesh buffers matched the 3.0 baseline byte-for-byte in the reported recovery tests.
-- 263,628 static instances across 22 scenes; 1,149 road segments; 20,582 navigation nodes.
-- 1,784 ambient pedestrian slots, 396 autonomous vehicle slots, 44 aircraft corridors, 16 lifts and eight driveable automobiles.
-- Incremental renderer and collision-query optimization, cached minimap and performance telemetry.
-- Known limitations: 500 blocked clearance samples, incomplete film-still fidelity, no verified hardware-accelerated performance or sustained 60 FPS.
+The opening now looks over the observation parapet. Narrow pavements, graded road panels and stair treads have revised geometry. Cars check oriented vehicle footprints and passenger exit space.
 
-This release recovers the cumulative world rather than adopting the reduced 3.1 Rebuilt map. See the [world recovery archive](world/README.md) for preservation data, the actual master plan and verification scope.
+- 265,231 static instances in 22 scenes, including all 20 original interiors.
+- 1,149 road segments, 20,582 navigation nodes, 16 lifts and eight driveable cars.
+- 309 of the original 500 blocked samples remain. Historical framing and sustained rendering performance remain under review.
 
-![Opening view](screenshots/Metropolis-3.2-Opening.png)
+[Survey, before and after views, test results and limitations](CIVIL-SURVEY.md) · [Clearance plan](world/clearance.svg) · [Recovered archive](world/README.md)
+
+![Opening balcony](screenshots/survey/opening.jpg)
 
 ## Play
 
-Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The root entry point is an exact copy of [Version 3.2 — World Recovery](releases/v3.2-world-recovery.html).
+Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The root entry point is an exact copy of [Version 3.3 — Civil Survey](releases/v3.3-civil-survey.html).
 
 Browse the [version archive](releases/README.md) and [changelog](CHANGELOG.md) for the project's development history. The release inventory distinguishes archived files from historical descriptions.
 
