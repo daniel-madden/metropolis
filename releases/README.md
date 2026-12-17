@@ -3,8 +3,8 @@
 Every file listed below is an **archived, unmodified, standalone playable HTML snapshot**, organized by the AI system that originated it.
 
 > **Looking for the two current favorites?** Those are **not** archived—they live in [`candidates/`](../candidates/README.md):
-> - **Candidate A (1st Favorite — Antigravity):** [`candidates/antigravity-v3.3-first-person.html`](../candidates/antigravity-v3.3-first-person.html)
-> - **Candidate B (2nd Favorite — Codex):** [`candidates/codex-v3.3-grand-canyon.html`](../candidates/codex-v3.3-grand-canyon.html) *(also root [`index.html`](../index.html))*
+> - **Candidate A (1st Favorite — Codex):** [`candidates/codex-v3.3-grand-canyon.html`](../candidates/codex-v3.3-grand-canyon.html) *(also root [`index.html`](../index.html))*
+> - **Candidate B (2nd Favorite — Antigravity):** [`candidates/antigravity-v3.3-first-person.html`](../candidates/antigravity-v3.3-first-person.html)
 
 Existing immutable snapshots at the top level of `releases/` (`v2.8-human-scale.html`, `v3.2-world-recovery.html`, `v3.3-civil-survey.html`) are kept at their original paths unchanged to preserve historical references and tooling compatibility.
 

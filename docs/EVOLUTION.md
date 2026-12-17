@@ -70,25 +70,25 @@ With [`RECONSTRUCTION.md`](../RECONSTRUCTION.md) established, the same film-deri
 ![Claude Film Reconstruction](../screenshots/evolution/08-claude-film-reconstruction.jpg)
 *Claude study (24 KB, archived): compact strata viewer and evidence ledger.*
 
-### Antigravity — First-Person Five-Stratum Reconstruction (**Candidate A — 1st Favorite**)
-After two iterative studies ([`study-1`](../releases/antigravity/metropolis-study-1.html) and [`study-2`](../releases/antigravity/metropolis-study-2.html), archived), Antigravity produced [`candidates/antigravity-v3.3-first-person.html`](../candidates/antigravity-v3.3-first-person.html) (178 KB): a crisp, self-contained first-person architectural reconstruction spanning five walkable vertical strata—complete with **Nitrate B&W**, **Tinted 1927**, **Kettelhut Ink**, and **Stratigraphy cutaway** visual modes, weather, 1.33:1 photo capture, cinema tour, and an in-game Provenance Ledger.
+### Codex — Grand Canyon Study (**Candidate A — 1st Favorite**)
+Building directly on the 3.3 Civil Survey runtime, Codex produced [`candidates/codex-v3.3-grand-canyon.html`](../candidates/codex-v3.3-grand-canyon.html) (421 KB, also root [`index.html`](../index.html)): reworking Babel's upper drums, five-point apron, and lantern, adding 13 canyon blocks, oblique railway and motor crossings, and a verified continuous walking route across floors 36, 50, 100, and 176—while retaining all 283,771 instances, 20 original film interiors, 8 driveable cars, and full living-city schedules (see [`world/CANYON.md`](../world/CANYON.md)). Location-by-location accuracy still has a long way to go, but atmospherically and in sheer wanderable scale it remains the primary favorite.
 
-![Candidate A — Antigravity](../screenshots/evolution/09-candidate-antigravity-v3.3.jpg)
-*Candidate A — Antigravity First-Person Architectural Reconstruction (178 KB, 1st Favorite).*
+![Candidate A — Codex Grand Canyon](../screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg)
+*Candidate A — Codex Grand Canyon Study (421 KB, 1st Favorite).*
 
-### Codex — Grand Canyon Study (**Candidate B — 2nd Favorite**)
-Building directly on the 3.3 Civil Survey runtime, Codex produced [`candidates/codex-v3.3-grand-canyon.html`](../candidates/codex-v3.3-grand-canyon.html) (421 KB, also root [`index.html`](../index.html)): reworking Babel's upper drums, five-point apron, and lantern, adding 13 canyon blocks, oblique railway and motor crossings, and a verified continuous walking route across floors 36, 50, 100, and 176—while retaining all 283,771 instances, 20 original film interiors, 8 driveable cars, and full living-city schedules (see [`world/CANYON.md`](../world/CANYON.md)).
+### Antigravity — First-Person Five-Stratum Reconstruction (**Candidate B — 2nd Favorite**)
+Started as a clean-sheet outside test to benchmark the project from a fresh angle, Antigravity produced two iterative studies ([`study-1`](../releases/antigravity/metropolis-study-1.html) and [`study-2`](../releases/antigravity/metropolis-study-2.html), archived) before landing on [`candidates/antigravity-v3.3-first-person.html`](../candidates/antigravity-v3.3-first-person.html) (178 KB). That outside experiment unlocked a noticeably better **UI, menu hierarchy, architectural dossiers, and information/systems management**—alongside five walkable vertical strata, **Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy** visual modes, weather, 1.33:1 photo capture, cinema tour, and an in-game Provenance Ledger.
 
-![Candidate B — Codex Grand Canyon](../screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg)
-*Candidate B — Codex Grand Canyon Study (421 KB, 2nd Favorite).*
+![Candidate B — Antigravity](../screenshots/evolution/09-candidate-antigravity-v3.3.jpg)
+*Candidate B — Antigravity First-Person Architectural Reconstruction (178 KB, 2nd Favorite).*
 
 ---
 
 ## 6. Next Chapter: Merging Both Candidates into One
 
-Neither favorite alone is the final city—together, they hold the two halves of it:
+Running an outside test paid off—each favorite now supplies a distinct half of the unified city:
 
-- **From Candidate A (Antigravity):** Film-derived tonal discipline, Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy modes, crisp five-stratum architectural legibility, and the in-game Provenance Ledger.
-- **From Candidate B (Codex):** The full 283k-instance living city, all 20 original film interiors, 8 driveable period automobiles, multi-modal transit (elevated, trench, and cable/rack railways + 16 express lifts), 24-hour citizen/traffic/aircraft schedules, Canvas 2D fallback, and metre-scale civil-engineering diagnostics.
+- **Keep as the foundation (Candidate A — Codex):** The massive, atmospheric 283k-instance city that's genuinely fun to aimlessly meander through—all 20 original film interiors, 8 driveable period automobiles, multi-modal transit (elevated, trench, and cable/rack railways + 16 express lifts), 24-hour citizen/traffic/aircraft schedules, Canvas 2D fallback, and metre-scale civil-engineering diagnostics.
+- **Port into it (from Candidate B — Antigravity):** The superior UI, cleaner menus, architectural dossiers, information/systems management, in-game Provenance Ledger, and Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy visual modes.
 
 See [`candidates/README.md`](../candidates/README.md) for the full side-by-side comparison and step-by-step merge plan, and [`docs/CHANGELOG.md`](CHANGELOG.md) for the detailed release log.

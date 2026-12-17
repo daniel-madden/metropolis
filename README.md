@@ -14,20 +14,20 @@ An independent, offline, zero-dependency 3D reconstruction of Fritz Lang's 1927 
 
 Development recently branched across multiple AI collaborators (**Codex**, **Antigravity**, and **Claude**). Right now, **two builds stand as active candidates** while all 27 earlier and parallel builds are preserved untouched in [`releases/`](releases/README.md):
 
-| Candidate A — 1st Favorite (**Antigravity**) | Candidate B — 2nd Favorite (**Codex**) |
+| Candidate A — 1st Favorite (**Codex**) | Candidate B — 2nd Favorite (**Antigravity**) |
 | :---: | :---: |
-| ![Antigravity Candidate](screenshots/evolution/09-candidate-antigravity-v3.3.jpg) | ![Codex Candidate](screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg) |
-| **[`candidates/antigravity-v3.3-first-person.html`](candidates/antigravity-v3.3-first-person.html)** *(178 KB)* | **[`candidates/codex-v3.3-grand-canyon.html`](candidates/codex-v3.3-grand-canyon.html)** *(421 KB · also root [`index.html`](index.html))* |
-| First-person walkable **five-stratum reconstruction** with Nitrate B&W, Tinted 1927, Kettelhut Ink, and Stratigraphy cutaway modes, weather, 1.33:1 photo capture, cinema tour, and an in-game Provenance Ledger. | Cumulative **living-city simulation & Grand Canyon study**: 283,771 static instances, all 20 original film interiors, 8 driveable 1920s cars, elevated/trench/cable railways, 16 lifts, scheduled citizens/traffic/aircraft, and civil-engineering diagnostics. |
+| ![Codex Candidate](screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg) | ![Antigravity Candidate](screenshots/evolution/09-candidate-antigravity-v3.3.jpg) |
+| **[`candidates/codex-v3.3-grand-canyon.html`](candidates/codex-v3.3-grand-canyon.html)** *(421 KB · also root [`index.html`](index.html))* | **[`candidates/antigravity-v3.3-first-person.html`](candidates/antigravity-v3.3-first-person.html)** *(178 KB)* |
+| **Massive, atmospheric living city** built to aimlessly meander through: 283,771 static instances, all 20 original film interiors, 8 driveable 1920s cars, elevated/trench/cable railways, 16 lifts, scheduled citizens/traffic/aircraft, and the Grand Canyon study. *(Location fidelity still needs work, but the scale and atmosphere are the foundation.)* | **Clean-sheet outside test** that unlocked a far better **UI, menu hierarchy, architectural dossiers, and information/systems management**—plus five walkable vertical strata, Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy modes, weather, 1.33:1 photo capture, and an in-game Provenance Ledger. |
 
 *Neither candidate is a finished 1:1 film reconstruction yet—both remain active works in progress measured against the binding [`RECONSTRUCTION.md`](RECONSTRUCTION.md) gates.*
 
 ### Plan to Merge Both Candidates into One
 
-The next milestone merges the best of both into **one unified single-file HTML city**:
+The next milestone uses **Candidate A (Codex)** as the primary world foundation and brings over **Candidate B's (Antigravity's)** superior interface and information architecture into **one unified single-file HTML city**:
 
-1. **Visual & Architectural Fidelity (from Candidate A — Antigravity):** Adopt Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy visual modes, disciplined tonal contrast, five-stratum architectural legibility, and the in-game Provenance Ledger.
-2. **Living-City Depth & Engineering (from Candidate B — Codex):** Preserve the full 283k-instance cumulative world, all 20 film interiors, 8 driveable automobiles, multi-modal transit, 24-hour schedules, Canvas 2D fallback, and metre-scale clearance/grade diagnostics.
+1. **Keep the Massive, Atmospheric World (Candidate A — Codex):** Preserve the full 283k-instance city you can get lost in—all 20 film interiors, 8 driveable automobiles, multi-modal transit, 24-hour schedules, Canvas 2D fallback, and metre-scale clearance/grade diagnostics—while continuing to tighten location fidelity against the film.
+2. **Port the Better UI, Menus & Information Systems (from Candidate B — Antigravity):** Adopt Antigravity's cleaner HUD, architectural dossiers, menu structure, information/systems organization, Provenance Ledger, and film-derived visual modes (Nitrate B&W, Tinted 1927, Kettelhut Ink, Stratigraphy).
 3. **GC-01 Opening & Whole-City Verification:** Reconcile the opening Grand Canyon / Babel vista against calibrated film references, clear remaining legacy collision conflicts, and archive both standalone candidates once the merged build passes release gates.
 
 Read the full side-by-side comparison and roadmap in **[`candidates/README.md`](candidates/README.md)**.
