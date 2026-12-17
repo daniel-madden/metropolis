@@ -64,11 +64,11 @@ By `3.0`, the cumulative city had grown so complex that engine rewrites risked s
 
 With [`RECONSTRUCTION.md`](../RECONSTRUCTION.md) established, the same film-derived reconstruction challenge was explored across three AI systems—producing genuinely different architectural and engineering strengths:
 
-### Claude — Compact Strata & Evidence Study (Archived)
-[`releases/claude/metropolis-film-reconstruction.html`](../releases/claude/metropolis-film-reconstruction.html) (24 KB) distilled the city into a lightweight strata-and-shots viewer with an inline evidence ledger and photo mode.
+### Claude — Minimal Strata Experiment *(Archived)*
+[`releases/claude/metropolis-film-reconstruction.html`](../releases/claude/metropolis-film-reconstruction.html) (24 KB) was a barebones single-file experiment that barely scratched the reconstruction brief—kept in the archive only for completeness.
 
 ![Claude Film Reconstruction](../screenshots/evolution/08-claude-film-reconstruction.jpg)
-*Claude study (24 KB, archived): compact strata viewer and evidence ledger.*
+*Claude experiment (24 KB, archived): minimal strata viewer kept for historical completeness.*
 
 ### Codex — Grand Canyon Study (**Candidate A — 1st Favorite**)
 Building directly on the 3.3 Civil Survey runtime, Codex produced [`candidates/codex-v3.3-grand-canyon.html`](../candidates/codex-v3.3-grand-canyon.html) (421 KB, also root [`index.html`](../index.html)): reworking Babel's upper drums, five-point apron, and lantern, adding 13 canyon blocks, oblique railway and motor crossings, and a verified continuous walking route across floors 36, 50, 100, and 176—while retaining all 283,771 instances, 20 original film interiors, 8 driveable cars, and full living-city schedules (see [`world/CANYON.md`](../world/CANYON.md)). Location-by-location accuracy still has a long way to go, but atmospherically and in sheer wanderable scale it remains the primary favorite.

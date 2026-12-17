@@ -42,9 +42,9 @@ From a 48 KB silent-film timing prototype (*The Heart Machine*) to a multi-AI ar
 | :---: | :---: | :---: |
 | ![v0.1.0](screenshots/evolution/01-codex-v0.1.0-heart-machine.jpg) | ![v1.2](screenshots/evolution/03-codex-v1.2-monumental.jpg) | ![v2.0](screenshots/evolution/04-codex-v2.0-vertical-city.jpg) |
 
-| `v2.8` Human Scale *(Codex · 354 KB)* | `v3.2` World Recovery *(Codex · 402 KB)* | Claude Study *(Claude · 24 KB · Archived)* |
+| `v2.3` Radial City *(Codex · 287 KB)* | `v2.8` Human Scale *(Codex · 354 KB)* | `v3.2` World Recovery *(Codex · 402 KB)* |
 | :---: | :---: | :---: |
-| ![v2.8](screenshots/evolution/06-codex-v2.8-human-scale.jpg) | ![v3.2](screenshots/evolution/07-codex-v3.2-world-recovery.jpg) | ![Claude](screenshots/evolution/08-claude-film-reconstruction.jpg) |
+| ![v2.3](screenshots/evolution/05-codex-v2.3-radial.jpg) | ![v2.8](screenshots/evolution/06-codex-v2.8-human-scale.jpg) | ![v3.2](screenshots/evolution/07-codex-v3.2-world-recovery.jpg) |
 
 Read the complete screenshot-by-screenshot chronicle in **[`docs/EVOLUTION.md`](docs/EVOLUTION.md)**.
 

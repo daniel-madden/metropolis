@@ -59,11 +59,11 @@ Earlier film-derived architectural studies leading up to Antigravity's walkable 
 
 ## Claude — Archived Builds
 
-An independent compact reconstruction study built around strata, curated shots, an evidence ledger, and photo mode.
+A minimal 24 KB single-file experiment that fell well short of the reconstruction brief; preserved here strictly for archive completeness.
 
 | Build | Description | Archived HTML | Size | SHA-256 (prefix) |
 | --- | --- | --- | ---: | --- |
-| Study 1 | Metropolis (1927): a film-derived reconstruction | [`claude/metropolis-film-reconstruction.html`](claude/metropolis-film-reconstruction.html) | 24,439 B | `ded9ea43b1db` |
+| Experiment 1 | Minimal strata viewer (archived) | [`claude/metropolis-film-reconstruction.html`](claude/metropolis-film-reconstruction.html) | 24,439 B | `ded9ea43b1db` |
 
 ---
 
