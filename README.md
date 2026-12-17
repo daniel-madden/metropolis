@@ -94,7 +94,6 @@ The root directory is intentionally kept light and organized:
 Inspired by *Metropolis* (1927), directed by Fritz Lang, written by Thea von Harbou, with production design by Otto Hunte, Erich Kettelhut, and Karl Vollbrecht, acknowledging the restoration work associated with the Friedrich-Wilhelm-Murnau-Stiftung.
 
 - [Metropolis architectural reference material (Neugraphic)](https://www.neugraphic.com/metropolis/metropolis-text1.html)
-- [The Goat (1921) — Internet Archive](https://archive.org/details/CutTheGoat1921)
 
 Project direction and iterative design: **Daniel Madden**. AI-assisted development, architectural studies, and testing across **Codex (ChatGPT / OpenAI)**, **Antigravity**, and **Claude**.
 
