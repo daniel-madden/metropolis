@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>METROPOLIS (1927) — Civil Survey 3.3</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>METROPOLIS (1927) — Grand Canyon study</title>
 
 
 
@@ -59,7 +59,7 @@ body.ui-open #perfHud,body.ui-clean #perfHud,body.photo-active #perfHud{display:
 <div id="atlas" hidden><div class="atlasbody"><header><h2>METROPOLIS · CITY ATLAS</h2><button id="closeatlas">CLOSE</button></header><p>Choose a destination for walking directions. All entrances must be reached physically. The street plan and exact distances are reconstructed, not an original studio map.</p><div id="atlaslist"></div><p class="small">Reference: 1927 film, restored narrative; production designs by Otto Hunte, Erich Kettelhut and Karl Vollbrecht. Original campaign geometry reused. The fever dream is an optional tableau, not a real street.</p></div></div>
 
 <div id="cornerActions"><button id="atlasTrigger" aria-label="Open city atlas">[M] ATLAS</button><button id="menuTrigger" aria-label="Open game menu" title="Menu (Escape)">[ESC] MENU</button></div><button id="touchFollow">FOLLOW</button>
-<section id="modernMenu" role="dialog" aria-modal="true" aria-labelledby="uiPageTitle" hidden><div class="shell"><nav class="rail" aria-label="Game menu"><div class="brand">METROPOLIS</div><div class="edition">FRITZ LANG · 1927<br>THE LIVING CITY / 3.3</div><button class="primary" id="uiMainAction">Enter city</button><div class="railDivider"></div><button class="nav" data-page="home">Overview</button><button class="nav" data-page="atlas">City atlas</button><button class="nav" data-page="lighting">Atmosphere</button><button class="nav" data-page="display">Settings &amp; archive</button><div class="railNote">An independent interactive reconstruction<br>Germany · 1927</div></nav><main class="main" id="uiContent" tabindex="-1"></main><footer class="foot"><span id="uiFoot">Living City · Vertical City edition 2.0</span><span id="uiKeyHint">ESC · Menu</span></footer></div></section>
+<section id="modernMenu" role="dialog" aria-modal="true" aria-labelledby="uiPageTitle" hidden><div class="shell"><nav class="rail" aria-label="Game menu"><div class="brand">METROPOLIS</div><div class="edition">FRITZ LANG · 1927<br>THE LIVING CITY / STUDY</div><button class="primary" id="uiMainAction">Enter city</button><div class="railDivider"></div><button class="nav" data-page="home">Overview</button><button class="nav" data-page="atlas">City atlas</button><button class="nav" data-page="lighting">Atmosphere</button><button class="nav" data-page="display">Settings &amp; archive</button><div class="railNote">An independent interactive reconstruction<br>Germany · 1927</div></nav><main class="main" id="uiContent" tabindex="-1"></main><footer class="foot"><span id="uiFoot">Living City · Vertical City edition 2.0</span><span id="uiKeyHint">ESC · Menu</span></footer></div></section>
 <div id="architectureCaption" hidden role="status" aria-live="polite"></div><div id="photoMatte" hidden aria-hidden="true"><div class="aperture"></div></div><button id="photoTrigger" title="Photo mode (P)" aria-label="Enter photo mode">PHOTO · P</button><div id="photoPanel" hidden aria-label="Photo mode controls"><button id="capturePhoto">Capture still</button><button id="photoFrame">Academy matte: on</button><button id="exitPhoto">Exit photo · P</button></div><script>
 'use strict';
 
@@ -140,7 +140,7 @@ function starts22(){return Object.fromEntries(Object.entries(meshes).map(([k,m])
 
 function startSession(reset=true){resetAndStartHub(reset);hasSession=true;audioPrefs()}
 
-function startVertical(reset=true){if(reset){skyVisited.clear();skyRoute=false;skyMenuTower=null;babelReturnFloor=0;skyTowers.forEach(t=>t.park=streetGrade(t.z))}startSession(reset);if(reset)placeAtOpening();}
+function startVertical(reset=true){if(reset){crownLift.park=320;skyVisited.clear();skyRoute=false;skyMenuTower=null;babelReturnFloor=0;skyTowers.forEach(t=>t.park=streetGrade(t.z))}startSession(reset);if(reset)placeAtOpening();}
 
 function rayBox(o,d,b,pad=0){let l=0,h=Infinity;for(let k=0;k<3;k++){let q=o[k]-b.c[k],v=d[k],r=b.r[k]+pad;if(Math.abs(v)<1e-8){if(Math.abs(q)>r)return Infinity;continue}let t=(-r-q)/v,u=(r-q)/v;l=Math.max(l,Math.min(t,u));h=Math.min(h,Math.max(t,u));if(h<l)return Infinity}return l}
 
@@ -153,7 +153,7 @@ function roofAt(x,z){let y=0;for(const id of queryOccluders(x,x,z,z)){const b=oc
 function activeBeams(){if(!searchlightsOn||zone!=='surface'||nightFactor()<.015)return [];let key=Math.floor(cityTime*5)+':'+lightMode;if(beamCache&&beamCacheKey===key)return beamCache;beamCacheKey=key;let t=Math.floor(cityTime*5)/5;beamCache=projectors.map(({o,i})=>{let side=o[0]<0?-1:1,aim=i<10?[Math.sin(t*.105+i*1.7)*70,Math.max(o[1]+95,510+Math.sin(t*.08+i)*36),-190+Math.cos(t*.067+i)*85]:[o[0]+side*(85+Math.sin(t*.09+i)*70),o[1]+105+Math.cos(t*.07+i)*35,o[2]+Math.sin(t*.065+i)*140],d=norm(sub(aim,o)),len=Math.min(300,Math.hypot(...sub(aim,o))+65);let r=norm(cross(d,[0,1,0])),up=cross(r,d); // conservative clipping at the first contact across the central and edge rays
 for(let q of [d,...[r,up].flatMap(v=>[-1,1].map(s=>norm(d.map((x,k)=>x+v[k]*s*.079))))])len=Math.min(len,firstSolid(o,q,len+.8,.22)-.8);return {o,d,len:Math.max(0,len),strength:i<6?1:.72}}).filter(b=>b.len>3);return beamCache}
 
-function cameraFov24(){return (camMode===4?(zone==='surface'&&player.z>65&&inSky()?89:72):camMode===2?48:55)*fovScale24/100;}
+function cameraFov24(){return (camMode===4?(zone==='surface'&&player.z>65&&inSky()?(skyLevel()===50?73:72):72):camMode===2?48:55)*fovScale24/100;}
 function cameraBasis(eye,target,w,h){let forward=norm(sub(target,eye)),right=norm(cross(forward,[0,1,0])),up=cross(right,forward),tan=Math.tan(cameraFov24()*PI/360);return {forward,right,up,scale:[tan*w/h,tan]}}
 
 function uploadBeams(eye,target){let b=activeBeams(),v=cameraBasis(eye,target,width,height),a=beamOriginsBuffer,d=beamDirectionsBuffer;a.fill(0);d.fill(0);for(let i=0;i<b.length;i++){a.set([...b[i].o,b[i].len],i*4);d.set([...b[i].d,b[i].strength],i*4)}gl.uniform1i(U(post,'beamCount'),b.length);gl.uniform1f(U(post,'beamNight'),nightFactor()*(1+weatherSnow25*.25+weatherRain25*.08));gl.uniform1f(U(post,'beamFar'),zone==='surface'?950:180);gl.uniform3fv(U(post,'beamEye'),eye);gl.uniform3fv(U(post,'beamForward'),v.forward);gl.uniform3fv(U(post,'beamRight'),v.right);gl.uniform3fv(U(post,'beamUp'),v.up);gl.uniform2fv(U(post,'beamScale'),v.scale);gl.uniform4fv(U(post,'beamOrigins[0]'),a);gl.uniform4fv(U(post,'beamDirections[0]'),d)}
@@ -207,7 +207,7 @@ for(let x of [-5,5]){B(x,-10.7,-26,5,2.6,4,C.dark);B(x,-8.8,-26,4,1.2,3.4,C.stee
 for(let p of locations.filter(p=>p.kind==='work')){B(p.x,-11.3,p.z-1.7,2.6,1.4,1.2,C.dark);B(p.x,-10.54,p.z-1.6,2.8,.18,1.4,C.steel);for(let k=-1;k<=1;k++)O(p.x+k*.55,-10.35,p.z-1.25,.26,.16,.26,C.light,.85)}plaza(5,30,-12);plaza(5,-40,-12);
 }
 for(let l of lifts.filter(l=>which==='surface'||l.low<0)){let mark=starts22();let lo=which==='surface'?Math.max(0,l.low):l.low,hi=which==='surface'?Math.max(2.5,l.high):Math.min(-3,l.high);for(let dx of [-1.25,1.25])for(let dz of [-1.25,1.25])B(l.x+dx,(lo+hi)/2,l.z+dz,.15,hi-lo,.15,C.steel);B(l.x,hi,l.z,2.8,.22,2.8,C.trim);marker(l.x,l.z,lo,C.blue);if(which==='surface'){raise22(mark,streetGrade(l.z));if(l.low<0)for(let dx of [-1.25,1.25])for(let dz of [-1.25,1.25])B(l.x+dx,(streetGrade(l.z)-5)/2,l.z+dz,.15,streetGrade(l.z)+5,.15,C.steel)}}
-for(let p of locations.filter(p=>p.y===y&&p.kind!=='portal'))marker(p.x,p.z,which==='surface'?streetGrade(p.z):y);for(let p of locations.filter(p=>p.y===y&&p.kind==='portal'))doorBeacon(p.x,p.z,which==='surface'?streetGrade(p.z):y);if(which==='surface'){layout22();railTermini27();anchorSky28();transverse30();repairPublicSpace29();}let out=saveSet();staticMode=false;return out;}
+for(let p of locations.filter(p=>p.y===y&&p.kind!=='portal'))marker(p.x,p.z,which==='surface'?streetGrade(p.z):y);for(let p of locations.filter(p=>p.y===y&&p.kind==='portal'))doorBeacon(p.x,p.z,which==='surface'?streetGrade(p.z):y);if(which==='surface'){layout22();railTermini27();anchorSky28();transverse30();canyonExchange();repairPublicSpace29();}let out=saveSet();staticMode=false;return out;}
 
 function walkHub(x,z){if(cityY>7.9){return STOP.some(s=>Math.abs(z-(s.z+1))<6.3&&x>-6.13&&x<-2.95)}if(Math.abs(x)>60||Math.abs(z)>60)return false;return !solid[zone].some(b=>x>b[0]-.25&&x<b[1]+.25&&z>b[2]-.25&&z<b[3]+.25)}
 
@@ -255,10 +255,60 @@ function doorBeacon(x,z,y=0){R(x,y+.05,z,2.3,2.3,2.3,C.gold,.8);for(let s of [-1
 function buildBabel(p){const {x,z,base}=babelPlan,pale=rgb('b9b9ae'),stone=rgb('828681'),dark=rgb('383e40'),rib=rgb('d3d1c4'),glass=rgb('333b3f');metropolisScale.towers++;
 const tiers=[[48,99,base],[99,165,158],[165,234,142],[234,300,123],[300,369,105],[369,440,87],[440,500,70],[500,555,55]];
 for(let [lo,hi,r] of tiers){let hh=hi-lo,top=r*.94;obj('taper',x,(lo+hi)/2,z,2*r,hh,2*r,stone);Y(x,lo+1.5,z,2*r+3,3,2*r+3,pale);Y(x,hi-1.2,z,2*top+4,2.4,2*top+4,rib);for(let k=0;k<30;k++){let a=k*TAU/30,dx=Math.sin(a),dz=Math.cos(a);for(let yy=lo+5;yy<hi-3;yy+=4.5){let rr=mix(r,top,(yy-lo)/hh)+.24;B(x+dx*rr,yy,z+dz*rr,rr*TAU/30*.72,2.7,.65,glass,-.92,a);}if(k%2===0)beam([x+dx*(r+.85),lo+2,z+dz*(r+.85)],[x+dx*(top+.85),hi-2,z+dz*(top+.85)],2.7,rib);}for(let k=0;k<10;k++){let a=k*TAU/10,dx=Math.sin(a),dz=Math.cos(a),proj=lo<300?10:6;for(let j=0;j<5;j++){let t=(j+.5)/5,rr=mix(r,top,t),depth=proj*(1-.25*t);B(x+dx*(rr+depth*.25),lo+hh*t,z+dz*(rr+depth*.25),lo<300?11:8,hh/5+.12,depth*1.25,pale,0,a);}}}
-for(let k=0;k<5;k++){let a=k*TAU/5,dx=Math.sin(a),dz=Math.cos(a);for(let j=0;j<24;j++){let t=(j+.5)/24,rr=51+54*t*t;B(x+dx*(rr+50)/2,500+t*60,z+dz*(rr+50)/2,16*(1-t)+2,60/24+.18,Math.max(3,rr-48),pale,0,a);}}
-obj('star',x,560,z,218,5,218,rib);obj('star',x,556.5,z,212,2,212,dark);obj('star',x,562.8,z,216,1.1,216,pale);
-for(let [lo,hi,r] of [[563,598,51],[598,625,40],[625,650,29]]){obj('taper',x,(lo+hi)/2,z,2*r,hi-lo,2*r,pale);Y(x,lo+.6,z,2*r+1.4,1.2,2*r+1.4,rib);Y(x,hi-.6,z,2*r*.94+1.4,1.2,2*r*.94+1.4,rib);for(let k=0;k<40;k++){let a=k*TAU/40,rr=r*.94;B(x+Math.sin(a)*rr,(lo+hi)/2,z+Math.cos(a)*rr,rr*TAU/40*.64,(hi-lo)*.64,.7,glass,-.9,a);}}
-Y(x,651,z,36,2,36,rib);for(let k=0;k<10;k++){let a=k*TAU/10;beam([x+Math.sin(a)*12,652,z+Math.cos(a)*12],[x+Math.sin(a)*9,680+(k%2)*9,z+Math.cos(a)*9],.8,dark)}Y(x,680,z,5,60,5,dark);O(x,709,z,1.2,1.2,1.2,C.light,.5);
+// The aerial drawing has a five-point apron around a round lantern, with
+// full-height buttresses below each point. Keep the lower entrance datum.
+for(let i=0;i<10;i++){
+ const a=TAU*i/10,dx=Math.sin(a),dz=Math.cos(a);
+ const at=(r,y,u=0)=>[x+dx*r+dz*u,y,z+dz*r-dx*u];
+ for(const [lo,hi,r,top] of [[165,234,144,137],[234,300,130,123],[300,369,115,108],[369,440,99,91],[440,500,85,79],[500,555,78,75]]){
+  for(let side of [-1,1]){
+   beam(at(r,lo,side*9),at(top,hi,side*9),6.8,rib);
+   beam(at(r-3,lo,side*15),at(top-3,hi,side*15),3,stone);
+  }
+  for(let j=0;j<4;j++){
+   let rr=mix(r,top,(j+.5)/4),yy=mix(lo,hi,(j+.5)/4);
+   B(...at(rr-3,yy),14,(hi-lo)/4,5,glass,-.98,a);
+   for(let u of [-4,0,4])B(...at(rr,yy,u),.9,(hi-lo)/4,1.25,pale,0,a);
+  }
+ }
+}
+for(const [lo,hi,r] of [[365,384,103],[384,404,99],[404,421,96],[421,442,93],[442,498,81],[498,557,76]]){
+ Y(x,(lo+hi)/2,z,2*r,hi-lo,2*r,stone);
+ for(let k=0;k<60;k++){
+  let a=k*TAU/60;
+  const panel=(rr,y,w,h,d,col,e)=>B(x+Math.sin(a)*rr,y,z+Math.cos(a)*rr,w,h,d,col,e,a);
+  for(let y=lo+3;y<hi-1;y+=5)panel(r+.35,y,r*.081,3.7,1.1,glass,-1);
+  if(k%3===0)panel(r+1,(hi+lo)/2,2.6,hi-lo,3.2,pale,0);
+ }
+ Y(x,hi-1,z,r*2+5,2,r*2+5,rib);
+}
+for(let k=0;k<5;k++){
+ const a=k*TAU/5;
+ for(let j=0;j<20;j++){
+  const t=(j+.5)/20,rr=78+53*t*t*t;
+  B(x+Math.sin(a)*(rr+72)/2,488+70*t,z+Math.cos(a)*(rr+72)/2,25-19*t,3.75,rr-72,pale,0,a);
+ }
+}
+obj('star',x,560,z,268,6,268,rib);
+obj('star',x,556.5,z,262,1.4,262,dark);
+for(const [lo,hi,r] of [[563,581,72],[581,596,57],[596,608,41]]){
+ Y(x,(lo+hi)/2,z,2*r,hi-lo,2*r,glass,-.89);
+ Y(x,hi,z,2*r+3,1.8,2*r+3,pale);
+ for(let j=0;j<60;j++){
+  const a=j*TAU/60;
+  B(x+Math.sin(a)*r,(lo+hi)/2,z+Math.cos(a)*r,1.25,hi-lo,2,rib,0,a);
+ }
+}
+// Radial skylight joints and the perimeter maintenance walk on the roof.
+for(let k=0;k<40;k++){
+ const angle=k*TAU/40;
+ for(const [h,r,len] of [[581.94,65,14],[596.94,49,16],[608.94,28,25]])
+  B(x+Math.sin(angle)*r,h,z+Math.cos(angle)*r,.37,.12,len,dark,0,angle);
+}
+for(let k=0;k<10;k++){
+ const a=k*TAU/10;
+ beam([x+Math.sin(a)*26,609,z+Math.cos(a)*26],[x+Math.sin(a)*19,632,z+Math.cos(a)*19],1.2,dark);
+}
 // Independent entrance pavilions, connected to the podium and old upper galleries.
 let gy=streetGrade(-65);B(0,gy-.3,-65,16,.6,10,pale);for(let side of [-1,1])B(side*3.6,gy+3,-69,4.8,6,4,stone);B(0,gy+4.4,-69,2.4,3.2,4,stone);B(0,gy+6.1,-69,14,.5,5,rib);
 for(let f of [20,50,100]){let y=skyHeight(f);for(let side of [-1,1])B(side*2.3,y+1.65,-63,2.4,3.3,3.5,stone);B(0,y+3.06,-63,2.2,.48,3.5,stone);B(0,y+3.4,-63,8.2,.5,4,rib);}
@@ -283,7 +333,7 @@ function makeRoom(id){let r=rooms[id],d=chapters[r.i];chapterIndex=r.i;let src=b
 
 function firstHop(from,to){let q=[[from,[]]],seen=new Set([from]);while(q.length){let [a,path]=q.shift();if(a===to)return path[0];let edges=gateList(a).map(p=>p.to);if(a==='surface')edges.push('lower');if(a==='lower')edges.push('surface');for(let b of edges)if(!seen.has(b)){seen.add(b);q.push([b,[...path,b]])}}return null}
 
-function deckWalk(x,z){if(z<-62.1)return false;return deckEdges.some(e=>(!['processional','viewing'].includes(e.kind)||[50,100].includes(skyLevel()))&&x>=Math.min(e.a[0],e.b[0])-1.84&&x<=Math.max(e.a[0],e.b[0])+1.84&&z>=Math.min(e.a[1],e.b[1])-1.84&&z<=Math.max(e.a[1],e.b[1])+1.84)||deckNodes.some(([a,b])=>(b<=skyZ||[50,100].includes(skyLevel()))&&Math.abs(x-a)<2.9&&Math.abs(z-b)<2.9)||skyTowers.some(t=>Math.abs(x-t.x)<3.2&&z>t.z-4.48&&z<t.z+1.84)}
+function deckWalk(x,z){if(skyLevel()&&walkSurfaces.some(s=>s.kind==='gallery'&&s.a[1]===cityY&&hitSurface22(s,x,z)))return true;if(z<-62.1)return false;return deckEdges.some(e=>(!['processional','viewing'].includes(e.kind)||[50,100].includes(skyLevel()))&&x>=Math.min(e.a[0],e.b[0])-1.84&&x<=Math.max(e.a[0],e.b[0])+1.84&&z>=Math.min(e.a[1],e.b[1])-1.84&&z<=Math.max(e.a[1],e.b[1])+1.84)||deckNodes.some(([a,b])=>(b<=skyZ||[50,100].includes(skyLevel()))&&Math.abs(x-a)<2.9&&Math.abs(z-b)<2.9)||skyTowers.some(t=>Math.abs(x-t.x)<3.2&&z>t.z-4.48&&z<t.z+1.84)}
 
 function monumentalTower(x,z,w,d,h,style,collision=true){
  if(!collision&&Math.abs(x)<21+w/2&&z>60&&z<390)return;
@@ -326,11 +376,20 @@ function skyInfrastructure(){
  function bridge(e,y){let [ax,az]=e.a,[bx,bz]=e.b,alongX=az===bz,len=Math.hypot(bx-ax,bz-az),x=(ax+bx)/2,z=(az+bz)/2;
   let p=(u,v,h)=>alongX?[x+u,y+h,z+v]:[x+v,y+h,z+u];let slab=(u,v,h,l,w,d,col)=>{let a=p(u,v,h);B(...a,alongX?l:d,w,alongX?d:l,col)};
   slab(0,0,-.27,len,.54,4.2,C.steel);slab(0,0,-.65,len,.22,4.35,C.dark);
-  for(let side of [-1,1])for(let u=-len/2+.5;u<len/2-.5;u+=1.8){let a=p(u,side*2.07,0),gap=deckNodes.some(([nx,nz])=>Math.hypot(a[0]-nx,a[2]-nz)<3.7);if(!gap){slab(u,side*2.07,.93,1.8,.11,.12,C.trim);slab(u,side*2.07,.47,.12,.96,.12,C.trim);}if(u+3.6<len/2&&Math.floor((u+len/2)/1.8)%3===0){beam(p(u,side*2,-.5),p(u+1.8,side*2,-2.2),.14,C.steel);beam(p(u+1.8,side*2,-2.2),p(u+3.6,side*2,-.5),.14,C.steel);slab(u+1.8,side*2,-2.2,3.6,.16,.18,C.dark);}}
+  for(let side of [-1,1])for(let u=-len/2+.5;u<len/2-.5;u+=1.8){let a=p(u,side*2.07,0),gap=(y===160&&az===skyZ&&alongX&&side===1&&Math.abs(Math.abs(a[0])-15)<2.6)||deckNodes.some(([nx,nz])=>Math.hypot(a[0]-nx,a[2]-nz)<3.7);if(y===320&&ax===0&&side===1&&Math.abs(a[2]+56)<2.65)gap=true;if(!gap){slab(u,side*2.07,.93,1.8,.11,.12,C.trim);slab(u,side*2.07,.47,.12,.96,.12,C.trim);}if(u+3.6<len/2&&Math.floor((u+len/2)/1.8)%3===0){beam(p(u,side*2,-.5),p(u+1.8,side*2,-2.2),.14,C.steel);beam(p(u+1.8,side*2,-2.2),p(u+3.6,side*2,-.5),.14,C.steel);slab(u+1.8,side*2,-2.2,3.6,.16,.18,C.dark);}}
  }
  for(let f of skyFloors.slice(1)){let y=skyHeight(f);
   for(let e of deckEdges)if(f===100||f===50||!['processional','viewing'].includes(e.kind))bridge(e,y);
-  for(let [x,z] of deckNodes){if(z>skyZ&&f!==100&&f!==50)continue;B(x,y-.25,z,6.2,.5,6.2,C.steel);B(x,y-.7,z,6.4,.2,6.4,C.dark);for(let side of [-1,1]){let openX=deckEdges.some(e=>e.a[1]===e.b[1]&&Math.abs(z-e.a[1])<.01&&x+side*3>=Math.min(e.a[0],e.b[0])&&x+side*3<=Math.max(e.a[0],e.b[0]));let openZ=deckEdges.some(e=>e.a[0]===e.b[0]&&Math.abs(x-e.a[0])<.01&&z+side*3>=Math.min(e.a[1],e.b[1])&&z+side*3<=Math.max(e.a[1],e.b[1]));if(!openX)B(x+side*3.03,y+.55,z,.14,1.1,6.2,C.trim);if(!openZ&&!skyTowers.some(t=>t.x===x&&t.z===z&&side===-1)&&!(x===0&&z===-61&&side===-1))B(x,y+.55,z+side*3.03,6.2,1.1,.14,C.trim);}}
+  for(let [x,z] of deckNodes){if(z>skyZ&&f!==100&&f!==50)continue;B(x,y-.25,z,6.2,.5,6.2,C.steel);B(x,y-.7,z,6.4,.2,6.4,C.dark);for(let side of [-1,1]){let openX=deckEdges.some(e=>e.a[1]===e.b[1]&&Math.abs(z-e.a[1])<.01&&x+side*3>=Math.min(e.a[0],e.b[0])&&x+side*3<=Math.max(e.a[0],e.b[0]));let openZ=deckEdges.some(e=>e.a[0]===e.b[0]&&Math.abs(x-e.a[0])<.01&&z+side*3>=Math.min(e.a[1],e.b[1])&&z+side*3<=Math.max(e.a[1],e.b[1]));if(!openX)B(x+side*3.03,y+.55,z,.14,1.1,6.2,C.trim);if(!openZ&&!skyTowers.some(t=>t.x===x&&t.z===z&&side===-1)&&!(x===0&&z===-61&&side===-1)){
+   if(f===50&&z===190&&side===-1&&(x===0||x===-10)){
+    // Open rail at the trestle overlook, split at the west arcade.
+    const opening=x===-10?1.83:0;
+    for(const dir of [-1,1]){
+     B(x+dir*(3.1+opening)/2,y+1.05,z-3.03,3.1-opening,.1,.11,C.trim);
+     for(let k=3;k>=opening;k-=1.5)B(x+dir*k,y+.51,z-3.03,.09,1.02,.09,C.steel);
+    }
+   }else B(x,y+.55,z+side*3.03,6.2,1.1,.14,C.trim);
+  }}}
   for(let t of skyTowers){B(t.x,y-.25,t.z-3.25,7,.5,3.0,C.stone);for(let side of [-1,1])B(t.x+side*3.45,y+.52,t.z-3.25,.13,1.04,3.0,C.trim);B(t.x,y+.50,t.z-4.72,7,.12,.12,C.trim);O(t.x,y+3,t.z+1.92,.35,.25,.35,C.light,.8);}
   // Ambient trains terminate inside supported station housings, not in midair.
   for(let zz of [32.4,-4.5]){let yy=y+5.8;B(0,yy-.35,zz,130,.7,4.1,C.dark);for(let side of [-1,1]){B(0,yy+.08,zz+side*.9,130,.14,.12,C.trim);B(0,yy+.45,zz+side*2.02,130,.7,.18,C.steel);let xx=side*65;B(xx,yy-.45,zz,7,.9,5.4,C.steel);B(xx,yy+3.5,zz,7,.45,5.4,C.trim);for(let s of [-1,1]){B(xx,yy+1.6,zz+s*2.5,7,3.3,.25,C.steel);}B(xx+side*3.4,yy+1.6,zz,.3,3.3,5.3,C.dark);}
@@ -596,7 +655,334 @@ function gradeDeck23(a,b,width,thick,col,offset=0,overlap=.15){
  panel((a[0]+b[0])/2,(a[1]+b[1])/2,width,n+overlap,0);
 }
 // 3.0 — composition and urban fabric. The supplied frame is a reference, not a baked backdrop.
+// GC-01. Coordinates in metres. West is negative X. Built on the approach
+// to Babel, with a shared floor-50 pedestrian concourse and a lower railway.
+const canyonPlan=[
+ // id, centre, plan dimensions, cornice, cladding
+ ['west-glass',-28,106,24,30,320,'glass'],
+ ['west-fin',-30,141,17,19,319,'fin'],
+ ['west-bank',-32,77,21,26,304,'bank'],
+ ['east-sign',27,110,17,21,291,'shops'],
+ ['east-court',33,84,26,27,340,'court'],
+ ['east-grid',31,136,23,26,397,'grid'],
+ ['east-ribs',26,55,14,15,352,'fin'],
+ ['inner-west',-25,15,16,21,285,'bank'],
+ ['inner-east',27,14,18,19,356,'court'],
+ ['north-steps',-23,-19,18,20,281,'glass'],
+ ['north-press',28,-20,15,17,316,'shops'],
+ ['west-drum',-29,-57,23,20,277,'grid'],
+ ['east-drum',30,-57,25,21,348,'bank']
+];
+function canyonHouse([id,x,z,w,d,roof,style]){
+ const side=Math.sign(x),front=x-side*w/2,glass=rgb('282929'),light=rgb('bdbbad'),
+       stone=rgb('868379'),bronze=rgb('504941'),ink=rgb('343231');
+ const skin=({glass:glass,grid:stone,fin:ink,shops:bronze,court:light,bank:light})[style];
+ const base=streetGrade(z),soffit=z===-57?60:base+12;
+ // Spanning foundations leave the existing street and road spurs open.
+ for(let i of [-1,1])for(let j of [-1,1]){
+  let px=x+i*(w/2-2),pz=z+j*(d/2-2);
+  const foot=streetGrade(pz)-1;
+  if(!roadAt23(px,pz)&&!(z===-57&&j===1))B(px,(foot+soffit)/2,pz,2.6,soffit-foot,2.6,skin);
+  beam([x,soffit-3,z],[px,soffit,pz],1.6,skin);
+ }
+ B(x,soffit-1,z,w,2,d,bronze);
+ for(const end of [-1,1]){
+  const px=front+side*1.65,pz=z+end*(d/2-2);
+  if(!roadAt23(px,pz)&&z!==-57){
+   const ground=streetGrade(pz);
+   B(px,(soffit+ground)/2,pz,2.3,soffit-ground,2.3,skin);
+   B(px,soffit-2.12,pz,3.4,.82,3.4,light);
+  }
+ }
+ const glazed=style==='glass',fins=style==='fin',shop=style==='shops';
+ // Office envelope. Deep reveals on both street faces, returned around the corner.
+ B(x,(roof+soffit)/2,z,w,roof-soffit,d,skin);
+ for(const axis of [0,1]){
+  const breadth=axis?w:d;
+  const panel=(u,y,out,b,h,th,c,e=0)=>axis?
+    B(x+u,y,z+d/2+out,b,h,th,c,e):
+    B(front-side*out,y,z+u,th,h,b,c,e);
+  const n=Math.floor(breadth/(glazed?2.35:style==='bank'?2.1:3.25)),bay=breadth/n;
+  if(glazed||fins){
+   for(let j=0;j<=n;j++){
+    const end=j===0||j===n;
+    panel(j*bay-breadth/2,(soffit+roof)/2,.4,end?.94:fins?1.34:.22,roof-soffit,fins?1.9:.85,glazed?stone:bronze);
+   }
+  }
+  for(let y=soffit+2,i=0;y<roof-1.6;y+=3.6,i++){
+   if(glazed||shop){
+    panel(0,y,.12,breadth-.35,2.86,.24,glass,-.92);
+    panel(0,y+1.49,.49,breadth+.45,shop?.85:.31,shop?1.5:1,shop?stone:light);
+   }else for(let j=0;j<n;j++){
+    panel((j+.5)*bay-breadth/2,y,.07,bay*(style==='bank'?.43:.69),fins?3.31:2.38,.2,glass,-.92);
+   }
+   if(style==='grid'&&i%9===8)panel(0,y+1.54,.34,breadth+.6,.6,.78,light);
+   if(style==='court'&&i%6===0)panel(0,y+1.35,.6,breadth+.6,.32,1.3,stone);
+  }
+  if(style==='bank'||style==='court')for(let j=0;j<=n;j+=2)
+   panel(j*bay-breadth/2,(soffit+roof)/2,.48,.72,roof-soffit,1.1,skin);
+ }
+ if(id==='east-grid'){
+  for(let i=0;i<4;i++){
+   const y=245+i*36;
+   B(front-.6,y,z,1.22,1.6,d+.9,bronze);
+   B(x,y,z+d/2+.66,w+1.2,1.6,1.32,bronze);
+  }
+  for(let j=0;j<4;j++)B(front-.35,320,z+d/2-j*3.24,.86,150,.5,stone);
+ }
+ B(x,roof,z,w+1.4,.95,d+1.4,stone);
+ if(glazed){
+  // Asymmetric stepping, with continuous ribbon glazing and projecting spandrels.
+  for(let i=0;i<7;i++){
+   const y=roof+2+i*3.7,W=w-i*2.25,D=d-i*2.3,X=x+side*i*.86;
+   B(X,y,z,W,3.7,D,glass,-.86);B(X,y+1.5,z,W+1,.77,D+1,stone);
+   for(let k=-W/2;k<=W/2;k+=2.3)B(X+k,y,z+D/2,.16,3.4,.44,light);
+  }
+ }else if(fins){
+  for(let i=-2;i<=2;i++){const h=20-6*Math.abs(i);B(x+i*w/5,roof+h/2,z,w/5,h,d*.86,ink)}
+ }else if(shop){
+  for(let i=0;i<4;i++){
+   B(x,roof+2+i*4,z,w-i*1.4,4,d-i,glass,-.81);
+   B(x,roof+4+i*4,z,w+1.5-i*1.4,.84,d+1-i,light);
+  }
+ }else{
+  B(x,roof+4,z,w*.78,8,d*.83,skin);
+  B(x,roof+8,z,w*.82,.56,d*.87,light);
+ }
+}
+function crownApproach(){
+ // The observation spur leaves the existing gallery before the office entrance.
+ const y=skyHeight(100),top=skyHeight(176);
+ const deck=(a,b,w)=>{
+  strip22(a,b,w,'gallery');slab22(a,b,w,.56,C.steel);
+ };
+ deck([0,y,-56],[7,y,-56],4);
+ deck([7,y,-54],[7,y,-122],4);
+ for(const side of [-1,1]){
+  const x=7+side*1.93;
+  for(let z=-60;z>=-116;z-=4){
+   B(x,y+.55,z,.15,1.1,.15,C.steel);
+   B(x,y+1.1,z,.14,.13,4.1,C.trim);
+  }
+  for(let z=-66;z>=-114;z-=8)
+   beam([x, y-.5,z],[x,y-5,z-4],.36,C.steel);
+  B(x,y-4.95,-88,.48,.46,60,C.steel);
+  for(const z of [-118.6,-121.4])B(7+side*2.6,(top+260)/2,z,.29,top-260,.31,C.trim);
+ }
+ for(let h=273;h<555;h+=16){
+  for(let side of [-1,1])B(7+side*2.6,h,-120,.31,.45,3.8,C.dark);
+  for(const side of [-1,1])beam([7+side*2.6,h,-120],[7+side*2.6,h-15,-121.6],.2,C.steel);
+ }
+ for(const level of [y,top]){
+  flat22(7,level,-120,4,5);
+  B(7,level-.28,-120,4,.56,5,C.steel);
+ }
+ deck([7,top,-120],[0,top,-136],4);
+ deck([0,top,-134],[0,top,-182],6);
+ for(let side of [-1,1]){
+  beam([7+side*1.9,top+1,-122],[side*1.9,top+1,-136],.16,C.trim);
+  for(let z=-136;z>=-180;z-=4){
+   B(side*2.9,top+.52,z,.14,1.04,.14,C.steel);
+   B(side*2.9,top+1,z,.12,.13,4.1,C.trim);
+  }
+ }
+}
+function precinctAnnex(){
+ // Stacked bureaux immediately in front of the tower's main drum.
+ for(const [x,z,w,d,h] of [[-14,-91,22,15,289],[22,-88,16,14,314],[-4,-105,13,15,268]]){
+  for(let j=0;j<3;j++){
+   const bottom=[70,h-51,h-23][j],top=[h-51,h-23,h][j],breadth=w-j*3;
+   B(x,(bottom+top)/2,z,breadth,top-bottom,d-2*j,C.stone);
+   for(let u=1;u<breadth;u+=2)for(let y=bottom+2;y<top-1;y+=3.8)
+    B(x-breadth/2+u,y,z+d/2-j,.94,2.35,.23,C.dark,-.91);
+   B(x,top,z,breadth+.65,.72,d-2*j+.65,C.trim);
+  }
+  for(let u of [-1,1])B(x+u*w*.35,59,z,2.6,22,d*.8,C.steel);
+ }
+}
+// Frame 1. Riveted trestles above a second, skew road on the south approach.
+function southTrestle(){
+ // Pier-side transfer balcony at the level between the two moving decks.
+ const y=skyHeight(36);
+ const left=[-22,y,190],right=[5,y,190];
+ strip22(left,right,4,'gallery');slab22(left,right,4.1,.6,C.steel);
+ flat22(-22,y,190,4,4);
+ B(-22,y-.32,190,4,.64,4,C.steel);
+ for(let side of [-1,1]){
+  const z=190+side*1.98;
+  beam([-23,y+1.05,z],[5,y+1.05,z],.12,C.trim);
+  for(let x=-23;x<=5;x+=2)B(x,y+.51,z,.11,1.02,.11,C.trim);
+  beam([-18,y-6,z],[5,y-.58,z],.53,C.steel);
+  beam([-18,y-6,z],[-18,y-.3,z],.78,C.steel);
+  beam([-18,y-6,z],[-18,y-6,178],.65,C.steel);
+  beam([-18,y-6,178],[-18,y-.5,z],.55,C.steel);
+ }
+ B(5,y+.5,190,.16,1,4,C.steel);
+ const [a,b]=canyonRail;
+ slab22(a,b,4,1.25,C.steel);
+ for(let side of [-1,1]){
+  beam([-24,124.11,144+side*.88],[24,124.11,136+side*.88],.14,C.trim);
+  beam([-24,122.5,144+side*1.92],[24,122.5,136+side*1.92],.36,C.dark);
+  for(let i=0;i<=24;i++){
+   const x=-24+2*i,z=140-x/6;
+   B(x,124.28,z+side*1.88,.16,.6,.16,C.steel);
+  }
+  const x=side*17,z=140-x/6;
+  for(let u of [-1,1]){
+   let at=(v,y)=>[x+v,y,z+u*1.52];
+   for(let v of [-1,1]){
+    beam(at(v,99),at(v,122.65),.22,C.dark);
+    beam(at(v,117),at(v*4,122.65),.26,C.steel);
+    for(let h=99;h<122;h+=3)beam(at(v,h),at(-v,h+3),.12,C.steel);
+   }
+   beam(at(-4,122.6),at(4,122.6),.34,C.steel);
+  }
+  B(x,98.4,z,3.3,1.2,4.2,C.stone);
+  B(side*21,97.5,z,12,.85,4.6,C.steel);
+  beam([side*25,87,z],[x,97,z],.82,C.steel);
+ }
+ slab22([-24,92,130],[24,92,143],6.3,1.4,C.stone);
+ for(let side of [-1,1])beam([-24,92.46,130+side*2.98],[24,92.46,143+side*2.98],.66,C.stone);
+}
+function westArcade(){
+ // The arcaded walk runs from the observation lift to the west waiting room.
+ const y=160;
+ const a=[-10,y,190],b=[-10,y,86],c=[-15,y,86];
+ for(const [p,q] of [[a,b],[b,c]]){
+  strip22(p,q,3.6,'gallery');
+  slab22(p,q,3.6,.58,C.steel);
+ }
+ for(let z=90;z<=186;z+=4){
+  for(const x of [-11.72,-8.28]){
+   B(x,y+.5,z,.11,1,.11,C.steel);
+   B(x,y+1,z===90?89:z-2,.12,.11,z===90?2:4.1,C.trim);
+  }
+  if(z%8===2){
+   B(-10,y+.01,z,3.45,.02,.13,C.trim);
+   O(-11.72,y+1.21,z,.28,.33,.28,C.light,-1.6);
+  }
+ }
+ for(let z of [96,110,120,134,145,169,178]){
+  const back=z<125?-18:z<155?-24:-20;
+  B((back-8)/2,y-.75,z,-8-back,1,.72,C.dark);
+  beam([back,y-8,z],[-8.5,y-.77,z],.64,C.steel);
+ }
+}
+function canyonExchange(){
+ southTrestle();
+ crownApproach();
+ westArcade();
+ for(const house of canyonPlan)canyonHouse(house);
+ // Raised footway at the level of the two existing express lifts.
+ const y=160;
+ for(const sign of [-1,1]){
+  const x=sign*15;
+  B(x,y-.36,63.2,3.6,.72,45.6,C.steel);
+  strip22([x,y,40.4],[x,y,86],3.6,'gallery');
+  for(const s of [-1,1]){
+   beam([x+s*1.73,y+1.1,44],[x+s*1.73,y+1.1,82],.12,C.trim);
+   for(let z=44;z<=82;z+=2)B(x+s*1.73,y+.54,z,.13,1.08,.13,C.steel);
+  }
+  // Glazed waiting rooms on corbelled platforms. Clear internal passage.
+  B(x,y-.4,86,8,.8,8,C.stone);flat22(x,y,86,8,8,'platform');
+  B(x,y+4.8,86,8.6,.55,8.6,C.steel);
+  for(let end of [-1,1]){
+   B(x,y+3.86,86+3.48*end,7.6,1.24,.17,C.dark);
+   for(let j=-3;j<=3;j++)
+    B(x+j,y+3.85,86+3.5*end,.88,1,.23,C.light,-1.5);
+   B(x+end*3.48,y+3.9,86,.26,1.24,7.35,C.trim);
+   for(let z=83;z<=89;z++)
+    B(x+end*3.5,y+3.9,z,.31,.95,.84,C.dark);
+   for(let z of [82.55,89.45])O(x+3.45*end,y+2.73,z,.53,.65,.53,C.light,1.05);
+  }
+  B(x+sign*3.12,y+.4,88.3,.81,.12,1.9,C.gold);
+  B(x+sign*3.47,y+.85,88.3,.13,.9,1.9,C.dark);
+  for(let z of [87.6,89])B(x+sign*3.1,y+.18,z,.67,.36,.12,C.steel);
+  for(let z of [82.5,89.5])for(let dx of [-3.5,3.5])B(x+dx,y+2.3,z,.43,4.6,.43,C.trim);
+  for(let z of [83,89]){
+   beam([sign*22,y-7,z],[sign*12,y-.6,z],.72,C.steel);
+   B(sign*18,y-.48,z,12,.84,.89,C.stone);
+  }
+ }
+ for(let side of [-1,1])for(let z of [52,67,79]){
+  beam([side*23,y-7,z],[side*13.5,y-.5,z],.54,C.steel);
+  B(side*19,y-.62,z,11,.65,.7,C.trim);
+ }
+ const [a,b]=exchangeWalk;
+ slab22(a,b,4.2,.62,C.steel);
+ for(const dz of [-2,2]){
+  const start=dz>0?-8:-11;
+  beam([start,161,86+dz],[11,161,86+dz],.17,C.trim);
+  for(let x=start;x<=11;x+=1.5)B(x,160.5,86+dz,.1,1,.1,C.steel);
+ }
+ for(let x=-11;x<=11;x++){
+  B(x,160.01,86,.045,.018,3.9,C.trim);
+  for(let side of [-1,1])B(x,160.02,86+side*1.73,1,.025,.12,C.gold);
+ }strip22(a,b,4.2,'gallery');
+ // An oblique express viaduct with paired chords and enclosed terminal mouths.
+ for(const [height,z,dz] of motorCrossings){
+  for(const side of [-1,1]){
+   const X=side*20,Z=side<0?z+1:z+dz-1;
+   B(X,height+3.8,Z,10,.85,8.6,C.steel);
+   for(const v of [-1,1])B(X,height+1.75,Z+v*3.72,10,3.5,.46,C.stone);
+  }
+ }
+ const [l,r]=expressCanyon;
+ slab22(l,r,4.4,1.85,C.dark);
+ for(let s of [-1,1]){
+  const at=(u,h,v)=>[mix(l[0],r[0],u)+v*.4472,l[1]+h,mix(l[2],r[2],u)+v*.8944];
+  beam(at(0,.12,s*.91),at(1,.12,s*.91),.18,C.trim);
+  beam(at(0,-2.8,s*2),at(1,-2.8,s*2),.29,C.steel);
+  for(let i=0;i<14;i++)beam(at(i/14,i%2?-2.8:-.52,2*s),at((i+1)/14,i%2?-.52:-2.8,2*s),.25,C.steel);
+ }
+ // Rear crossing on the bank setback, beneath the glazed gallery level.
+ const rearA=[-24,278,63],rearB=[24,278,76];
+ slab22(rearA,rearB,5.6,1.5,C.dark);
+ for(let side of [-1,1]){
+  beam([-24,278.6,63+side*2.6],[24,278.6,76+side*2.6],.55,C.trim);
+  for(let i=0;i<12;i++){
+   const t=i/12;
+   B(-24+48*t,278.8,63+13*t+side*2.6,.29,1.4,.29,C.steel);
+  }
+ }
+ // A-frame legs spring from the outside verge, clear of the open trench.
+ for(let s of [-1,1]){
+  for(let dz of [-4,4])beam([s*17,streetGrade(71+dz),71+dz],[s*10,55,71],.98,C.dark);
+  beam([s*10,55,71],[s*20,55,71],.9,C.steel);
+ }
+ const p=[-24,56,65],q=[24,56,77];
+ slab22(p,q,6.8,1.1,C.steel);
+ for(const s of [-1,1])beam([-24,56.6,65+s*3.13],[24,56.6,77+s*3.13],.65,C.stone);
+}
+const expressCanyon=[[-16,294,112],[20,294,94]];
+const motorCrossings=[[278,63,13],[56,65,12],[92,130,13]];
+const canyonRail=[[-24,124,144],[24,124,136]];
+const exchangeWalk=[[-15,160,86],[15,160,86]];
+function canyonTraffic(){
+ // Staggered two-way motor traffic between covered terminal bays.
+ for(const [height,z,dz] of motorCrossings){
+  for(const dir of [-1,1])for(let i=0;i<6;i++){
+   const t=((cityTime*.102+i/6+(dir+1)*.034)%1);
+   const u=dir===1?t:1-t,mark=dynMark22();
+   periodVehicle30(i===2?'van':i===4?'taxi':'car',i%2?C.steel:C.dark);
+   transformDyn22(mark,[-24+48*u,height+.06,z+dz*u+dir*1.28],Math.atan2(48*dir,dz*dir),0);
+  }
+ }
+ const run=shuttle27(cityTime+7,0,1,.115,5);
+ for(let i=-1;i<=1;i++){
+  const x=27*(run.p-.5)+i*5.8;
+  carriage22({p:[x,124.45,140-x/6],yaw:Math.atan2(48,-8),pitch:0},-99);
+ }
+ const [a,b]=expressCanyon,yaw=Math.atan2(b[0]-a[0],b[2]-a[2]);
+ const u=shuttle27(cityTime,0,1,.088,4).p;
+ for(let k=-1;k<=1;k++){
+  const t=.22+.56*u+k*.12;
+  carriage22({p:[mix(a[0],b[0],t),a[1]+.45,mix(a[2],b[2],t)],yaw,pitch:0},-99);
+ }
+}
+
 function filmFrontage30(){
+ precinctAnnex();
  for(let side of [-1,1])for(let [zz,hh,style] of [[168,435,2],[126,425,0],[91,388,3],[52,412,5],[10,367,1],[-34,346,4]]){
   let done=false;for(let x of [43,49,55,63,72,84,98,112]){if(done)break;for(let dz of [0,-7,7,-14,14]){let z=zz+dz,w=22,d=23,r=Math.hypot(w,d)/2,b={x:x*side,z,w,d,h:hh,ry:0,film30:true};if(!roadClear23(b.x,z,r)||radialBlocks.some(o=>overlapBlocks27(b,o,3))||Math.hypot(b.x+22,z-190)<r+6)continue;
   if(deckEdges.some(e=>infillHitRoad27(b,e.a,e.b,4.5))||lines22.some(l=>l.legs.some(leg=>leg.slice(1).some((q,i)=>infillHitRoad27(b,[leg[i][0],leg[i][2]],[q[0],q[2]],8)))))continue;
@@ -827,11 +1213,12 @@ function roomUI(dt){if(camMode===4&&mode==='play'){yaw+=((keys.j?1:0)-(keys.l?1:
 
 function resetAndStartHub(reset=true){if(reset){visited.clear();destination='';eventOn=false;insideFollow=-1}startHub(reset)}
 
-function skyLiftNear(){return zone==='surface'&&!ride&&(Math.abs(cityY-streetGrade(player.z))<.65||skyLevel())?skyTowers.find(t=>Math.hypot(player.x-t.x,player.z-t.z)<2.2):null}
+function skyLiftNear(){if(zone==='surface'&&!ride&&[100,176].includes(skyLevel())&&Math.hypot(player.x-7,player.z+120)<2)return crownLift;return zone==='surface'&&!ride&&(Math.abs(cityY-streetGrade(player.z))<.65||skyLevel())?skyTowers.find(t=>Math.hypot(player.x-t.x,player.z-t.z)<2.2):null}
 
 function avenueSigns(){const glyph={U:['101','101','101','101','111'],T:['111','010','010','010','010'],A:['010','101','111','101','101'],M:['10001','11011','10101','10001','10001'],O:['111','101','101','101','111'],H:['101','101','111','101','101'],E:['111','100','110','100','111'],R:['110','101','110','101','101'],N:['101','111','111','111','101'],B:['110','101','110','101','110'],L:['100','100','100','100','111']};
  function sign(x,z,y,word,side){let size=.95;B(x,y-word.length*3.4/2,z,2.9,word.length*3.4+2,.45,C.dark);for(let [i,ch] of [...word].entries()){let g=glyph[ch];if(!g)continue;for(let row=0;row<g.length;row++)for(let col=0;col<g[row].length;col++)if(g[row][col]==='1')B(x+(col-(g[row].length-1)/2)*size*.55,y-i*3.4-row*.51,z+side*.29,.48,.48,.14,C.white,-1.8);}}
- sign(-31,177,306,'UTAMOH',1);sign(34,174,298,'ERANOT',1);sign(-47,126,205,'METRO',1);sign(43,126,245,'BABEL',1);sign(50,225,305,'TOR',1);
+ sign(15.8,121,291,'UTAMOH',1);
+ for(const yy of [272,290])B(17.45,yy,120.8,4,.31,.35,C.steel);sign(34,174,298,'ERANOT',1);sign(-47,126,205,'METRO',1);sign(43,126,245,'BABEL',1);sign(50,225,305,'TOR',1);
  // Streetlight rows, parapets, and layered curb lines read as bright, parallel bands at night.
  for(let side of [-1,1])for(let z=70;z<218;z+=12){let mark=starts22(),x=side*19.1;B(x,12.2,z,1.8,.4,1.8,C.trim);B(x,14.3,z,.18,4.6,.18,C.steel);B(x-side*1.0,16.58,z,2.2,.15,.14,C.trim);O(x-side*2,16.48,z,.44,.22,.44,C.light,-1.5);raise22(mark,streetGrade(z)-12);}
 }
@@ -906,12 +1293,16 @@ function nearbyVertical(){if(inSky()&&!ride&&Math.hypot(player.x,player.z+61)<2.
 
 function interactVertical(){if(inSky()&&!ride&&Math.hypot(player.x,player.z+61)<2.8){babelReturnFloor=skyLevel();arrive('babel','surface');return}if(zone==='babel'&&babelReturnFloor&&localDoor()?.to==='surface'){let f=babelReturnFloor;babelReturnFloor=0;arrive('surface','babel');cityY=skyHeight(f);player.x=0;player.z=-59;yaw=player.ang=0;pitch=0;cam=[0,cityY+7,-52];return}if(ride?.kind==='skyLift')return;let t=skyLiftNear();if(t){skyMenuTower=t;openMenu('vertical');return}if(inSky())return;interactRoomOrHub()}
 
-function skyTravel(t,f){if(!skyFloors.includes(f)||skyLiftNear()!==t)return false;let y=f?skyHeight(f):streetGrade(t.z);if(Math.abs(cityY-y)<.1)return false;ride={kind:'skyLift',tower:t,from:cityY,to:y,phase:Math.abs(t.park-cityY)>.1?'call':'travel',elapsed:0,callFrom:t.park};player.x=t.x;player.z=t.z;player.vx=player.vz=0;follow=-1;skyRoute=false;resumeGame();notice('Express lift · floor '+f);return true}
+function servedFloors(t){
+ if(t===crownLift)return [100,176];
+ return t.z===190?[0,36,50,100]:skyFloors;
+}
+function skyTravel(t,f){if(!servedFloors(t).includes(f)||skyLiftNear()!==t)return false;let y=f?skyHeight(f):streetGrade(t.z);if(Math.abs(cityY-y)<.1)return false;ride={kind:'skyLift',tower:t,from:cityY,to:y,phase:Math.abs(t.park-cityY)>.1?'call':'travel',elapsed:0,callFrom:t.park};player.x=t.x;player.z=t.z;player.vx=player.vz=0;follow=-1;skyRoute=false;resumeGame();notice('Express lift · floor '+f);return true}
 
 function updateVertical(dt){if(mode!=='play'||!ui.hidden)return;if(ride?.kind==='skyLift'){cityTime+=dt;time=cityTime;updatePeople();let r=ride;r.elapsed+=dt;if(r.phase==='call'){let u=clamp(r.elapsed/Math.max(.2,Math.abs(r.from-r.callFrom)/15),0,1);r.tower.park=mix(r.callFrom,r.from,u);if(u>=1){r.phase='travel';r.elapsed=0;chord([60,67],.25)}}else{let u=clamp(r.elapsed/Math.max(1,Math.abs(r.to-r.from)/13),0,1),e=u*u*(3-2*u);cityY=mix(r.from,r.to,e);r.tower.park=cityY;if(u>=1){cityY=r.to;ride=null;player.z=r.tower.z-.25;if(skyLevel())skyVisited.add(skyLevel());notice('Arrived · '+(skyLevel()?'floor '+skyLevel():'street level'));chord([60,67,72],.4)}}act=false;updateAudio();return}
  if(inSky()){follow=-1;updateStreetAmbience(dt);return}updateStreetAmbience(dt)}
 
-function buildVerticalInstances(){buildRoomOrHubInstances();if(zone!=='surface')return;for(let t of skyTowers){let y=t.park;if(ride?.kind==='skyLift'&&ride.tower===t&&ride.phase==='call'){}B(t.x,y-.11,t.z,2.75,.22,2.75,C.trim);for(let s of [-1,1]){B(t.x+s*1.29,y+.48,t.z,.14,.96,2.68,C.dark);B(t.x+s*1.29,y+1.85,t.z+1.27,.13,2.7,.13,C.trim);B(t.x+s*1.29,y+1.85,t.z-1.27,.13,2.7,.13,C.trim)}if(!(ride?.kind==='skyLift'&&ride.tower===t&&camMode!==4))B(t.x,y+2.72,t.z,2.85,.22,2.85,C.dark);}
+function buildVerticalInstances(){buildRoomOrHubInstances();if(zone!=='surface')return;canyonTraffic();for(let t of [...skyTowers,crownLift]){let y=t.park;if(ride?.kind==='skyLift'&&ride.tower===t&&ride.phase==='call'){}B(t.x,y-.11,t.z,2.75,.22,2.75,C.trim);for(let s of [-1,1]){B(t.x+s*1.29,y+.48,t.z,.14,.96,2.68,C.dark);B(t.x+s*1.29,y+1.85,t.z+1.27,.13,2.7,.13,C.trim);B(t.x+s*1.29,y+1.85,t.z-1.27,.13,2.7,.13,C.trim)}if(!(ride?.kind==='skyLift'&&ride.tower===t&&camMode!==4))B(t.x,y+2.72,t.z,2.85,.22,2.85,C.dark);}
  for(let f of skyFloors.slice(1)){let y=skyHeight(f);if(Math.abs(y-cityY)<100){for(let i=0;i<12;i++){if(!activityGate(15000+i+f*20,'foot'))continue;let dir=i%2?1:-1,u=((cityTime*(1.1+(i%3)*.2)*dir+i*13)%224+224)%224,x=u<112?u*108/112-54:54-(u-112)*108/112;for(let row of skyRows)civilian(x,row+(i%2?.9:-.85),y,dir*(u<112?1:-1)*PI/2,cityTime*4+i,stoneTones[i%6],i%2===1);if(i<6){let q=((cityTime*(1.1+(i%3)*.2)*dir+i*13)%152+152)%152;let xx=(i%2?.7:-.7),zz=-36+(q<76?q:152-q);if(clearBody29(xx,y,zz))civilian(xx,zz,y,(q<76?dir:-dir)>0?0:PI,cityTime*4+i,stoneTones[i%6],i%2===0);}} }
  let x=((cityTime*7+f*3)%150+150)%150-75;for(let i=0;i<4;i++){if(!activityGate(17000+f,'rail',cityTime,150/7))continue;let xx=x-i*5.2;if(xx<-62||xx>62)continue;for(let row of [32.4,-4.5]){let q=row===-4.5?-xx:xx;B(q,y+6.9,row,5,2.1,2.6,C.dark);B(q,y+8.0,row,5,.18,2.7,C.trim);for(let side of [-1,1])for(let j=-1;j<=1;j++)B(q+j*1.45,y+7.16,row+side*1.32,1.05,.8,.05,C.white,.32);}}}
 }
@@ -1092,7 +1483,7 @@ function slider(k,name,desc,min=0,max=100){return `<label class="setting"><div><
 
 function selectPref(k,name,desc,opts){return `<label class="setting"><div><strong>${name}</strong><small>${desc}</small></div><select data-pref="${k}">${opts.map((n,i)=>`<option value="${i}" ${prefs[k]===i?'selected':''}>${n}</option>`).join('')}</select></label>`}
 
-function renderStandardPage(page){uiPage=page;document.querySelectorAll('#modernMenu [data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));$('uiMainAction').textContent=hasSession?'Resume exploration':'Enter the city';$('uiFoot').textContent='Living City · Civil Survey 3.3 · '+(soft?'Software renderer':'WebGL 2');$('uiKeyHint').textContent=hasSession?'ESC · Back':'ESC · Back';let h='';
+function renderStandardPage(page){uiPage=page;document.querySelectorAll('#modernMenu [data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));$('uiMainAction').textContent=hasSession?'Resume exploration':'Enter the city';$('uiFoot').textContent='Living City · Grand Canyon study · '+(soft?'Software renderer':'WebGL 2');$('uiKeyHint').textContent=hasSession?'ESC · Back':'ESC · Back';let h='';
 if(page==='home'){h=`<div class="home25">`+heading(hasSession?'Paused · free roam':'Free roam / 1927',hasSession?'The city will wait.':'Enter Metropolis.','Explore the city from the observation balcony overlooking the New Tower of Babel. Travel freely between its film locations as an ordinary citizen.')+`<div class="status25">${hasSession?worldName(zone):'Opening balcony'} · Visited ${visited.size}/${Object.keys(rooms).length} · Credits ${credits}</div><div class="actions"><button class="primary" data-action="resume">${hasSession?'Resume':'Enter city'}</button><button data-action="atlas">Open city atlas</button><button data-action="relocate">Return to balcony</button><button data-action="restart">New day</button></div><div id="uiConfirm"></div></div>`;}
 if(page==='atlas'){h=heading('Navigation','City atlas','Choose a route or travel directly.')+`<div class="atlasSplit25"><div class="mapPane25"><canvas id="atlasMap24" class="atlasMap24" width="520" height="520" aria-label="Interactive radial city map"></canvas><p class="atlasMapNote">Select a numbered marker to find its entry. White: current position. Streets and rail are reconstructed.</p></div><div class="directory25"><div class="actions"><input id="uiAtlasSearch" type="search" placeholder="Search locations" aria-label="Search locations"><button data-action="clearRoute">Clear route</button></div><div class="tabs24" id="atlasFilters24"></div><div id="uiAtlasList" class="atlasGrid"></div></div></div>`}
 if(page==='display'){h=heading('Settings / 01','Display & camera','Adjust the rendering and presentation without changing the city.')+selectPref('quality','Graphics quality',soft?'Software fallback is active; higher quality can be slow.':'Resolution and real-time shadow quality.',qualities.map(q=>q.name[0]+q.name.slice(1).toLowerCase()))+selectPref('cam','Camera perspective','Select any of the five original camera modes.',camNames)+check('hud','Gameplay HUD','Hide location, guidance and status for unobstructed exploration. Menu stays available.')+check('map','Minimap','Show your surroundings and route while the HUD is visible.')+`<div class="actions"><button data-action="fullscreen">Toggle fullscreen</button><button data-action="resetDisplay">Restore display defaults</button></div>`}
@@ -1121,7 +1512,7 @@ function guideVertical(){if(inSky()){if(ride)return 'Express service · stay abo
 
 function hudVertical(dt){hudWithRoute(dt);if(mode!=='play'||!inSky())return;let f=skyLevel(),r=ride?.kind==='skyLift'?ride:null;$('chapter').textContent=r?'VERTICAL TRANSIT':'UPPER DECK · FLOOR '+f;$('objective').textContent=playerArea();$('hint').textContent=r?(r.phase==='call'?'Calling express lift…':'Travelling to floor '+Math.round(r.to/3.2)+' · '+Math.round(cityY)+' m'):getNearbyTarget()?.kind==='babelGallery'?'[E]  enter the Tower of Babel':skyLiftNear()?'[E]  select lift floor':'Walk between towers · explore the viewing bays';$('stats').textContent='ELEVATION · '+Math.round(cityY)+' m';$('cityinfo').textContent=skyVisited.size+'/3 upper levels visited · '+credits+' credits';if(zone==='surface')return;let m=$('citymap').getContext('2d'),mapZ=z=>20+(z+63)*.57;m.fillStyle='#182127';m.fillRect(0,0,170,185);m.fillStyle='#627178';for(let e of deckEdges){if(f!==100&&f!==50&&['processional','viewing'].includes(e.kind))continue;let a=e.a,b=e.b;m.fillRect(85+Math.min(a[0],b[0])*1.15-2,mapZ(Math.min(a[1],b[1]))-2,Math.abs(a[0]-b[0])*1.15+4,Math.abs(a[1]-b[1])*.57+4);}m.fillStyle="#e7c98c";m.fillRect(82,mapZ(-61)-3,6,6);m.font="9px monospace";m.fillText("BABEL",93,mapZ(-61)+3);for(let t of skyTowers){let x=85+t.x*1.15,z=mapZ(t.z);m.fillStyle='#c7b27f';m.fillRect(x-3,z-3,6,6)}m.fillStyle='#fff';m.beginPath();m.arc(85+player.x*1.15,mapZ(player.z),3,0,TAU);m.fill();m.font='11px monospace';m.fillText(r?'EXPRESS LIFT':'FLOOR '+f,12,20);m.font='9px monospace';m.fillText('GOLD = LIFT',12,173)}
 
-function renderVerticalPage(page){uiPage=page;document.querySelectorAll('#modernMenu [data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));$('uiMainAction').textContent=hasSession?'Resume exploration':'Enter the city';$('uiFoot').textContent='Living City · Civil Survey 3.3';let t=skyLiftNear();content.innerHTML=heading('Navigation / vertical city','Upper decks','Ten express lifts connect supported galleries, perimeter stations and the Tower of Babel at three elevations. Choose a floor at a lift, then walk between towers without loading a new scene.')+`<div class="tiles"><div class="tile"><b>20 / 50 / 100</b><span>Accessible floors</span></div><div class="tile"><b>320 m</b><span>Highest promenade</span></div><div class="tile"><b>10</b><span>Express lifts</span></div></div>${t?`<h2>${t.name} · select destination</h2><div class="actions">${skyFloors.map(f=>`<button data-sky-floor="${f}" ${Math.abs(cityY-skyHeight(f))<.1?'disabled':''}>${f?'Floor '+f:'Street'}</button>`).join('')}</div>`:'<p>Approach an express lift on the northern cross street or southern promenade. The route guide will point you to the nearest one.</p><div class="actions"><button id="skyRouteBtn">Guide me to an express lift</button></div>'}<div class="callout">The floor numbering and promenade layout are original reconstruction choices, not documented floor plans from the film. The city remains explorable without any objectives.</div>`;content.scrollTop=0;content.focus({preventScroll:true});let b=$('skyRouteBtn');if(b)b.onclick=()=>{skyRoute=true;destination='';resumeGame();notice('Follow the route guide toward an express lift.')};content.querySelectorAll('[data-sky-floor]').forEach(b=>b.onclick=()=>skyTravel(t,Number(b.dataset.skyFloor)))}
+function renderVerticalPage(page){uiPage=page;document.querySelectorAll('#modernMenu [data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));$('uiMainAction').textContent=hasSession?'Resume exploration':'Enter the city';$('uiFoot').textContent='Living City · Grand Canyon study';let t=skyLiftNear();content.innerHTML=heading('Navigation / vertical city','Upper decks','The crown shuttle and ten express lifts connect supported galleries, perimeter stations and the Tower of Babel at three elevations. Choose a floor at a lift, then walk between towers without loading a new scene.')+`<div class="tiles"><div class="tile"><b>20 / 36 / 50 / 100 / 176</b><span>Accessible floors</span></div><div class="tile"><b>563 m</b><span>Highest promenade</span></div><div class="tile"><b>10</b><span>Express lifts</span></div></div>${t?`<h2>${t.name} · select destination</h2><div class="actions">${servedFloors(t).map(f=>`<button data-sky-floor="${f}" ${Math.abs(cityY-skyHeight(f))<.1?'disabled':''}>${f?'Floor '+f:'Street'}</button>`).join('')}</div>`:'<p>Approach an express lift on the northern cross street or southern promenade. The route guide will point you to the nearest one.</p><div class="actions"><button id="skyRouteBtn">Guide me to an express lift</button></div>'}<div class="callout">The floor numbering and promenade layout are original reconstruction choices, not documented floor plans from the film. The city remains explorable without any objectives.</div>`;content.scrollTop=0;content.focus({preventScroll:true});let b=$('skyRouteBtn');if(b)b.onclick=()=>{skyRoute=true;destination='';resumeGame();notice('Follow the route guide toward an express lift.')};content.querySelectorAll('[data-sky-floor]').forEach(b=>b.onclick=()=>skyTravel(t,Number(b.dataset.skyFloor)))}
 
 function renderLightingPage(page){uiPage=page;const times=[['auto','Auto'],['dawn','Dawn 07:00'],['day','Midday 12:00'],['rush','Rush 17:00'],['dusk','Dusk 18:00'],['night','Night 22:00'],['late','Late 03:00']];content.innerHTML=heading('City simulation','Atmosphere',lightClock()+' · '+weatherMode.toUpperCase()+' / '+weatherLabel25()+' · Automatic day lasts 12 minutes.')+`<h2>Time of day · T</h2><div class="preset25">${times.map(([id,n])=>`<button data-light="${id}" aria-pressed="${lightMode===id}">${n}</button>`).join('')}</div><h2>Weather · Y</h2><div class="preset25">${weatherOptions25.map(([id,n])=>`<button data-weather="${id}" aria-pressed="${weatherMode===id}">${n}</button>`).join('')}</div><h2>Presentation & still capture</h2><label class="setting"><strong>Rooftop searchlights</strong><input id="searchlightsToggle" type="checkbox" ${searchlightsOn?'checked':''}></label>`+check('cinema','Silent-film sepia / grain','Original cinematic grading.')+`<div class="actions"><button data-action="photoMode">${photoMode?'Exit':'Enter'} photo mode · P</button><button data-action="photoMatte">Academy matte: ${photoMatte?'on':'off'}</button><button data-action="captureStill">Capture still</button></div>`+(['homes','square','heart'].includes(zone)?'<div class="actions"><button data-action="filmEvent24">Toggle film event / tableau</button></div>':'')+'<div id="uiMessage" class="notice" role="status"></div>';content.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>{setLighting(b.dataset.light);showPage('lighting')});content.querySelectorAll('[data-weather]').forEach(b=>b.onclick=()=>{setWeather25(b.dataset.weather);showPage('lighting')});$('searchlightsToggle').onchange=e=>{searchlightsOn=e.target.checked;menuRenderDirty=true};}
 
@@ -1141,7 +1532,7 @@ function showPage(page){
  const settings=['display','audio','controls','essay','credits','references'];
  if(settings.includes(page)){let archive=['essay','credits','references'].includes(page),tabs=document.createElement('nav');tabs.className='tabs24';tabs.setAttribute('aria-label','Settings and archive');tabs.innerHTML=[['display','Video'],['audio','Audio'],['controls','Controls'],['essay','Archive']].map(([p,n])=>`<button data-subpage="${p}" aria-current="${(p===page||p==='essay'&&archive)?'page':'false'}">${n}</button>`).join('');content.prepend(tabs);tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>showPage(b.dataset.subpage));if(archive){let sub=document.createElement('nav');sub.className='tabs24 archiveTabs25';sub.innerHTML=[['essay','Essay & lineage'],['credits','1927 UFA cast & crew'],['references','References']].map(([p,n])=>`<button data-subpage="${p}" aria-current="${p===page?'page':'false'}">${n}</button>`).join('');tabs.after(sub);sub.querySelectorAll('button').forEach(b=>b.onclick=()=>showPage(b.dataset.subpage));}}
  let group=settings.includes(page)?'display':page==='vertical'?'atlas':page;document.querySelectorAll('#modernMenu .rail [data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===group?'page':'false'));
- $('uiMainAction').textContent=hasSession?'Resume':'Enter city';$('uiFoot').textContent='METROPOLIS / 1927 · CIVIL SURVEY 3.3 · '+(soft?'SOFTWARE':'WEBGL 2');$('uiKeyHint').textContent='ESC · BACK / RESUME';
+ $('uiMainAction').textContent=hasSession?'Resume':'Enter city';$('uiFoot').textContent='METROPOLIS / 1927 · GRAND CANYON STUDY · '+(soft?'SOFTWARE':'WEBGL 2');$('uiKeyHint').textContent='ESC · BACK / RESUME';
  if(page==='display'){content.insertAdjacentHTML('beforeend',slider('sens','Look sensitivity','Mouse and touch response.',30,200)+`<label class="setting"><div><strong>Field of view</strong><small>Relative to original lens.</small></div><div class="sliderLine"><input id="fov24" type="range" min="70" max="125" step="5" value="${fovScale24}"><output>${fovScale24}%</output></div></label>`);$('fov24').oninput=e=>{fovScale24=+e.target.value;e.target.nextElementSibling.textContent=fovScale24+'%';menuRenderDirty=true;try{localStorage.setItem('metropolis.fov24',fovScale24)}catch(e){}}}
  if(page==='controls'){let help=document.createElement('div');help.innerHTML='<h2>Period automobiles</h2><p>Approach a parked motorcar and press E or Space. W/S throttle and reverse, A/D steer, Shift handbrake, E park and exit. Tab cycles the windshield and chase views.</p>';content.append(help);}if(page==='atlas'){const btn=document.createElement('button');btn.dataset.action='vertical';btn.textContent='Transit & upper decks';btn.style.marginTop='8px';btn.style.alignSelf='flex-start';content.querySelector('.mapPane25').append(btn);}
  content.scrollTop=0;
@@ -1462,7 +1853,7 @@ link('stadium','garden',0,-20,-5,12);link('house','lab',0,-20,0,13);link('square
 locations.splice(0,locations.length,...locations.filter(p=>p.y<0&&['clock','work'].includes(p.kind)||p.name==='South Terminal'||p.name==='Central Square'));
 for(let hub of ['surface','lower'])for(let p of doors[hub])locations.push({x:p.x,z:p.z,y:hub==='surface'?0:-12,name:rooms[p.to].name,kind:'portal',to:p.to});
 
-const babelPlan={x:0,z:-260,base:175,height:710,ring:195,grade:48};
+const babelPlan={x:0,z:-260,base:175,height:632,ring:195,grade:48};
 
 
 
@@ -1512,7 +1903,8 @@ const skyCross=[-36,0,36],skyRows=[-36,0,skyZ];
 const deckEdges=[...skyRows.map(z=>({a:[-54,z],b:[54,z],kind:'gallery'})),...skyCross.filter(x=>x===0).map(x=>({a:[x,-36],b:[x,skyZ],kind:'gallery'})),{a:[0,-36],b:[0,-63],kind:'babel'},{a:[-22,190],b:[10,190],kind:'viewing'}];
 const deckNodes=[...new Map([...skyTowers.map(t=>[t.x,t.z]),...skyRows.flatMap(z=>skyCross.map(x=>[x,z])),[0,-61],[0,190],[-22,190],[-10,190],[10,190]].map(n=>[n.join(','),n])).values()];
 
-const skyLevel=()=>skyFloors.find(f=>f>0&&Math.abs(cityY-skyHeight(f))<.1)||0;
+const crownLift={x:7,z:-120,park:320,name:'Babel · roof lantern'};
+const skyLevel=()=>Math.abs(cityY-skyHeight(36))<.1?36:Math.abs(cityY-skyHeight(176))<.1?176:skyFloors.find(f=>f>0&&Math.abs(cityY-skyHeight(f))<.1)||0;
 const inSky=()=>zone==='surface'&&(!!skyLevel()||ride?.kind==='skyLift');
 
 
@@ -1710,7 +2102,15 @@ const filmCrew=[['Direction','Fritz Lang'],['Screenplay / novel','Thea von Harbo
 const cast=[['Maria / Machine-Man','Brigitte Helm'],['Joh Fredersen','Alfred Abel'],['Freder','Gustav Fröhlich'],['Rotwang','Rudolf Klein-Rogge'],['The Thin Man','Fritz Rasp'],['Josaphat','Theodor Loos'],['Worker 11811 / Georgy','Erwin Biswanger'],['Grot','Heinrich George'],['Jan','Olaf Storm'],['Marinus','Hanns Leo Reich'],['Master of ceremonies','Heinrich Gotho'],['Woman in car / Eternal Gardens','Margarete Lanner'],['Workers','Max Dietze; Georg John; Walter Kurt Kühle; Arthur Reinhardt; Erwin Vater'],['Women workers','Grete Berger; Olly Boeheim; Ellen Frey; Lisa Gray; Rosa Liechtenstein; Helene Weigel'],['Women of the Eternal Gardens','Beatrice Garga; Annie Hintze; Helen von Münchhofen; Hilde Woitscheff'],['Creative human','Fritz Alberti'],['Additional listed cast','Ilse Davidsohn']];
 const refs=[['00 · City-scale pass','University of Wuppertal — Visionary monumental film Metropolis','https://www.uni-wuppertal.de/en/transfer/science-communication/jahr100wissen-/-100-years-ago/2025/visionaere-monumentalfilm-metropolis/','Street canyons, bridges, elevated roads and air traffic. User-supplied Horst von Harbou film still is the direct visual reference; dimensions and street layout are reconstructed.'],['00b · Miniatures','TCM — Behind the Classics: Metropolis','https://www.tcm.com/articles/behind-the-classics/962149/behind-the-classics-metropolis-1927','Miniature cars, planes and elevated trains animated with stop motion. New overhead routes are visual infrastructure; original railway remains rideable. Aircraft and distant traffic use original synthesized sound cues.'],['01 · Primary film record','Friedrich-Wilhelm-Murnau-Stiftung — Metropolis','https://www.murnau-stiftung.de/movie/106','Film identity, release, story and the vertical separation of the city.'],['02 · Full production credits','DFF / filmportal.de — Metropolis','https://www.filmportal.de/en/movie/metropolis_ea43d4a6990b5006e03053d50b37753d','Expanded film credits, cast, crew, technical format and version history.'],['03 · Archival images','Deutsche Kinemathek — The Complete Metropolis','https://www.deutsche-kinemathek.de/en/gallery/complete-metropolis','Production and behind-the-scenes images from the 2010 exhibition.'],['04 · Architecture','Dietrich Neumann — The Urbanist Vision of Fritz Lang’s Metropolis','https://neugraphic.com/metropolis/metropolis-text1.html','Architectural analysis and reproduced production sketches. Secondary reference.'],['05 · Visual reference index','Neugraphic — Metropolis Gallery','https://www.neugraphic.com/metropolis/gallery.html','Supplementary gallery; individual image attributions should be checked with original archives.'],['06 · Film context','British Film Institute — Metropolis (1927)','https://www.bfi.org.uk/film/bda6ff8a-ed7e-5942-980d-c2910c0120ec/metropolis','Film-historical context and visual effects.'],['07 · Restoration','Friedrich-Wilhelm-Murnau-Stiftung — Metropolis 100','https://murnau-stiftung.de/metropolis-100','Restoration and preservation history, including the restored film’s 2010 premiere.'],['08 · Restoration release','Kino Lorber — The Complete Metropolis','https://kinolorber.com/film/thecompletemetropolis','Distributor listing for the restored edition; full page not accessible during this credit review.']];
 
-const vistaStops={opening:{name:'Babel · opening cityscape',level:'Floor 100 · south observation balcony',note:'Return to the opening composition inspired by the supplied film frame.',x:0,z:187.53,f:100,pitch:-.075,yaw:PI-.07},street:{name:'Babel · central boulevard',level:'Street level · look upward',note:'Stand on the main avenue facing the New Tower of Babel.',x:0,z:12,f:0,pitch:1.03},vista:{name:'Babel · panoramic upper deck',level:'Floor 100 · cityscape viewpoint',note:'See the tower’s flared crown from the elevated city.',x:0,z:28,f:100,pitch:.40},terrace:{name:'Babel · entrance gallery',level:'Floor 50 · tower access',note:'Walk to the entrance of Joh Fredersen’s office.',x:0,z:-58,f:50,pitch:.16},traffic:{name:'Traffic canyon · upper crossing',level:'Floor 20 · south-facing gallery',note:'Watch the trains and raised motorways from a walkable gallery.',x:0,z:42.8,f:20,pitch:-.32,yaw:0},terminal:{name:'South Terminal',level:'Street level · railway access',note:'Return to the southern city entrance.',x:0,z:48,f:0,pitch:0}};
+const vistaStops={
+ arcade:{name:'West arcade · observation walk',level:'Floor 50',note:'Follow the lamp rail north to the glass exchange.',x:-10,z:181,f:50,pitch:-.08,yaw:PI},
+ crown:{name:'Babel · roof lantern',level:'Five-point terrace',note:'Walk south to the lift for the office approach.',x:0,z:-158,f:176,pitch:.33,yaw:PI},
+ lantern:{name:'Babel · observation lift',level:'Floor 100',note:'Enter the cage and select floor 176 for the crown.',x:7,z:-117,f:100,pitch:.02,yaw:PI},
+ avenue:{name:'Canyon · under the express',level:'Street',note:'Look up from the trench crossing.',x:0,z:150,f:0,pitch:.94,yaw:PI},
+ trestle:{name:'South trestle · paired crossings',level:'Floor 36 · observation balcony',note:'Two decks between the glass and masonry blocks.',x:-6,z:189,f:36,pitch:-.105,yaw:PI-.145},
+ exchange:{name:'Glass exchange · concourse',level:'Floor 50 · west',note:'Walk east across the canyon to the opposite waiting room.',x:-15,z:86,f:50,pitch:0,yaw:PI/2},
+ crossing:{name:'Express viaduct',level:'Floor 50 · east',note:'Look up from the glazed waiting room toward the upper crossing.',x:15,z:86,f:50,pitch:.63,yaw:-.19},
+ opening:{name:'Babel · opening cityscape',level:'Floor 100 · south observation balcony',note:'Return to the opening composition inspired by the supplied film frame.',x:0,z:187.53,f:100,pitch:.006,yaw:PI-.17},street:{name:'Babel · central boulevard',level:'Street level · look upward',note:'Stand on the main avenue facing the New Tower of Babel.',x:0,z:12,f:0,pitch:1.03},vista:{name:'Babel · panoramic upper deck',level:'Floor 100 · cityscape viewpoint',note:'See the tower’s flared crown from the elevated city.',x:0,z:28,f:100,pitch:.40},terrace:{name:'Babel · entrance gallery',level:'Floor 50 · tower access',note:'Walk to the entrance of Joh Fredersen’s office.',x:0,z:-58,f:50,pitch:.16},traffic:{name:'Traffic canyon · upper crossing',level:'Floor 20 · south-facing gallery',note:'Watch the trains and raised motorways from a walkable gallery.',x:0,z:42.8,f:20,pitch:-.32,yaw:0},terminal:{name:'South Terminal',level:'Street level · railway access',note:'Return to the southern city entrance.',x:0,z:48,f:0,pitch:0}};
 
 let babelReturnFloor=0;
 
@@ -2079,7 +2479,7 @@ function beginGpu32(){if(!timer32)return;if(pendingQuery32){if(gl.getQueryParame
 function endGpu32(){if(!query32)return;gl.endQuery(timer32.TIME_ELAPSED_EXT);pendingQuery32=query32;query32=null;}
 function samplePerf32(dt,cpu,now){perf32.frames++;perf32.elapsed+=dt;perf32.cpu+=cpu;if(now-perf32.last<500)return;perf32.frameMs=perf32.elapsed/Math.max(1,perf32.frames);perf32.cpuMs=perf32.cpu/Math.max(1,perf32.frames);let bytes=0;for(const m of MESH_LIST32)bytes+=(m.staticData?.byteLength||0)+(m.upload32?.byteLength||0);const heap=performance.memory?.usedJSHeapSize;let gpuText=soft?'2D':perf32.gpuMs===null?'GL2 '+Math.round(instances/1000)+'k':perf32.gpuMs.toFixed(1)+'ms '+Math.round(perf32.gpuMs/16.667*100)+'%';$('perfHud').textContent=(1000/perf32.frameMs).toFixed(0)+' FPS · '+perf32.frameMs.toFixed(1)+'ms | CPU '+Math.round(perf32.cpuMs/16.667*100)+'% ('+perf32.cpuMs.toFixed(1)+'ms) | GPU '+gpuText+' | '+(heap?'RAM '+(heap/1048576).toFixed(0):'BUF '+(bytes/1048576).toFixed(1))+' MB';perf32.frames=perf32.elapsed=perf32.cpu=0;perf32.last=now;}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost32=true;keys={};act=false;releaseLook();$('contextStatus32').hidden=false;$('contextStatus32').textContent='Graphics context lost. The city is paused.';});cv.addEventListener('webglcontextrestored',()=>{$('contextStatus32').hidden=false;$('contextStatus32').textContent='Graphics context restored. Reloading the recovered city…';location.reload();});
-function worldCounts32(){return {roads:radialPlan23.segments.length,roadNodes:radialPlan23.nodes.length,walkNodes:walkGraph22.nodes.length,rooms:Object.keys(rooms).length,aircraft:flightPaths.length,scheduledCitizens:people.length,ambientCitizens:publicLife30.length,vendors:vendors30.length,lifts:skyTowers.length+lifts.length,cars:parked26.length,roundabouts:roundabouts26.length,bridges:metropolisScale.bridges.length};}
+function worldCounts32(){return {roads:radialPlan23.segments.length,roadNodes:radialPlan23.nodes.length,walkNodes:walkGraph22.nodes.length,rooms:Object.keys(rooms).length,aircraft:flightPaths.length,scheduledCitizens:people.length,ambientCitizens:publicLife30.length,vendors:vendors30.length,lifts:skyTowers.length+lifts.length+1,cars:parked26.length,roundabouts:roundabouts26.length,bridges:metropolisScale.bridges.length+motorCrossings.length+[expressCanyon,canyonRail,exchangeWalk].length};}
 function inventory32(){const counts=worldCounts32();return {source:'3.0 Cityscape',counts,expected:expected32,mismatches:Object.keys(expected32).filter(k=>counts[k]!==expected32[k]),geometry:manifest32,staticLoaded:Object.keys(sets),clearance:clearanceAudit29(),grade:civilAudit27(),walk:window.uphill22.walkTest()};}
 // Optical survey uses the actual render camera, including chase interpolation.
 let lens33=null;

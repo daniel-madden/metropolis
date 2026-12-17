@@ -1,10 +1,10 @@
 # Historical release archive
 
-Each archived HTML file is intended to be an unmodified, standalone, playable snapshot. The current root [index.html](../index.html) is a byte-for-byte copy of the latest archived release.
+Each archived HTML file is intended to be an unmodified, standalone, playable snapshot. The current root [index.html](../index.html) contains ongoing architectural work beyond the latest snapshot.
 
 ## Inventory
 
-The 3.3 development snapshot is now the current distribution. The 3.0 world is also preserved in the [binary recovery archive](../world/README.md).
+The latest archived distribution is 3.3. The 3.0 world is also preserved in the [binary recovery archive](../world/README.md).
 
 | Version | Milestone | Original HTML status |
 | --- | --- | --- |

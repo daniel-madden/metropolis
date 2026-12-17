@@ -102,3 +102,9 @@ The early prototypes evolved rapidly; the entries below group early milestones w
 - Adjusted narrow-walk lamps, graded panels and stair treads. Replayed all 500 historical conflicts and cleared 191 records.
 - Applied oriented traffic checks to driveable cars, corrected reverse pitch and checked passenger exits.
 - Added current mesh hashes, browser captures, a clearance map and repeatable checks. See the [survey report](CIVIL-SURVEY.md) for unresolved issues.
+
+### Grand Canyon · unreleased architectural study
+
+- Reworked Babel’s upper drums, buttresses, roof apron and lantern. Added the observation lift and accessible terrace.
+- Added 13 canyon blocks, three precinct annexes, two railway crossings, three motor decks, the west walk and exchange footbridge.
+- Added the floor 36 outlook and tested a continuous route through floors 36, 50, 100 and 176. [See the comparison and limits](world/CANYON.md).
