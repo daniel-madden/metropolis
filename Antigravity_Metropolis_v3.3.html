@@ -1,0 +1,3433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>METROPOLIS (1927) — First-Person Architectural Reconstruction</title>
+<style>
+  :root {
+    --bg: #07080b;
+    --panel: rgba(9, 10, 14, 0.85);
+    --panel-strong: rgba(12, 13, 18, 0.95);
+    --border: rgba(212, 216, 226, 0.22);
+    --border-hi: rgba(238, 240, 246, 0.52);
+    --ink: #eeeff3;
+    --ink-dim: #9ea4b2;
+    --ink-faint: #6b717f;
+    --accent: #e5c687;
+    --verified: #8cc5a2;
+    --prod-art: #d9b675;
+    --reconstructed: #8fa9c9;
+    --danger: #d96b52;
+    --font-display: "Futura", "Century Gothic", "Avant Garde", "Helvetica Neue", Arial, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-sans); font-size: 13px; line-height: 1.45;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+
+  #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  #gl-canvas, #overlay-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #overlay-canvas { pointer-events: none; }
+  #film-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 56%, rgba(0,0,0,0.56) 100%);
+  }
+
+  /* Authentic 1927 1.33:1 Academy Ratio Photo Matte */
+  #photo-matte {
+    position: fixed; inset: 0; z-index: 18; pointer-events: none;
+    display: none; place-items: center; overflow: hidden;
+  }
+  #photo-matte.show { display: grid; }
+  #photo-matte .aperture {
+    width: min(100vw, 133.333333vh);
+    height: min(100vh, 75vw);
+    box-shadow: 0 0 0 150vmax #000;
+    border: 1px solid rgba(238, 240, 246, 0.22);
+  }
+  #photo-bar {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: none; gap: 0;
+    background: var(--panel-strong); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(8px);
+  }
+  #photo-bar.show { display: flex; }
+
+  /* First-Person Center Reticle & Contextual Interaction Prompt */
+  #reticle {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 12; pointer-events: none; display: none;
+    width: 14px; height: 14px;
+  }
+  #reticle.show { display: block; }
+  #reticle::before, #reticle::after {
+    content: ""; position: absolute; background: rgba(238, 240, 246, 0.72);
+  }
+  #reticle::before { left: 6px; top: 0; width: 1.5px; height: 14px; }
+  #reticle::after  { top: 6px; left: 0; height: 1.5px; width: 14px; }
+
+  #interact-prompt {
+    position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%);
+    z-index: 12; pointer-events: none; display: none;
+    background: rgba(8, 9, 13, 0.88); border: 1px solid var(--accent);
+    padding: 5px 12px; font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent);
+    white-space: nowrap;
+  }
+  #interact-prompt.show { display: block; }
+
+  /* Subtle Proximity Architectural Caption (Walking Discovery) */
+  #walk-caption {
+    position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
+    z-index: 11; pointer-events: none; max-width: min(72vw, 560px);
+    background: rgba(8, 9, 13, 0.82);
+    border-top: 2px double rgba(229, 198, 135, 0.65);
+    border-bottom: 2px double rgba(229, 198, 135, 0.65);
+    padding: 8px 20px; text-align: center;
+    font-family: Georgia, "Times New Roman", serif; font-style: italic;
+    font-size: 13.5px; color: #ece6d8; opacity: 0; transition: opacity 0.45s ease;
+  }
+  #walk-caption.show { opacity: 1; }
+
+  /* Silent-film intertitle transition */
+  #intertitle {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(5, 6, 8, 0.76); opacity: 0; transition: opacity 0.35s ease;
+  }
+  #intertitle.show { opacity: 1; }
+  .intertitle-frame {
+    border: 2px solid rgba(238, 240, 246, 0.68); padding: 22px 42px; max-width: 580px;
+    text-align: center; background: rgba(7, 8, 11, 0.94);
+    box-shadow: 0 0 0 6px rgba(7,8,11,0.92), 0 0 0 7px rgba(238,240,246,0.28);
+  }
+  .intertitle-kicker {
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.34em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 8px;
+  }
+  .intertitle-title {
+    font-family: var(--font-display); font-size: 23px; letter-spacing: 0.22em;
+    text-transform: uppercase; font-weight: 400; margin-bottom: 6px;
+  }
+  .intertitle-sub {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim);
+  }
+
+  /* HUD Chrome */
+  .hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .hud.cinema-hidden .hud-chrome { opacity: 0; pointer-events: none !important; }
+  .hud-chrome { pointer-events: auto; transition: opacity 0.25s ease; }
+
+  .topbar {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .brand-card {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 8px 13px; display: flex; align-items: center; gap: 12px;
+  }
+  .brand-emblem { width: 26px; height: 26px; flex-shrink: 0; }
+  .brand-title {
+    font-family: var(--font-display); font-size: 15px; letter-spacing: 0.28em;
+    text-transform: uppercase; font-weight: 600;
+  }
+  .brand-sub {
+    font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em;
+    color: var(--ink-dim); text-transform: uppercase;
+  }
+
+  .top-tools { pointer-events: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-group { display: flex; background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px); }
+  button.ui-btn {
+    appearance: none; background: transparent; color: var(--ink-dim);
+    border: none; border-right: 1px solid rgba(212,216,226,0.12);
+    padding: 7px 9px; font-family: var(--font-display); font-size: 9.8px;
+    letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  button.ui-btn:last-child { border-right: none; }
+  button.ui-btn:hover { color: var(--ink); background: rgba(255,255,255,0.06); }
+  button.ui-btn.active { color: var(--bg); background: var(--ink); font-weight: 600; }
+  button.ui-btn.active-accent { color: #090a0d; background: var(--accent); font-weight: 600; }
+  button.ui-btn.active-danger { color: #fff; background: var(--danger); font-weight: 600; }
+
+  /* Left Stratigraphic Rail */
+  .strata-panel {
+    position: absolute; top: 68px; left: 12px; bottom: 88px; width: 248px;
+    background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .strata-panel.collapsed { width: 38px; }
+  .strata-panel.collapsed .strata-body, .strata-panel.collapsed .strata-head-title { display: none; }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.025); flex-shrink: 0;
+  }
+  .panel-title {
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ink);
+  }
+  .icon-btn {
+    background: transparent; border: 1px solid transparent; color: var(--ink-dim);
+    cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center;
+    font-size: 12px; font-family: var(--font-mono);
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--border); }
+
+  .strata-body {
+    flex: 1; overflow-y: auto; padding: 6px 0;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent;
+  }
+  .stratum-group { margin-bottom: 5px; }
+  .stratum-label {
+    padding: 5px 11px 3px; font-family: var(--font-mono); font-size: 9px;
+    letter-spacing: 0.13em; text-transform: uppercase; color: var(--accent);
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .stratum-group:first-child .stratum-label { border-top: none; }
+
+  .loc-item {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    text-align: left; background: transparent; border: none; border-left: 2px solid transparent;
+    color: var(--ink-dim); padding: 5.5px 11px; cursor: pointer; font-size: 11.6px;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .loc-item:hover { background: rgba(255,255,255,0.05); color: var(--ink); }
+  .loc-item.active {
+    background: rgba(229,198,135,0.13); color: var(--ink);
+    border-left-color: var(--accent); font-weight: 500;
+  }
+  .loc-elev { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-faint); margin-left: 6px; flex-shrink: 0; }
+  .loc-item.active .loc-elev { color: var(--accent); }
+
+  .cutaway-box {
+    border-top: 1px solid var(--border); padding: 9px 11px;
+    background: rgba(0,0,0,0.3); flex-shrink: 0;
+  }
+  .cutaway-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-dim);
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  input[type="range"].weimar-range { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; }
+
+  /* Right Column: Architectural Dossier + Compact Weimar Compass Minimap */
+  .right-stack {
+    position: absolute; top: 68px; right: 12px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: none;
+  }
+  .dossier-panel {
+    pointer-events: auto; width: 296px; max-height: calc(100vh - 320px);
+    background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .dossier-panel.collapsed { width: 38px; max-height: 38px; }
+  .dossier-panel.collapsed .dossier-body, .dossier-panel.collapsed .dossier-head-title { display: none; }
+  .dossier-body { padding: 10px 12px; overflow-y: auto; scrollbar-width: thin; }
+  .dossier-name {
+    font-family: var(--font-display); font-size: 14.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink); margin-bottom: 2px;
+  }
+  .dossier-german { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); margin-bottom: 7px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .badge {
+    font-family: var(--font-mono); font-size: 8.8px; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--border); color: var(--ink-dim);
+  }
+  .badge.verified { border-color: var(--verified); color: var(--verified); }
+  .badge.prod-art { border-color: var(--prod-art); color: var(--prod-art); }
+  .badge.reconstructed { border-color: var(--reconstructed); color: var(--reconstructed); }
+  .dossier-desc { font-size: 11.5px; color: #d5d9e3; line-height: 1.48; margin-bottom: 9px; }
+  .dossier-meta {
+    border-top: 1px solid rgba(255,255,255,0.1); padding-top: 7px;
+    display: grid; grid-template-columns: 78px 1fr; gap: 3px 8px; font-size: 10.8px;
+  }
+  .meta-k { font-family: var(--font-mono); font-size: 8.8px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); }
+  .meta-v { color: var(--ink-dim); }
+
+  /* Weimar Minimap Radar Card (matches our architectural chrome, NOT Codex's UI) */
+  .minimap-card {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 6px; display: flex; flex-direction: column; gap: 4px;
+  }
+  #minimap-canvas { display: block; width: 138px; height: 138px; border: 1px solid rgba(212,216,226,0.15); cursor: crosshair; }
+  .minimap-foot {
+    display: flex; justify-content: space-between; font-family: var(--font-mono);
+    font-size: 8.8px; color: var(--ink-dim); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  /* Bottom Bar */
+  .bottombar {
+    position: absolute; bottom: 12px; left: 12px; right: 12px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .clock-module {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 7px 11px; display: flex; align-items: center; gap: 10px;
+  }
+  #ten-hour-clock { width: 44px; height: 44px; flex-shrink: 0; cursor: pointer; }
+  .clock-info { display: flex; flex-direction: column; gap: 3.5px; min-width: 168px; }
+  .clock-top { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); font-size: 9.2px; color: var(--ink-dim); }
+  .clock-time { font-size: 12.5px; color: var(--accent); font-weight: 600; }
+
+  .state-module { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .telemetry-module {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 7px 11px; font-family: var(--font-mono);
+    font-size: 9.2px; color: var(--ink-dim); display: flex; flex-direction: column; gap: 2px; min-width: 222px;
+  }
+  .tel-row { display: flex; justify-content: space-between; gap: 10px; }
+  .tel-val { color: var(--ink); }
+  .controls-hint { font-size: 8.6px; color: var(--ink-faint); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 3.5px; margin-top: 2px; }
+
+  #restore-hud-btn {
+    position: fixed; bottom: 14px; right: 14px; z-index: 20; display: none;
+    background: var(--panel-strong); border: 1px solid var(--border-hi); color: var(--ink);
+    padding: 7px 12px; font-family: var(--font-display); font-size: 10px;
+    letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+  }
+  .hud.cinema-hidden + #restore-hud-btn { display: block; }
+
+  /* Provenance Ledger Modal */
+  #ledger-modal {
+    position: fixed; inset: 0; z-index: 60; background: rgba(4,5,8,0.84);
+    backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #ledger-modal.open { display: flex; }
+  .ledger-card {
+    background: var(--panel-strong); border: 1px solid var(--border-hi);
+    max-width: 820px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .ledger-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--border); }
+  .ledger-head h2 { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 500; }
+  .ledger-content { padding: 16px 20px; overflow-y: auto; font-size: 12.2px; color: #d2d6e0; line-height: 1.58; }
+  .ledger-content h3 { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 14px 0 6px; }
+  .ledger-content h3:first-child { margin-top: 0; }
+  .ledger-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 11.2px; }
+  .ledger-table th, .ledger-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.09); vertical-align: top; }
+  .ledger-table th { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; color: var(--ink-dim); background: rgba(255,255,255,0.03); }
+  .honesty-callout { border-left: 3px solid var(--accent); background: rgba(229,198,135,0.08); padding: 10px 12px; margin-top: 10px; font-size: 11.8px; }
+
+  @media (max-width: 960px) { .strata-panel { width: 204px; } .dossier-panel { width: 245px; } .telemetry-module { display: none; } }
+  @media (max-width: 680px) { .strata-panel, .right-stack { display: none; } .brand-sub { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="overlay-canvas"></canvas>
+</div>
+<div id="film-vignette"></div>
+
+<!-- 1927 1.33:1 Academy Ratio Photo Mode Matte & Bar -->
+<div id="photo-matte"><div class="aperture"></div></div>
+<div id="photo-bar">
+  <button class="ui-btn active-accent" id="btn-capture-still">Capture PNG Still</button>
+  <button class="ui-btn active" id="btn-toggle-matte">1.33:1 Matte: On</button>
+  <button class="ui-btn" id="btn-exit-photo">Exit Photo (P)</button>
+</div>
+
+<!-- First-Person Reticle, Interactive Prompt & Walking Discovery Caption -->
+<div id="reticle"></div>
+<div id="interact-prompt"></div>
+<div id="walk-caption"></div>
+
+<div id="intertitle">
+  <div class="intertitle-frame">
+    <div class="intertitle-kicker" id="it-kicker">METROPOLIS · UFA 1927</div>
+    <div class="intertitle-title" id="it-title">NEUER TURM BABEL</div>
+    <div class="intertitle-sub" id="it-sub">ELEVATION +1.7M · FIRST-PERSON WALK</div>
+  </div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="topbar hud-chrome">
+    <div class="brand-card">
+      <svg class="brand-emblem" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="9" r="3.2" stroke="#e5c687" stroke-width="1.2"/>
+        <path d="M16 4L18.5 8.5L28 10L21 14L22.5 28H9.5L11 14L4 10L13.5 8.5L16 4Z" stroke="#eeeff3" stroke-width="1.15" fill="rgba(229,198,135,0.1)"/>
+        <line x1="16" y1="14" x2="16" y2="28" stroke="#e5c687" stroke-width="1"/>
+      </svg>
+      <div>
+        <div class="brand-title">Metropolis</div>
+        <div class="brand-sub">First-Person Architectural Reconstruction · 1927</div>
+      </div>
+    </div>
+
+    <div class="top-tools">
+      <div class="btn-group" id="look-group" title="Film Stock & Architectural Render Mode">
+        <button class="ui-btn active" data-look="0">Nitrate B&amp;W</button>
+        <button class="ui-btn" data-look="1">Tinted 1927</button>
+        <button class="ui-btn" data-look="2">Kettelhut Ink</button>
+        <button class="ui-btn" data-look="3">Stratigraphy</button>
+      </div>
+      <div class="btn-group" id="weather-group" title="Atmospheric Precipitation & Wet Street Sheen">
+        <button class="ui-btn active" data-weather="clear">Clear</button>
+        <button class="ui-btn" data-weather="rain">Rain</button>
+        <button class="ui-btn" data-weather="snow">Snow</button>
+      </div>
+      <div class="btn-group">
+        <button class="ui-btn active" id="btn-labels" title="Toggle Architectural Callouts (L)">Labels</button>
+        <button class="ui-btn" id="btn-audio" title="Procedural Footsteps, Ambience & Huppertz Score">Sound</button>
+        <button class="ui-btn" id="btn-photo" title="1.33:1 Silent-Film Photo Mode & PNG Capture (P)">Photo</button>
+        <button class="ui-btn" id="btn-ledger" title="Historical Evidence & Provenance Ledger">Ledger</button>
+        <button class="ui-btn" id="btn-cinema" title="Hide UI (H)">Cinema</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left Stratigraphic Navigation -->
+  <aside class="strata-panel hud-chrome" id="strata-panel">
+    <div class="panel-header">
+      <span class="panel-title strata-head-title">Vertical Stratigraphy</span>
+      <button class="icon-btn" id="toggle-strata" title="Collapse Panel">−</button>
+    </div>
+    <div class="strata-body" id="strata-list"></div>
+    <div class="cutaway-box strata-body" style="flex:0 0 auto; overflow:visible;">
+      <div class="cutaway-row">
+        <span>Subterranean Cutaway</span>
+        <span id="cutaway-readout" style="color:var(--accent)">0%</span>
+      </div>
+      <input type="range" id="cutaway-slider" class="weimar-range" min="0" max="100" value="0" />
+      <div class="cutaway-row" style="margin-top:6px; margin-bottom:0;">
+        <span style="font-size:9px; color:var(--ink-faint)">Surface Closed</span>
+        <span style="font-size:9px; color:var(--ink-faint)">Full Section</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Column: Architectural Dossier + Live Weimar Minimap -->
+  <div class="right-stack">
+    <aside class="dossier-panel hud-chrome" id="dossier-panel">
+      <div class="panel-header">
+        <span class="panel-title dossier-head-title">Architectural Dossier</span>
+        <button class="icon-btn" id="toggle-dossier" title="Collapse Dossier">−</button>
+      </div>
+      <div class="dossier-body" id="dossier-body"></div>
+    </aside>
+
+    <div class="minimap-card hud-chrome" id="minimap-card" title="Live Weimar Plan — Click to Teleport on Foot">
+      <canvas id="minimap-canvas" width="138" height="138"></canvas>
+      <div class="minimap-foot">
+        <span id="map-heading">HDG 000° N</span>
+        <span id="map-weather">CLEAR</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Control Bar -->
+  <div class="bottombar hud-chrome">
+    <div class="clock-module">
+      <svg id="ten-hour-clock" viewBox="0 0 64 64" title="Click to Pause / Resume 10-Hour Shift Cycle">
+        <circle cx="32" cy="32" r="29" fill="#090a0e" stroke="#9ea4b2" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(229,198,135,0.28)" stroke-width="0.8"/>
+        <g id="clock-ticks"></g>
+        <line id="clock-hand-hr" x1="32" y1="32" x2="32" y2="15" stroke="#eeeff3" stroke-width="2.2" stroke-linecap="round"/>
+        <line id="clock-hand-min" x1="32" y1="32" x2="32" y2="10" stroke="#e5c687" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="2.6" fill="#e5c687"/>
+      </svg>
+      <div class="clock-info">
+        <div class="clock-top">
+          <span>10-HOUR SHIFT DIAL</span>
+          <span class="clock-time" id="clock-readout">02:40</span>
+        </div>
+        <input type="range" id="time-slider" class="weimar-range" min="0" max="1000" value="240" />
+        <div class="clock-top" style="font-size:9px; color:var(--ink-faint)">
+          <span id="cycle-label">HIGH DAYLIGHT MIST</span>
+          <span id="play-indicator" style="cursor:pointer; color:var(--accent)">❚❚ PAUSED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-module">
+      <div class="btn-group" id="state-group">
+        <button class="ui-btn active-accent" data-state="normal">10-Hour Shift</button>
+        <button class="ui-btn" data-state="moloch">Moloch Overload</button>
+        <button class="ui-btn" data-state="flood">Heart Failure &amp; Flood</button>
+      </div>
+      <div class="btn-group" id="cam-group">
+        <button class="ui-btn active-accent" data-cam="walk" title="1.68m Human Eye Height, Head-Bob, Collision & Interactive Rides (Tab)">FP Walk</button>
+        <button class="ui-btn" data-cam="orbit" title="Architectural Orbit Camera">Orbit Vista</button>
+        <button class="ui-btn" data-cam="fly" title="Unconstrained Free Fly (WASD + Q/E)">Free Fly</button>
+        <button class="ui-btn" id="btn-follow" title="Walk Alongside Nearest Strolling Citizen (F)">Follow</button>
+      </div>
+    </div>
+
+    <div class="telemetry-module">
+      <div class="tel-row"><span>MODE / STATUS</span><span class="tel-val" id="tel-mode">ON FOOT · 1.68M</span></div>
+      <div class="tel-row"><span>ELEVATION</span><span class="tel-val" id="tel-elev">+13.2 m</span></div>
+      <div class="tel-row"><span>STRATUM</span><span class="tel-val" id="tel-stratum">IV · UPPER CITY</span></div>
+      <div class="tel-row"><span>COORDS (X,Z)</span><span class="tel-val" id="tel-coords">-18, +146</span></div>
+      <div class="controls-hint">Click: Look · WASD: Walk · Shift: Sprint · Space: Jump · E: Ride/Drive · P: Photo</div>
+    </div>
+  </div>
+</div>
+
+<button id="restore-hud-btn">Exit Cinema Mode (H)</button>
+
+<div id="ledger-modal">
+  <div class="ledger-card">
+    <div class="ledger-head">
+      <h2>Historical Provenance &amp; Walking Sim Baseline Ledger</h2>
+      <button class="icon-btn" id="close-ledger" style="font-size:16px">×</button>
+    </div>
+    <div class="ledger-content">
+      <h3>Methodological Standard</h3>
+      <p>
+        This first-person architectural walking baseline unifies the surviving 1927 UFA film frames and production art of <strong>Fritz Lang</strong>, <strong>Otto Hunte</strong>, <strong>Erich Kettelhut</strong>, and <strong>Karl Vollbrecht</strong> into a single continuous 1:1 five-stratum 3D world (1 unit = 1 meter, human eye height = 1.68 m) with walkable street pavements, driveable 1920s motorcars, rideable Hochbahn trains &amp; shift-change iron lifts, populated sidewalks, dynamic rain/snow, procedural Huppertz-inspired score &amp; footsteps, and 1.33:1 silent-film Academy photo capture.
+      </p>
+
+      <h3>Walkable Five-Stratum Spatial Atlas &amp; Interactive Systems</h3>
+      <table class="ledger-table">
+        <thead>
+          <tr><th>Precinct / Stratum</th><th>Elevation</th><th>Walkable &amp; Interactive Fidelity</th><th>Classification</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>New Tower of Babel</strong> (<em>Neuer Turm Babel</em>)</td>
+            <td>0 m – +392 m</td>
+            <td>Five-pointed star cantilevered airfield deck walkable on foot (+289 m) beside parked biplanes &amp; hangars, concentric 3-tier summit rotunda, 8 masts, Babel Express Sky-Lift (`E`), inward-raking nocturnal searchlights.</td>
+            <td><span class="badge verified">Film + Art Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Grand Canyon, Boulevard &amp; Viaducts</strong></td>
+            <td>+1 m – +145 m</td>
+            <td>Walkable sunken curving boulevard &amp; raised white-walled promenade populated with strolling 1920s citizens, dogs, street kiosks, driveable parked motorcars (`E`), 5 period vehicle classes (sedan, taxi, van, truck, omnibus), inverted-V A-frame highway pier, rideable Hochbahn trains (`E`), and X-braced steel lattice-truss overpass with bell-capped towers.</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Club of the Sons, Eternal Gardens &amp; Yoshiwara</strong></td>
+            <td>+18 m – +74 m</td>
+            <td>Walkable classical-Weimar stadium track with jogging athletes (Schüfftan Babel sightline), Kettelhut stalactite undercroft supporting the domed glass conservatory &amp; tiered fountain, and nocturnal Yoshiwara terrace.</td>
+            <td><span class="badge verified">Film + Art Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Gothic Cathedral &amp; Rotwang's House</strong></td>
+            <td>-36 m – +102 m</td>
+            <td>Walkable Cathedral Parvis &amp; triple pointed portal, 12-spoke circular stone rose window, twin spires, pyre square; Rotwang's crooked half-timbered cottage wedged between 200 m skyscraper cliffs above the subterranean inverted-pentagram laboratory (`E` transformer switch).</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Machine Halls, Workers' City &amp; Catacombs</strong></td>
+            <td>-126 m – -12 m</td>
+            <td>Walkable M-Machine Hall (`E` Moloch dial), Heart Machine powerhouse directly under Babel (`E` Grot's master lever), rideable shift-change iron elevator cages (`E`), geometric 12-block Workers' City &amp; interactive Alarm Gong (`E`) with rising floodwaters, and candlelit Catacombs.</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="honesty-callout">
+        <strong>Critical Assessment:</strong> While every major architectural silhouette, five-stratum vertical relationship, transit structure, and playable street-level loop is built in continuous 1:1 3D space, UFA never drew a single contiguous city masterplan—so connective street blocks, outer horizon massing, and fine figurative stone sculpture (e.g., individual carved *Seven Deadly Sins* reliefs) remain disciplined architectural abstractions within this zero-dependency single-file WebGL baseline.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ============================================================================
+   SECTION A: DETERMINISTIC PRNG & 3D LINEAR ALGEBRA
+   ============================================================================ */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(19270110);
+
+const Mat4 = {
+  create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+  perspective(out, fovy, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovy * 0.5), nf = 1 / (near - far);
+    out.fill(0);
+    out[0] = f / aspect; out[5] = f;
+    out[10] = (far + near) * nf; out[11] = -1; out[14] = (2 * far * near) * nf;
+    return out;
+  },
+  lookAt(out, eye, center, up) {
+    let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    len = Math.hypot(xx, xy, xz);
+    if (len < 1e-6) { xx=1; xy=0; xz=0; } else { xx/=len; xy/=len; xz/=len; }
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+    out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+    out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+    out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    out[15]=1;
+    return out;
+  },
+  multiply(out, a, b) {
+    const r = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let row = 0; row < 4; row++) {
+        r[c*4+row] = a[row]*b[c*4] + a[4+row]*b[c*4+1] + a[8+row]*b[c*4+2] + a[12+row]*b[c*4+3];
+      }
+    }
+    out.set(r); return out;
+  },
+  fromTRS(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+    const cx=Math.cos(rx), sxr=Math.sin(rx), cy=Math.cos(ry), syr=Math.sin(ry), cz=Math.cos(rz), szr=Math.sin(rz);
+    out[0]=(cy*cz + syr*sxr*szr)*sx; out[1]=(cx*szr)*sx; out[2]=(-syr*cz + cy*sxr*szr)*sx; out[3]=0;
+    out[4]=(-cy*szr + syr*sxr*cz)*sy; out[5]=(cx*cz)*sy; out[6]=(syr*szr + cy*sxr*cz)*sy; out[7]=0;
+    out[8]=(syr*cx)*sz; out[9]=(-sxr)*sz; out[10]=(cy*cx)*sz; out[11]=0;
+    out[12]=tx; out[13]=ty; out[14]=tz; out[15]=1;
+    return out;
+  },
+  project(worldPt, vp, w, h) {
+    const x=worldPt[0], y=worldPt[1], z=worldPt[2];
+    const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
+    const cz=vp[2]*x+vp[6]*y+vp[10]*z+vp[14], cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+    if (cw <= 0.1) return null;
+    const nx=cx/cw, ny=cy/cw, nz=cz/cw;
+    if (nz < -1 || nz > 1) return null;
+    return { x:(nx*0.5+0.5)*w, y:(1-(ny*0.5+0.5))*h, depth:cw };
+  }
+};
+
+// Shared curved boulevard centerline helper (used for geometry, traffic, pedestrians, and walking physics!)
+function boulevardCenter(z) {
+  const t = Math.max(0, Math.min(1, (220 - z) / 290));
+  const x = Math.sin(t * 2.4 - 0.5) * 16 - 4;
+  const dxdz = Math.cos(t * 2.4 - 0.5) * 16 * 2.4 * (-1 / 290);
+  const len = Math.hypot(dxdz, 1);
+  // Perpendicular right (+X roughly)
+  return { x, nx: 1 / len, nz: -dxdz / len, dxdz };
+}
+
+/* ============================================================================
+   SECTION B: WEBGL ENGINE + SKY BACKDROP + WET-WEATHER UFA SHADERS
+   ============================================================================ */
+const glCanvas = document.getElementById("gl-canvas");
+const ovCanvas = document.getElementById("overlay-canvas");
+const ovCtx = ovCanvas.getContext("2d");
+const mapCanvas = document.getElementById("minimap-canvas");
+const mapCtx = mapCanvas.getContext("2d");
+
+const gl = glCanvas.getContext("webgl", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true })
+        || glCanvas.getContext("experimental-webgl", { antialias: true, preserveDrawingBuffer: true });
+if (!gl) {
+  document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#eee">WebGL is required.</div>';
+  throw new Error("WebGL unavailable");
+}
+
+function compileShader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+const SKY_VS = `
+precision highp float;
+attribute vec2 aQuad;
+varying vec2 vUV;
+void main() { vUV = aQuad * 0.5 + 0.5; gl_Position = vec4(aQuad, 0.9999, 1.0); }
+`;
+const SKY_FS = `
+precision highp float;
+varying vec2 vUV;
+uniform float uNightFactor;
+uniform float uCamElev;
+uniform float uWeatherRain;
+uniform float uWeatherSnow;
+uniform int uLookMode;
+uniform float uTime;
+
+float hash(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.5); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+}
+void main() {
+  float y = clamp(vUV.y, 0.0, 1.0);
+  float cl = noise(vUV * vec2(4.2, 3.0) + vec2(uTime * 0.012, 0.0)) * 0.65
+           + noise(vUV * vec2(9.5, 6.0) - vec2(uTime * 0.018, 0.0)) * 0.35;
+  float subMask = smoothstep(-24.0, 8.0, uCamElev);
+
+  vec3 dayBot = vec3(0.84, 0.83, 0.80) - vec3(0.14) * uWeatherRain;
+  vec3 dayTop = vec3(0.50, 0.53, 0.58) - vec3(0.12) * uWeatherRain + vec3(0.08) * uWeatherSnow;
+  vec3 daySky = mix(dayBot, dayTop, pow(y, 0.72)) + (cl - 0.5) * (0.08 + 0.06 * uWeatherRain);
+
+  vec3 nightBot = vec3(0.16, 0.17, 0.21);
+  vec3 nightTop = vec3(0.02, 0.022, 0.03);
+  float centerGlow = exp(-pow((vUV.x - 0.5) * 2.1, 2.0)) * exp(-pow((vUV.y - 0.36) * 2.6, 2.0));
+  vec3 nightSky = mix(nightBot, nightTop, pow(y, 0.65)) + vec3(0.10, 0.11, 0.13) * centerGlow + (cl - 0.5) * 0.025;
+
+  vec3 sky = mix(daySky, nightSky, uNightFactor);
+  sky = mix(vec3(0.03, 0.033, 0.04), sky, subMask);
+
+  if (uLookMode == 0) {
+    float l = dot(sky, vec3(0.3, 0.58, 0.12));
+    sky = vec3(l * 0.98, l * 0.98, l * 0.96);
+  } else if (uLookMode == 1) {
+    float l = dot(sky, vec3(0.3, 0.58, 0.12));
+    sky = vec3(l) * mix(vec3(1.04, 0.97, 0.84), vec3(0.70, 0.82, 1.0), uNightFactor);
+  } else if (uLookMode == 2) {
+    float l = dot(sky, vec3(0.3, 0.58, 0.12));
+    float paper = 0.94 + 0.06 * hash(gl_FragCoord.xy * 0.45);
+    sky = mix(vec3(0.12, 0.11, 0.09), vec3(0.74, 0.68, 0.56), clamp(l * 0.92, 0.0, 1.0)) * paper;
+  }
+  gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
+}
+`;
+
+const ARCH_VS = `
+precision highp float;
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec3 aCol;
+attribute vec4 aMat;
+uniform mat4 uVP;
+uniform mat4 uModel;
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vCol;
+varying vec4 vMat;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormal = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+  vCol = aCol;
+  vMat = aMat;
+  gl_Position = uVP * wp;
+}
+`;
+
+const ARCH_FS = `
+precision highp float;
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vCol;
+varying vec4 vMat;
+
+uniform vec3 uCamPos;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform vec3 uFogCol;
+uniform float uTime;
+uniform float uNightFactor;
+uniform float uBlackout;
+uniform float uMoloch;
+uniform float uFlood;
+uniform float uCutaway;
+uniform float uWeatherRain;
+uniform float uWeatherSnow;
+uniform int uLookMode;
+uniform vec4 uLightPos[8];
+uniform vec4 uLightCol[8];
+
+float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+
+void main() {
+  if (uCutaway > 0.01) {
+    float cutZ = mix(340.0, -86.0, uCutaway);
+    float cutX = mix(330.0, 128.0, uCutaway);
+    if (vWorldPos.y > -10.5 && vWorldPos.z > cutZ && abs(vWorldPos.x) < cutX) discard;
+    if (vMat.z > 2.5 && vWorldPos.y < 1.5 && vWorldPos.z > cutZ - 8.0 && abs(vWorldPos.x) < cutX) discard;
+  }
+
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  float dist = length(uCamPos - vWorldPos);
+  float matId = vMat.x;
+  float emBase = vMat.y;
+  float stratum = vMat.z;
+
+  vec3 albedo = vCol;
+  vec3 emissive = vec3(0.0);
+  float specPow = 16.0;
+  float specAmt = 0.08;
+
+  float wallU = abs(N.x) > 0.65 ? vWorldPos.z : vWorldPos.x;
+  float wallV = vWorldPos.y;
+  float isWall = 1.0 - abs(N.y);
+  float radU = atan(vWorldPos.x, vWorldPos.z + 135.0) * 52.0;
+
+  if (matId < 0.5) {
+    float course = smoothstep(0.03, 0.10, abs(fract(wallV * 0.25) - 0.5));
+    float joint  = smoothstep(0.02, 0.07, abs(fract(wallU * 0.14) - 0.5));
+    albedo *= 0.88 + 0.12 * course * joint;
+  } else if (matId < 1.5) {
+    if (isWall > 0.5) {
+      float fx = 0.44, fy = 0.34;
+      float cu = fract(wallU * fx), cv = fract(wallV * fy);
+      float winU = smoothstep(0.17, 0.23, cu) * smoothstep(0.83, 0.77, cu);
+      float winV = smoothstep(0.19, 0.26, cv) * smoothstep(0.84, 0.77, cv);
+      float mull = 1.0 - 0.65 * smoothstep(0.45, 0.49, cu) * smoothstep(0.55, 0.51, cu);
+      float winMask = winU * winV * mull;
+      albedo = mix(albedo * 1.02, albedo * 0.13, winMask);
+      albedo *= 0.92 + 0.08 * sin(wallV * fy * 6.283);
+      vec2 wIdx = floor(vec2(wallU * fx, wallV * fy));
+      float wRand = hash21(wIdx + floor(vWorldPos.z * 0.04));
+      float nightOn = smoothstep(0.35, 0.88, uNightFactor);
+      float lit = step(0.56, wRand) * winMask * nightOn * (1.0 - uBlackout * 0.94);
+      emissive += vec3(1.0, 0.93, 0.78) * lit * (0.40 + 0.70 * hash21(wIdx + 17.3)) * max(emBase, 0.58);
+    } else { albedo *= 0.84; }
+    specPow = 18.0; specAmt = 0.10;
+  } else if (matId < 2.5) {
+    if (isWall > 0.5) {
+      float cu = fract(wallU * 0.48), cv = fract(wallV * 0.38);
+      float win = step(0.28, cu) * step(cu, 0.72) * step(0.28, cv) * step(cv, 0.72);
+      albedo = mix(albedo * 0.95, albedo * 0.16, win);
+      vec2 idx = floor(vec2(wallU * 0.48, wallV * 0.38));
+      emissive += vec3(0.90, 0.84, 0.68) * step(0.60, hash21(idx)) * win * (1.0 - uBlackout * 0.88) * 0.48;
+    }
+  } else if (matId < 3.5) {
+    float rib = smoothstep(0.05, 0.13, abs(fract(wallU * 0.38) - 0.5));
+    albedo *= (0.84 + 0.16 * sin(wallV * 2.1 + sin(wallU * 0.7))) * (0.84 + 0.16 * rib);
+    if (emBase > 0.2) emissive += vec3(0.96, 0.76, 0.44) * emBase * (0.35 + 0.75*uNightFactor) * (1.0 - uBlackout * 0.6);
+  } else if (matId < 4.5) {
+    if (isWall > 0.5 && vWorldPos.y < 14.5) {
+      float timber = clamp(step(0.85, fract(wallU*0.38)) + step(0.85, fract(wallV*0.28)) + step(0.90, fract((wallU+wallV)*0.24))*0.7, 0.0, 1.0);
+      albedo = mix(albedo, vec3(0.12, 0.09, 0.07), timber);
+    } else { albedo *= 0.80 + 0.20 * fract(wallV * 1.5); }
+  } else if (matId < 5.5) {
+    float plate = smoothstep(0.03, 0.08, abs(fract(wallU*0.5)-0.5)) * smoothstep(0.03, 0.08, abs(fract(wallV*0.5)-0.5));
+    albedo *= 0.78 + 0.22 * plate;
+    specPow = 44.0; specAmt = 0.36;
+  } else if (matId < 6.5) {
+    float pulse = 0.90 + 0.10 * sin(uTime * 3.5 + vWorldPos.y * 0.2);
+    float nightBoost = (vWorldPos.y > -5.0 && emBase < 1.5) ? (0.28 + 0.98 * uNightFactor) : 1.0;
+    float blackoutScale = (vWorldPos.y > -10.0) ? (1.0 - uBlackout * 0.85) : 1.0;
+    emissive += albedo * max(emBase, 0.9) * 1.28 * pulse * nightBoost * blackoutScale;
+  } else if (matId < 7.5) {
+    float ripple = sin(vWorldPos.x * 0.7 + uTime * 2.4) * cos(vWorldPos.z * 0.7 - uTime * 2.1);
+    N = normalize(N + vec3(ripple * 0.06, 0.0, ripple * 0.06));
+    specPow = 64.0; specAmt = 0.65;
+    if (emBase > 0.1) emissive += albedo * emBase * 0.40 * (0.35 + 0.65*uNightFactor) * (1.0 - uBlackout * 0.85);
+  } else if (matId < 8.5) {
+    albedo *= 0.80 + 0.24 * sin(vWorldPos.x*0.45)*cos(vWorldPos.y*0.55)*sin(vWorldPos.z*0.45);
+  } else if (matId < 9.5) {
+    albedo *= 0.90 + 0.10 * cos(wallU * 2.8);
+    specPow = 18.0; specAmt = 0.12;
+  } else if (matId < 10.5) {
+    if (isWall > 0.5) {
+      float slit = smoothstep(0.20, 0.28, fract(radU*0.34)) * smoothstep(0.80, 0.72, fract(radU*0.34));
+      float bay  = smoothstep(0.10, 0.16, fract(wallV*0.075)) * smoothstep(0.92, 0.86, fract(wallV*0.075));
+      float winMask = slit * bay * smoothstep(0.14, 0.22, fract(wallV*0.36));
+      albedo = mix(albedo * 1.02, albedo * 0.16, winMask);
+      vec2 bIdx = floor(vec2(radU * 0.34, wallV * 0.36));
+      emissive += vec3(0.98, 0.92, 0.80) * step(0.48, hash21(bIdx)) * winMask * smoothstep(0.32, 0.86, uNightFactor) * (1.0 - uBlackout * 0.92) * 0.78;
+    } else {
+      float rDist = length(vWorldPos.xz - vec2(0.0, -135.0));
+      albedo *= 0.86 + 0.14 * smoothstep(0.03, 0.09, abs(fract(rDist * 0.12) - 0.5));
+    }
+    specPow = 20.0; specAmt = 0.12;
+  } else {
+    if (isWall > 0.5) {
+      float band = smoothstep(0.22, 0.30, fract(wallV*0.42)) * smoothstep(0.84, 0.76, fract(wallV*0.42));
+      float pane = smoothstep(0.10, 0.16, fract(wallU*0.32)) * smoothstep(0.90, 0.84, fract(wallU*0.32));
+      float winMask = band * pane;
+      albedo = mix(albedo * 1.02, albedo * 0.14, winMask);
+      vec2 idx = floor(vec2(wallU * 0.32, wallV * 0.42));
+      emissive += vec3(1.0, 0.92, 0.76) * step(0.56, hash21(idx)) * winMask * smoothstep(0.35, 0.88, uNightFactor) * (1.0 - uBlackout * 0.92) * 0.82;
+    }
+  }
+
+  // Wet Rain Pavement Sheen & Snow Frosting on Horizontal Outdoor Surfaces (stolen & upgraded from Codex!)
+  float aboveGround = smoothstep(-14.0, 2.0, vWorldPos.y);
+  if (aboveGround > 0.5 && N.y > 0.72) {
+    if (uWeatherRain > 0.02) {
+      albedo *= (1.0 - 0.24 * uWeatherRain);
+      specPow = mix(specPow, 72.0, uWeatherRain);
+      specAmt = mix(specAmt, 0.68, uWeatherRain);
+    }
+    if (uWeatherSnow > 0.02) {
+      albedo = mix(albedo, vec3(0.86, 0.88, 0.92), uWeatherSnow * 0.58);
+    }
+  }
+
+  if (uLookMode == 3) {
+    vec3 st = vec3(0.74);
+    if (stratum < 0.5) st = vec3(0.88, 0.62, 0.42);
+    else if (stratum < 1.5) st = vec3(0.55, 0.68, 0.84);
+    else if (stratum < 2.5) st = vec3(0.86, 0.52, 0.46);
+    else if (stratum < 3.5) st = vec3(0.74, 0.82, 0.62);
+    else st = vec3(0.88, 0.86, 0.78);
+    albedo = mix(albedo, st * (0.55 + 0.45 * dot(albedo, vec3(0.333))), 0.56);
+  }
+
+  float keyTerm = pow(max(dot(N, uSunDir), 0.0), 0.95) * aboveGround;
+  vec3 fillDir = normalize(vec3(-uSunDir.x, 0.28, -uSunDir.z));
+  float fillDot = max(dot(N, fillDir), 0.0) * mix(0.16, 0.12, uNightFactor) * aboveGround;
+
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambDay = mix(vec3(0.10, 0.105, 0.115), vec3(0.27, 0.28, 0.30), hemi);
+  vec3 ambNight = mix(vec3(0.035, 0.04, 0.05), vec3(0.085, 0.09, 0.115), hemi);
+  vec3 ambSub = mix(vec3(0.055, 0.06, 0.075), vec3(0.14, 0.15, 0.18), hemi) * (1.0 + uCutaway * 0.45);
+  vec3 ambient = mix(ambSub, mix(ambDay, ambNight, uNightFactor), aboveGround);
+
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), specPow) * specAmt * aboveGround;
+  vec3 litColor = albedo * (ambient + uSunCol * keyTerm + uSunCol * fillDot) + uSunCol * spec;
+
+  for (int i = 0; i < 8; i++) {
+    vec3 lVec = uLightPos[i].xyz - vWorldPos;
+    float lDist = length(lVec);
+    float rad = uLightPos[i].w;
+    if (lDist < rad && uLightCol[i].w > 0.001) {
+      vec3 L = lVec / max(lDist, 0.001);
+      float att = pow(1.0 - lDist / rad, 1.8) * uLightCol[i].w;
+      float ndl = max(dot(N, L), 0.16);
+      vec3 lh = normalize(L + V);
+      float lsp = pow(max(dot(N, lh), 0.0), specPow) * specAmt * 0.75;
+      litColor += (albedo * ndl + lsp) * uLightCol[i].rgb * att;
+    }
+  }
+
+  float canyonAO = smoothstep(-8.0, 95.0, vWorldPos.y);
+  litColor *= mix(mix(0.68, 0.94, uNightFactor), 1.02, canyonAO * aboveGround + (1.0 - aboveGround) * 0.92);
+  litColor += emissive;
+
+  float fogStart = 80.0 - uWeatherRain * 30.0 - uWeatherSnow * 25.0;
+  float fogDensity = mix(0.00155, 0.00145, uNightFactor) + uWeatherRain * 0.0011 + uWeatherSnow * 0.0012;
+  float heightFalloff = exp(-max(vWorldPos.y - 30.0, 0.0) * 0.0022);
+  float fogAmt = 1.0 - exp(-max(dist - fogStart, 0.0) * fogDensity * (0.55 + 0.55 * heightFalloff));
+  fogAmt = clamp(fogAmt, 0.0, mix(0.65, 0.68, uNightFactor)) * mix(0.4, 1.0, aboveGround);
+  vec3 fogC = mix(vec3(0.035, 0.04, 0.05), uFogCol, aboveGround);
+  vec3 col = mix(litColor, fogC, fogAmt);
+
+  col = col / (col + vec3(0.32)) * 1.24;
+
+  if (uLookMode == 0) {
+    float lum = clamp(dot(col, vec3(0.28, 0.59, 0.13)), 0.0, 1.0);
+    lum = lum * lum * (3.0 - 2.0 * lum) * 0.48 + lum * 0.52;
+    col = mix(vec3(0.03, 0.032, 0.038), vec3(0.96, 0.95, 0.93), lum);
+  } else if (uLookMode == 1) {
+    float lum = clamp(dot(col, vec3(0.28, 0.59, 0.13)), 0.0, 1.0);
+    vec3 tintDay = vec3(1.04, 0.96, 0.82), tintNight = vec3(0.66, 0.80, 1.02);
+    vec3 tintSub = (vWorldPos.y < -105.0) ? vec3(1.14, 0.82, 0.48) : vec3(0.74, 0.82, 0.92);
+    vec3 baseTint = mix(tintSub, mix(tintDay, tintNight, uNightFactor), aboveGround);
+    if (uMoloch > 0.2 && vWorldPos.y < -5.0) baseTint = mix(baseTint, vec3(1.18, 0.56, 0.34), uMoloch * 0.65);
+    col = mix(col * 0.34, vec3(lum) * baseTint, 0.76);
+  } else if (uLookMode == 2) {
+    float lum = pow(clamp(dot(col, vec3(0.30, 0.58, 0.12)), 0.0, 1.0), 1.18);
+    float edge = pow(1.0 - abs(dot(N, V)), 2.8) * 0.10;
+    float paper = 0.94 + 0.06 * hash21(gl_FragCoord.xy * 0.45);
+    col = mix(vec3(0.07, 0.065, 0.055), vec3(0.88, 0.83, 0.68), clamp(lum + edge, 0.0, 1.0)) * paper;
+  }
+
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+const VOL_VS = `
+precision highp float;
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec4 aCol;
+uniform mat4 uVP;
+uniform mat4 uModel;
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec4 vCol;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormal = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+  vCol = aCol;
+  gl_Position = uVP * wp;
+}
+`;
+const VOL_FS = `
+precision highp float;
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec4 vCol;
+uniform vec3 uCamPos;
+uniform int uLookMode;
+uniform float uAlphaScale;
+uniform float uSoftEdge;
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  float fresnel = mix(1.0, pow(abs(dot(N, V)), 1.55), uSoftEdge);
+  vec3 c = vCol.rgb;
+  if (uLookMode == 0) { float l = dot(c, vec3(0.3,0.58,0.12)); c = vec3(l*0.98, l*0.98, l); }
+  else if (uLookMode == 2) { float l = dot(c, vec3(0.3,0.58,0.12)); c = vec3(l*0.94, l*0.88, l*0.74); }
+  gl_FragColor = vec4(c, vCol.a * uAlphaScale * fresnel);
+}
+`;
+
+const skyProg  = createProgram(SKY_VS, SKY_FS);
+const archProg = createProgram(ARCH_VS, ARCH_FS);
+const volProg  = createProgram(VOL_VS, VOL_FS);
+
+const skyLoc = {
+  aQuad: gl.getAttribLocation(skyProg, "aQuad"),
+  uNightFactor: gl.getUniformLocation(skyProg, "uNightFactor"),
+  uCamElev: gl.getUniformLocation(skyProg, "uCamElev"),
+  uWeatherRain: gl.getUniformLocation(skyProg, "uWeatherRain"),
+  uWeatherSnow: gl.getUniformLocation(skyProg, "uWeatherSnow"),
+  uLookMode: gl.getUniformLocation(skyProg, "uLookMode"),
+  uTime: gl.getUniformLocation(skyProg, "uTime")
+};
+const skyQuadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+const archLoc = {
+  aPos: gl.getAttribLocation(archProg, "aPos"), aNorm: gl.getAttribLocation(archProg, "aNorm"),
+  aCol: gl.getAttribLocation(archProg, "aCol"), aMat: gl.getAttribLocation(archProg, "aMat"),
+  uVP: gl.getUniformLocation(archProg, "uVP"), uModel: gl.getUniformLocation(archProg, "uModel"),
+  uCamPos: gl.getUniformLocation(archProg, "uCamPos"), uSunDir: gl.getUniformLocation(archProg, "uSunDir"),
+  uSunCol: gl.getUniformLocation(archProg, "uSunCol"), uFogCol: gl.getUniformLocation(archProg, "uFogCol"),
+  uTime: gl.getUniformLocation(archProg, "uTime"), uNightFactor: gl.getUniformLocation(archProg, "uNightFactor"),
+  uBlackout: gl.getUniformLocation(archProg, "uBlackout"), uMoloch: gl.getUniformLocation(archProg, "uMoloch"),
+  uFlood: gl.getUniformLocation(archProg, "uFlood"), uCutaway: gl.getUniformLocation(archProg, "uCutaway"),
+  uWeatherRain: gl.getUniformLocation(archProg, "uWeatherRain"), uWeatherSnow: gl.getUniformLocation(archProg, "uWeatherSnow"),
+  uLookMode: gl.getUniformLocation(archProg, "uLookMode"),
+  uLightPos: gl.getUniformLocation(archProg, "uLightPos"), uLightCol: gl.getUniformLocation(archProg, "uLightCol")
+};
+const volLoc = {
+  aPos: gl.getAttribLocation(volProg, "aPos"), aNorm: gl.getAttribLocation(volProg, "aNorm"),
+  aCol: gl.getAttribLocation(volProg, "aCol"), uVP: gl.getUniformLocation(volProg, "uVP"),
+  uModel: gl.getUniformLocation(volProg, "uModel"), uCamPos: gl.getUniformLocation(volProg, "uCamPos"),
+  uLookMode: gl.getUniformLocation(volProg, "uLookMode"), uAlphaScale: gl.getUniformLocation(volProg, "uAlphaScale"),
+  uSoftEdge: gl.getUniformLocation(volProg, "uSoftEdge")
+};
+
+/* ============================================================================
+   SECTION C: CHUNKED ARCHITECTURAL MESH BUILDER & COLLISION REGISTRY
+   ============================================================================ */
+const solidColliders = []; // AABB footprints for first-person walking & driving collision!
+function addCollider(cx, cz, w, d, yMin = -2, yMax = 260) {
+  solidColliders.push({ x0: cx - w*0.5, x1: cx + w*0.5, z0: cz - d*0.5, z1: cz + d*0.5, yMin, yMax });
+}
+
+class MeshBuilder {
+  constructor() { this.chunks = []; this._newChunk(); }
+  _newChunk() { this.cur = { pos:[], norm:[], col:[], mat:[], idx:[], count:0 }; this.chunks.push(this.cur); }
+  _ensure(n) { if (this.cur.count + n > 58000) this._newChunk(); }
+  addTri(p0, p1, p2, col, mat) {
+    this._ensure(3);
+    const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+    const vx=p2[0]-p0[0], vy=p2[1]-p0[1], vz=p2[2]-p0[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+    const c = this.cur, base = c.count, pts = [p0, p1, p2];
+    for (let i=0;i<3;i++) {
+      c.pos.push(pts[i][0],pts[i][1],pts[i][2]); c.norm.push(nx,ny,nz);
+      c.col.push(col[0],col[1],col[2]); c.mat.push(mat[0],mat[1],mat[2],mat[3]);
+    }
+    c.idx.push(base, base+1, base+2); c.count += 3;
+  }
+  addQuad(p0, p1, p2, p3, col, mat) {
+    this._ensure(4);
+    const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+    const vx=p2[0]-p0[0], vy=p2[1]-p0[1], vz=p2[2]-p0[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+    const c = this.cur, base = c.count, pts = [p0, p1, p2, p3];
+    for (let i=0;i<4;i++) {
+      c.pos.push(pts[i][0],pts[i][1],pts[i][2]); c.norm.push(nx,ny,nz);
+      c.col.push(col[0],col[1],col[2]); c.mat.push(mat[0],mat[1],mat[2],mat[3]);
+    }
+    c.idx.push(base, base+1, base+2, base, base+2, base+3); c.count += 4;
+  }
+  addBox(cx, cy, cz, w, h, d, col, mat, rotY = 0) {
+    const hw=w*0.5, hh=h*0.5, hd=d*0.5, cr=Math.cos(rotY), sr=Math.sin(rotY);
+    const pt = (x,y,z) => [cx + x*cr - z*sr, cy + y, cz + x*sr + z*cr];
+    const v000=pt(-hw,-hh,-hd), v100=pt(hw,-hh,-hd), v110=pt(hw,hh,-hd), v010=pt(-hw,hh,-hd);
+    const v001=pt(-hw,-hh, hd), v101=pt(hw,-hh, hd), v111=pt(hw,hh, hd), v011=pt(-hw,hh, hd);
+    this.addQuad(v001,v101,v111,v011,col,mat); this.addQuad(v100,v000,v010,v110,col,mat);
+    this.addQuad(v101,v100,v110,v111,col,mat); this.addQuad(v000,v001,v011,v010,col,mat);
+    this.addQuad(v011,v111,v110,v010,col,mat); this.addQuad(v000,v100,v101,v001,col,mat);
+  }
+  addBeam(p0, p1, w, h, col, mat) {
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], dz=p1[2]-p0[2], len=Math.hypot(dx,dy,dz);
+    if (len < 1e-4) return;
+    const fx=dx/len, fy=dy/len, fz=dz/len;
+    let ux=0, uy=1, uz=0; if (Math.abs(fy)>0.94){ ux=1; uy=0; uz=0; }
+    let rx=uy*fz-uz*fy, ry=uz*fx-ux*fz, rz=ux*fy-uy*fx;
+    let rl=Math.hypot(rx,ry,rz)||1; rx/=rl; ry/=rl; rz/=rl;
+    ux=fy*rz-fz*ry; uy=fz*rx-fx*rz; uz=fx*ry-fy*rx;
+    const hw=w*0.5, hh=h*0.5;
+    const o=(p,sx,sy)=>[p[0]+rx*sx+ux*sy, p[1]+ry*sx+uy*sy, p[2]+rz*sx+uz*sy];
+    const a0=o(p0,-hw,-hh), a1=o(p0,hw,-hh), a2=o(p0,hw,hh), a3=o(p0,-hw,hh);
+    const b0=o(p1,-hw,-hh), b1=o(p1,hw,-hh), b2=o(p1,hw,hh), b3=o(p1,-hw,hh);
+    this.addQuad(a1,b1,b2,a2,col,mat); this.addQuad(b0,a0,a3,b3,col,mat);
+    this.addQuad(a3,a2,b2,b3,col,mat); this.addQuad(b0,b1,a1,a0,col,mat);
+    this.addQuad(a0,a1,a2,a3,col,mat); this.addQuad(b1,b0,b3,b2,col,mat);
+  }
+  addTaperBox(cx, y0, cz, w0, d0, w1, d1, h, col, mat, rotY = 0) {
+    const hw0=w0*0.5, hd0=d0*0.5, hw1=w1*0.5, hd1=d1*0.5, cr=Math.cos(rotY), sr=Math.sin(rotY);
+    const pt = (x,y,z) => [cx + x*cr - z*sr, y, cz + x*sr + z*cr];
+    const b0=pt(-hw0,y0,-hd0), b1=pt(hw0,y0,-hd0), b2=pt(hw0,y0,hd0), b3=pt(-hw0,y0,hd0);
+    const t0=pt(-hw1,y0+h,-hd1), t1=pt(hw1,y0+h,-hd1), t2=pt(hw1,y0+h,hd1), t3=pt(-hw1,y0+h,hd1);
+    this.addQuad(b3,b2,t2,t3,col,mat); this.addQuad(b1,b0,t0,t1,col,mat);
+    this.addQuad(b2,b1,t1,t2,col,mat); this.addQuad(b0,b3,t3,t0,col,mat);
+    this.addQuad(t3,t2,t1,t0,col,mat); this.addQuad(b0,b1,b2,b3,col,mat);
+  }
+  addCylinder(cx, y0, cz, rBot, rTop, h, segs, col, mat, openEnds = false, phase = 0) {
+    const y1 = y0 + h;
+    for (let i = 0; i < segs; i++) {
+      const a0=phase+(i/segs)*Math.PI*2, a1=phase+((i+1)/segs)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const p0=[cx+c0*rBot,y0,cz+s0*rBot], p1=[cx+c1*rBot,y0,cz+s1*rBot];
+      const p2=[cx+c1*rTop,y1,cz+s1*rTop], p3=[cx+c0*rTop,y1,cz+s0*rTop];
+      this.addQuad(p1,p0,p3,p2,col,mat);
+      if (!openEnds) {
+        if (rTop>0.01) this.addTri([cx,y1,cz],p2,p3,col,mat);
+        if (rBot>0.01) this.addTri([cx,y0,cz],p0,p1,col,mat);
+      }
+    }
+  }
+  addPolyExtrude(cx, y0, cz, pts2D, h, col, mat, scaleTop = 1.0) {
+    const n = pts2D.length, y1 = y0 + h;
+    for (let i = 0; i < n; i++) {
+      const a=pts2D[i], b=pts2D[(i+1)%n];
+      const p0=[cx+a[0],y0,cz+a[1]], p1=[cx+b[0],y0,cz+b[1]];
+      const p2=[cx+b[0]*scaleTop,y1,cz+b[1]*scaleTop], p3=[cx+a[0]*scaleTop,y1,cz+a[1]*scaleTop];
+      this.addQuad(p1,p0,p3,p2,col,mat);
+      this.addTri([cx,y1,cz],p2,p3,col,mat); this.addTri([cx,y0,cz],p0,p1,col,mat);
+    }
+  }
+  addDome(cx, y0, cz, rx, ry, rz, segs, rings, col, mat) {
+    for (let r=0;r<rings;r++) {
+      const phi0=(r/rings)*Math.PI*0.5, phi1=((r+1)/rings)*Math.PI*0.5;
+      const cy0=Math.sin(phi0)*ry, cr0=Math.cos(phi0), cy1=Math.sin(phi1)*ry, cr1=Math.cos(phi1);
+      for (let i=0;i<segs;i++) {
+        const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+        this.addQuad([cx+Math.cos(a1)*cr0*rx,y0+cy0,cz+Math.sin(a1)*cr0*rz],[cx+Math.cos(a0)*cr0*rx,y0+cy0,cz+Math.sin(a0)*cr0*rz],
+                     [cx+Math.cos(a0)*cr1*rx,y0+cy1,cz+Math.sin(a0)*cr1*rz],[cx+Math.cos(a1)*cr1*rx,y0+cy1,cz+Math.sin(a1)*cr1*rz],col,mat);
+      }
+    }
+  }
+  addArchSpan(cx, yBase, cz, spanW, pierW, archH, crownH, thick, segs, col, mat, rotY = 0, pointed = false) {
+    const cr=Math.cos(rotY), sr=Math.sin(rotY), pt=(x,y,z)=>[cx+x*cr-z*sr, yBase+y, cz+x*sr+z*cr];
+    const halfSpan=spanW*0.5, hz=thick*0.5, springH=archH*0.45, archRise=archH-springH, topY=archH+crownH;
+    const addLocalBox=(lx,ly,lw,lh)=>{
+      const x0=lx-lw*0.5, x1=lx+lw*0.5, y0=ly, y1=ly+lh;
+      this.addQuad(pt(x0,y0,hz),pt(x1,y0,hz),pt(x1,y1,hz),pt(x0,y1,hz),col,mat);
+      this.addQuad(pt(x1,y0,-hz),pt(x0,y0,-hz),pt(x0,y1,-hz),pt(x1,y1,-hz),col,mat);
+      this.addQuad(pt(x1,y0,hz),pt(x1,y0,-hz),pt(x1,y1,-hz),pt(x1,y1,hz),col,mat);
+      this.addQuad(pt(x0,y0,-hz),pt(x0,y0,hz),pt(x0,y1,hz),pt(x0,y1,-hz),col,mat);
+      this.addQuad(pt(x0,y1,hz),pt(x1,y1,hz),pt(x1,y1,-hz),pt(x0,y1,-hz),col,mat);
+    };
+    addLocalBox(-(halfSpan+pierW*0.5),0,pierW,topY); addLocalBox((halfSpan+pierW*0.5),0,pierW,topY);
+    for (let i=0;i<segs;i++) {
+      const t0=i/segs, t1=(i+1)/segs, a0=Math.PI*(1-t0), a1=Math.PI*(1-t1);
+      const x0=Math.cos(a0)*halfSpan, x1=Math.cos(a1)*halfSpan;
+      const y0 = pointed ? springH+Math.pow(1-Math.abs(x0/halfSpan),0.72)*archRise : springH+Math.sin(a0)*archRise;
+      const y1 = pointed ? springH+Math.pow(1-Math.abs(x1/halfSpan),0.72)*archRise : springH+Math.sin(a1)*archRise;
+      this.addQuad(pt(x0,y0,hz),pt(x1,y1,hz),pt(x1,topY,hz),pt(x0,topY,hz),col,mat);
+      this.addQuad(pt(x1,y1,-hz),pt(x0,y0,-hz),pt(x0,topY,-hz),pt(x1,topY,-hz),col,mat);
+      this.addQuad(pt(x0,topY,hz),pt(x1,topY,hz),pt(x1,topY,-hz),pt(x0,topY,-hz),col,mat);
+      this.addQuad(pt(x0,y0,-hz),pt(x1,y1,-hz),pt(x1,y1,hz),pt(x0,y0,hz),col,mat);
+    }
+  }
+  addGableRoof(cx, yBase, cz, w, ridgeH, len, col, mat, rotY = 0) {
+    const cr=Math.cos(rotY), sr=Math.sin(rotY), pt=(x,y,z)=>[cx+x*cr-z*sr, yBase+y, cz+x*sr+z*cr];
+    const hw=w*0.5, hl=len*0.5;
+    const fl=pt(-hw,0,hl), fr=pt(hw,0,hl), ft=pt(0,ridgeH,hl), bl=pt(-hw,0,-hl), br=pt(hw,0,-hl), bt=pt(0,ridgeH,-hl);
+    this.addQuad(fr,br,bt,ft,col,mat); this.addQuad(bl,fl,ft,bt,col,mat);
+    this.addTri(fl,fr,ft,col,mat); this.addTri(br,bl,bt,col,mat);
+  }
+  addStairs(cx, y0, cz, w, h, d, steps, col, mat, rotY = 0) {
+    const sh=h/steps, sd=d/steps, cr=Math.cos(rotY), sr=Math.sin(rotY);
+    for (let i=0;i<steps;i++) {
+      const lz=-d*0.5+(i+0.5)*sd, stepH=(i+1)*sh;
+      this.addBox(cx-lz*sr, y0+stepH*0.5, cz+lz*cr, w, stepH, sd*1.05, col, mat, rotY);
+    }
+  }
+  upload() {
+    return this.chunks.map(c => {
+      const mk = (arr, tgt) => {
+        const b = gl.createBuffer(); gl.bindBuffer(tgt, b);
+        gl.bufferData(tgt, tgt===gl.ELEMENT_ARRAY_BUFFER ? new Uint16Array(arr) : new Float32Array(arr), gl.STATIC_DRAW);
+        return b;
+      };
+      return {
+        posBuf: mk(c.pos, gl.ARRAY_BUFFER), normBuf: mk(c.norm, gl.ARRAY_BUFFER),
+        colBuf: mk(c.col, gl.ARRAY_BUFFER), matBuf: mk(c.mat, gl.ARRAY_BUFFER),
+        idxBuf: mk(c.idx, gl.ELEMENT_ARRAY_BUFFER), indexCount: c.idx.length
+      };
+    });
+  }
+}
+
+function drawChunks(chunks, modelMat) {
+  gl.uniformMatrix4fv(archLoc.uModel, false, modelMat);
+  for (let i=0; i<chunks.length; i++) {
+    const c = chunks[i]; if (!c.indexCount) continue;
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.posBuf);  gl.vertexAttribPointer(archLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.normBuf); gl.vertexAttribPointer(archLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.colBuf);  gl.vertexAttribPointer(archLoc.aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.matBuf);  gl.vertexAttribPointer(archLoc.aMat, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.idxBuf);
+    gl.drawElements(gl.TRIANGLES, c.indexCount, gl.UNSIGNED_SHORT, 0);
+  }
+}
+
+class VolBuilder {
+  constructor() { this.pos=[]; this.norm=[]; this.col=[]; }
+  addCone(len, r0, r1, segs, col0, col1) {
+    for (let i=0;i<segs;i++) {
+      const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const n0=[c0,0,s0], n1=[c1,0,s1];
+      const p0=[c0*r0,0,s0*r0], p1=[c1*r0,0,s1*r0], p2=[c1*r1,len,s1*r1], p3=[c0*r1,len,s0*r1];
+      this._tri(p0,p1,p2, n0,n1,n1, col0,col0,col1);
+      this._tri(p0,p2,p3, n0,n1,n0, col0,col1,col1);
+    }
+  }
+  addRing(rIn, rOut, segs, col) {
+    const up = [0,1,0];
+    for (let i=0;i<segs;i++) {
+      const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      this._tri([c0*rIn,0,s0*rIn],[c0*rOut,0,s0*rOut],[c1*rOut,0,s1*rOut], up,up,up, col,col,col);
+      this._tri([c0*rIn,0,s0*rIn],[c1*rOut,0,s1*rOut],[c1*rIn,0,s1*rIn], up,up,up, col,col,col);
+    }
+  }
+  addStreak(w, h, col) {
+    const hw=w*0.5, hh=h*0.5, n=[0,0,1];
+    this._tri([-hw,-hh,0],[hw,-hh,0],[hw,hh,0], n,n,n, col,col,col);
+    this._tri([-hw,-hh,0],[hw,hh,0],[-hw,hh,0], n,n,n, col,col,col);
+    this._tri([0,-hh,-hw],[0,-hh,hw],[0,hh,hw], [1,0,0],[1,0,0],[1,0,0], col,col,col);
+    this._tri([0,-hh,-hw],[0,hh,hw],[0,hh,-hw], [1,0,0],[1,0,0],[1,0,0], col,col,col);
+  }
+  _tri(a,b,c, na,nb,nc, ca,cb,cc) {
+    this.pos.push(...a,...b,...c); this.norm.push(...na,...nb,...nc); this.col.push(...ca,...cb,...cc);
+  }
+  upload() {
+    const mk = arr => { const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW); return b; };
+    return { posBuf:mk(this.pos), normBuf:mk(this.norm), colBuf:mk(this.col), vertCount:this.pos.length/3 };
+  }
+}
+
+/* ============================================================================
+   SECTION D: FILM-FAITHFUL FIVE-STRATUM METROPOLIS ARCHITECTURE (SOURCE OF TRUTH)
+   ============================================================================ */
+const worldBuilder = new MeshBuilder();
+
+const C_PALE       = [0.72, 0.72, 0.70];
+const C_CONCRETE   = [0.54, 0.55, 0.57];
+const C_CONC_MID   = [0.36, 0.37, 0.40];
+const C_CONC_DARK  = [0.16, 0.17, 0.20];
+const C_BABEL      = [0.76, 0.75, 0.72];
+const C_BABEL_RIB  = [0.58, 0.58, 0.56];
+const C_STEEL      = [0.20, 0.22, 0.26];
+const C_BRASS      = [0.70, 0.58, 0.36];
+const C_SANDSTONE  = [0.58, 0.54, 0.46];
+const C_GOTH_ROOF  = [0.19, 0.22, 0.25];
+const C_PLASTER    = [0.72, 0.68, 0.59];
+const C_THATCH     = [0.22, 0.16, 0.12];
+const C_MARBLE     = [0.80, 0.79, 0.75];
+const C_TRACK      = [0.44, 0.35, 0.29];
+const C_FOLIAGE    = [0.20, 0.31, 0.21];
+const C_GLASS      = [0.58, 0.70, 0.78];
+const C_WATER      = [0.20, 0.30, 0.38];
+const C_WORKERS    = [0.32, 0.33, 0.36];
+const C_ROCK       = [0.25, 0.22, 0.20];
+const C_WOOD       = [0.20, 0.14, 0.10];
+const C_GLOW_WARM  = [1.00, 0.90, 0.68];
+const C_GLOW_GOLD  = [1.00, 0.80, 0.42];
+const C_GLOW_MOLOCH= [1.00, 0.46, 0.20];
+const C_GLOW_ARC   = [0.74, 0.92, 1.00];
+const M = (id, em, str, prov = 0) => [id, em, str, prov];
+
+function buildNewTowerOfBabel(b) {
+  const bx = 0, bz = -135, matBabel = M(10, 0.95, 4, 0), matRib = M(0, 0, 4, 0);
+  b.addCylinder(bx, 0, bz, 78, 66, 94, 20, C_BABEL, matBabel);
+  b.addCylinder(bx, 94, bz, 66, 56, 84, 20, C_BABEL, matBabel);
+  b.addCylinder(bx, 174, bz, 62, 57, 10, 20, C_BABEL_RIB, matRib);
+  b.addCylinder(bx, 184, bz, 55, 51, 9,  20, C_BABEL, matRib);
+  b.addCylinder(bx, 193, bz, 49, 46, 9,  20, C_BABEL_RIB, matRib);
+  b.addCylinder(bx, 202, bz, 45, 43, 80, 20, C_BABEL, matBabel);
+  addCollider(bx, bz, 130, 130, 0, 280);
+
+  const starAngleOffset = -Math.PI * 0.5;
+  for (let k = 0; k < 5; k++) {
+    const a = starAngleOffset + (k / 5) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a), rotY = Math.atan2(ca, sa);
+    for (const s of [
+      { y:0,h:112,r:76,w:18,d:24 }, { y:95,h:92,r:64,w:15,d:20 },
+      { y:165,h:62,r:53,w:13,d:16 }, { y:205,h:75,r:46,w:11,d:13 }
+    ]) {
+      b.addTaperBox(bx + ca*s.r, s.y, bz + sa*s.r, s.w, s.d, s.w*0.78, s.d*0.78, s.h, C_BABEL_RIB, matRib, rotY);
+    }
+    const corbelSegs = 6;
+    for (let c = 0; c < corbelSegs; c++) {
+      const t0=c/corbelSegs, t1=(c+1)/corbelSegs;
+      const r0=42+Math.pow(t0,1.85)*48, r1=42+Math.pow(t1,1.85)*48;
+      const y0=232+t0*50, y1=232+t1*50, w0=26*(1-t0*0.72), w1=26*(1-t1*0.72);
+      const px=-sa, pz=ca;
+      const q0=[bx+ca*r0-px*w0*0.5,y0,bz+sa*r0-pz*w0*0.5], q1=[bx+ca*r0+px*w0*0.5,y0,bz+sa*r0+pz*w0*0.5];
+      const q2=[bx+ca*r1+px*w1*0.5,y1,bz+sa*r1+pz*w1*0.5], q3=[bx+ca*r1-px*w1*0.5,y1,bz+sa*r1-pz*w1*0.5];
+      b.addQuad(q1,q0,q3,q2,C_BABEL,matRib);
+      b.addQuad(q0,q3,[q3[0],284,q3[2]],[q0[0],284,q0[2]],C_BABEL_RIB,matRib);
+      b.addQuad(q2,q1,[q1[0],284,q1[2]],[q2[0],284,q2[2]],C_BABEL_RIB,matRib);
+    }
+    b.addBox(bx + ca*62, 290.5, bz + sa*62, 10, 4.5, 5.5, C_CONC_MID, matRib, rotY);
+  }
+
+  // Walkable 5-Pointed Star Cantilevered Airfield Deck (Y = 288.5!)
+  const starPts = [];
+  for (let i=0;i<10;i++) {
+    const a = starAngleOffset + (i / 10) * Math.PI * 2;
+    const rad = (i % 2 === 0) ? 94 : 52;
+    starPts.push([Math.cos(a)*rad, Math.sin(a)*rad]);
+  }
+  b.addPolyExtrude(bx, 282, bz, starPts, 6.5, C_PALE, matBabel, 0.985);
+  for (let i=0;i<10;i++) {
+    const a=starPts[i], c=starPts[(i+1)%10];
+    b.addBeam([bx+a[0],289.2,bz+a[1]], [bx+c[0],289.2,bz+c[1]], 1.4, 1.4, C_CONC_MID, matRib);
+  }
+
+  // Concentric 3-Tier Summit Drum & 8 Vertical Masts
+  b.addCylinder(bx, 288.5, bz, 43, 41, 13, 24, C_BABEL, matBabel);
+  b.addCylinder(bx, 301.5, bz, 35, 33, 12, 24, C_BABEL_RIB, matBabel);
+  b.addCylinder(bx, 313.5, bz, 26, 25, 11, 24, C_PALE, matBabel);
+  b.addCylinder(bx, 304, bz, 34.4, 34.0, 6.5, 24, C_GLOW_WARM, M(6, 0.85, 4, 0), true);
+  b.addCylinder(bx, 324.5, bz, 20, 19.5, 5.5, 20, C_PALE, matRib);
+  for (const [mx,mz,mh] of [[0,0,56],[-11,-6,38],[11,-6,38],[-11,6,36],[11,6,36],[0,-13,34],[0,13,34],[-6,0,42]]) {
+    b.addCylinder(bx+mx, 330, bz+mz, 1.35, 0.35, mh, 6, C_CONC_DARK, matRib);
+  }
+  b.addCylinder(bx, 384, bz, 1.6, 0.4, 6, 6, C_GLOW_WARM, M(6, 1.35, 4, 0));
+
+  for (const side of [-1, 1]) {
+    b.addBeam([bx+side*62, 128, bz+12], [bx+side*122, 128, bz+20], 4.5, 3.8, C_CONC_MID, matRib);
+    b.addBeam([bx+side*56, 178, bz-16], [bx+side*118, 178, bz-22], 4.0, 3.4, C_CONC_MID, matRib);
+  }
+
+  // Babel Express Sky-Lift Kiosk at South Foot of Babel & on the Star Deck!
+  b.addBox(0, 4.5, -52, 7.5, 9.0, 6.5, C_STEEL, M(5,0,4,0));
+  b.addBox(0, 4.5, -48.6, 3.4, 6.2, 0.5, C_GLOW_GOLD, M(6,1.1,4,0));
+  b.addBox(0, 291.5, -88, 6.5, 6.0, 5.5, C_STEEL, M(5,0,4,0));
+  b.addBox(0, 291.5, -85.1, 3.0, 4.4, 0.5, C_GLOW_GOLD, M(6,1.1,4,0));
+}
+
+function buildCanyonAndTransit(b) {
+  const matRoad=M(0,0,4,0), matSteel=M(5,0,4,0), matGrid=M(1,0.85,4,0), matBand=M(11,0.85,4,0), matGlow=M(6,1.25,4,0);
+  b.addBox(0, -4, 0, 740, 8, 720, C_CONC_DARK, M(0,0,3,2));
+
+  // Sunken Curving Stepped White-Walled Boulevard + Streetlamps + Weimar News Kiosks!
+  const blvdSegs = 22;
+  const blvdPt = t => [Math.sin(t*2.4 - 0.5)*16 - 4, 220 - t*290];
+  for (let i = 0; i < blvdSegs; i++) {
+    const t0=i/blvdSegs, t1=(i+1)/blvdSegs, p0=blvdPt(t0), p1=blvdPt(t1);
+    const dx=p1[0]-p0[0], dz=p1[1]-p0[1], len=Math.hypot(dx,dz)||1, nx=-dz/len, nz=dx/len;
+    const addStrip=(a,c,y,col)=>b.addQuad([p0[0]+nx*a,y,p0[1]+nz*a],[p0[0]+nx*c,y,p0[1]+nz*c],[p1[0]+nx*c,y,p1[1]+nz*c],[p1[0]+nx*a,y,p1[1]+nz*a],col,matRoad);
+    const addWall=(o,y0,y1,col)=>{
+      b.addQuad([p0[0]+nx*o,y0,p0[1]+nz*o],[p1[0]+nx*o,y0,p1[1]+nz*o],[p1[0]+nx*o,y1,p1[1]+nz*o],[p0[0]+nx*o,y1,p0[1]+nz*o],col,matRoad);
+      b.addQuad([p1[0]+nx*o,y0,p1[1]+nz*o],[p0[0]+nx*o,y0,p0[1]+nz*o],[p0[0]+nx*o,y1,p0[1]+nz*o],[p1[0]+nx*o,y1,p1[1]+nz*o],col,matRoad);
+    };
+    addStrip(-10, 14, 0.8, C_CONC_MID);
+    addWall(-10, 0.8, 11.5, C_PALE);
+    addStrip(-26, -10, 11.5, C_PALE); // Raised West Promenade & Ramp!
+    addWall(-26, 11.5, 13.4, C_PALE);
+    addWall(14, 0.8, 4.5, C_PALE);
+    addStrip(14, 24, 4.5, C_CONCRETE); // East Sidewalk!
+
+    // Period 1927 Weimar Art-Expressionist Streetlamps lining both levels!
+    if (i % 2 === 0 && i > 0 && i < blvdSegs - 1) {
+      for (const [off, ly] of [[-11.5, 11.5], [15.5, 4.5]]) {
+        const lx = p0[0] + nx*off, lz = p0[1] + nz*off;
+        b.addCylinder(lx, ly, lz, 0.22, 0.14, 4.2, 6, C_STEEL, matSteel);
+        b.addCylinder(lx, ly + 4.1, lz, 0.48, 0.42, 0.72, 6, C_GLOW_WARM, matGlow);
+      }
+    }
+    // Period Weimar Street Kiosks / Newsstands along the East Sidewalk (inspired by Codex street vendors!)
+    if (i === 5 || i === 12 || i === 17) {
+      const kx = p0[0] + nx*20.5, kz = p0[1] + nz*20.5;
+      b.addCylinder(kx, 4.5, kz, 1.35, 1.35, 3.0, 8, C_CONC_DARK, matRoad);
+      b.addCylinder(kx, 7.5, kz, 1.75, 0.35, 1.2, 8, C_BRASS, matSteel);
+      b.addBox(kx - 1.2, 6.2, kz, 0.3, 1.1, 1.4, C_GLOW_WARM, matGlow);
+    }
+  }
+  // Access Stairway connecting Lower Boulevard (Y=0.8) up to Raised West Promenade (Y=11.5)
+  b.addStairs(-9, 0.8, 160, 5.5, 10.7, 16, 14, C_PALE, matRoad, Math.PI * 0.5);
+
+  // Iconic Inverted-V Splayed A-Frame Elevated Highway Bridge (003512 & 020041!)
+  b.addBeam([-68, 44, 18], [58, 39, 98], 11.5, 2.8, C_CONC_MID, matRoad);
+  b.addBeam([-68, 46.2, 13], [58, 41.2, 93], 0.9, 1.8, C_PALE, matRoad);
+  b.addBeam([-68, 46.2, 23], [58, 41.2, 103], 0.9, 1.8, C_PALE, matRoad);
+  b.addBeam([-6, 40.5, 58], [-19, 0, 50], 3.4, 3.2, C_CONC_MID, matRoad);
+  b.addBeam([-6, 40.5, 58], [ 11, 0, 66], 3.4, 3.2, C_CONC_MID, matRoad);
+  b.addBeam([-12, 34, 54],  [  2, 34, 62], 2.4, 2.6, C_CONC_MID, matRoad);
+
+  // Razor-Slim Wall-to-Wall Elevated Hochbahn Train Viaducts + Boarding Platform!
+  b.addBeam([-82, 78, 72], [74, 75, 52], 6.2, 3.4, C_CONC_DARK, matSteel);
+  b.addBeam([-88, 86, 4],  [82, 86, -8], 5.6, 3.0, C_CONC_MID, matSteel);
+  b.addBeam([-76, 104, -44], [76, 104, -52], 4.8, 2.6, C_CONCRETE, matSteel);
+  // Hochbahn West Boarding Platform at (-36, 77, 66)
+  b.addBox(-36, 77.2, 72, 24, 1.8, 7.5, C_PALE, matRoad, -0.12);
+  b.addBox(-36, 82.5, 74.5, 22, 0.7, 5.5, C_STEEL, matSteel, -0.12);
+
+  // Ribbed Concrete Tunnel Mouth at Canyon Entrance (020041)
+  b.addArchSpan(-44, 10, 118, 16, 4, 13, 4, 14, 10, C_CONCRETE, matRoad, 0.32, false);
+  b.addBeam([-44, 10.2, 118], [-22, 10.2, 142], 14, 2.4, C_CONC_MID, matRoad);
+
+  // Skeletal X-Braced Steel Lattice-Truss Overpass & Bell-Capped Towers (001246!)
+  const tx0=76, tz0=56, tx1=178, tz1=10;
+  b.addBeam([82, 22, 68], [174, 20, 26], 9.5, 26, C_CONCRETE, matRoad);
+  b.addBeam([82, 36.2, 68], [174, 34.2, 26], 10.6, 1.8, C_PALE, matRoad);
+  b.addBeam([tx0, 56, tz0], [tx1, 58, tz1], 5.4, 2.8, C_STEEL, matSteel);
+  for (let i=0;i<4;i++) {
+    const t=0.14+i*0.25, lx=tx0+(tx1-tx0)*t, lz=tz0+(tz1-tz0)*t, ly=56+t*2;
+    b.addBeam([lx-1.8,ly,lz-3.6],[lx-4.2,10,lz-6.8], 0.9, 0.9, C_STEEL, matSteel);
+    b.addBeam([lx+1.8,ly,lz+3.6],[lx+4.2,10,lz+6.8], 0.9, 0.9, C_STEEL, matSteel);
+    b.addBeam([lx-2.6,42,lz-4.6],[lx+3.2,24,lz+5.4], 0.55, 0.55, C_STEEL, matSteel);
+    b.addBeam([lx+2.6,42,lz+4.6],[lx-3.2,24,lz-5.4], 0.55, 0.55, C_STEEL, matSteel);
+    b.addBeam([lx-3.2,42,lz-5.4],[lx+3.2,42,lz+5.4], 0.65, 0.65, C_STEEL, matSteel);
+    b.addCylinder(lx, ly+1.4, lz, 2.6, 1.5, 4.4, 10, C_CONC_MID, matSteel);
+  }
+  b.addBox(146, 78, -6, 98, 156, 36, C_CONCRETE, matGrid, -0.42);
+
+  // Left Chamfered Hexagonal Stepped-Pyramid Tower & Dark Battered Pylon (001404 & 001311)
+  {
+    const hx=-64, hz=54, hex=r=>[[-r,-r*0.55],[0,-r],[r,-r*0.55],[r,r*0.55],[0,r],[-r,r*0.55]];
+    b.addPolyExtrude(hx, 0, hz, hex(28), 124, C_CONC_MID, matBand, 1.0);
+    for (let s=0;s<5;s++) b.addPolyExtrude(hx, 124+s*6.5, hz, hex(26-s*4.2), 6.5, C_CONCRETE, matRoad, 0.94);
+    b.addTaperBox(-48, 0, 86, 22, 26, 11, 14, 108, C_CONC_DARK, matRoad, 0.08);
+    b.addBox(-84, 92, 134, 42, 184, 52, C_CONC_DARK, matGrid);
+    b.addBox(-62.4, 72, 114, 0.8, 42, 3.2, C_GLOW_WARM, M(6, 1.15, 4, 0));
+    addCollider(hx, hz, 54, 54); addCollider(-48, 86, 22, 26); addCollider(-84, 134, 42, 52);
+  }
+
+  // Right Foreground Paired-Window Skyscrapers & Cantilevered Striped Balcony Decks
+  {
+    b.addBox(64, 98, 122, 34, 196, 40, C_CONCRETE, matGrid);
+    b.addBox(64, 198, 122, 36, 4.5, 42, C_CONC_DARK, matRoad);
+    b.addBox(48, 72, 92, 26, 144, 34, C_CONC_MID, matGrid);
+    b.addBox(34.6, 54, 92, 0.9, 32, 3.6, C_GLOW_WARM, M(6, 1.15, 4, 0));
+    for (let by=48; by<=84; by+=9.5) {
+      b.addBox(46, by, 44, 34, 4.6, 28, C_PALE, matBand);
+      b.addBox(46, by+3.0, 44, 35.5, 1.4, 29.5, C_CONC_DARK, matRoad);
+    }
+    b.addBox(64, 88, 36, 36, 176, 38, C_PALE, matGrid);
+    for (let cy=38; cy<=78; cy+=14) {
+      b.addCylinder(-54, cy, 18, 14, 14, 3.6, 14, C_PALE, matRoad);
+      b.addCylinder(-54, cy+3.6, 18, 13.5, 13.5, 1.4, 14, C_GLOW_WARM, M(6, 0.9, 4, 0), true);
+    }
+    addCollider(64, 122, 34, 40); addCollider(48, 92, 26, 34); addCollider(64, 36, 36, 38);
+  }
+
+  const filmMidTowers = [
+    { x:-46,z:-26,w:30,d:30,h:162,c:C_PALE,m:matGrid }, { x:-32,z:-58,w:26,d:26,h:138,c:C_PALE,m:matGrid },
+    { x: 48,z:-18,w:32,d:30,h:176,c:C_PALE,m:matGrid }, { x: 34,z:-56,w:28,d:28,h:146,c:C_PALE,m:matBand },
+    { x: 66,z:-64,w:36,d:34,h:186,c:C_CONCRETE,m:matGrid }, { x:-72,z:-68,w:38,d:36,h:194,c:C_CONCRETE,m:matGrid },
+    { x:-64,z:184,w:40,d:42,h:158,c:C_CONC_DARK,m:matGrid }, { x: 66,z:222,w:38,d:38,h:154,c:C_CONC_DARK,m:matGrid },
+    { x:118,z:-32,w:36,d:42,h:204,c:C_CONC_MID,m:matGrid }, { x: 92,z:-76,w:34,d:32,h:214,c:C_CONCRETE,m:matGrid },
+    { x:164,z:144,w:44,d:44,h:194,c:C_CONCRETE,m:matGrid }, { x:158,z:198,w:42,d:40,h:166,c:C_CONC_MID,m:matGrid },
+    { x:-164,z:-28,w:46,d:42,h:224,c:C_CONCRETE,m:matGrid }, { x:-196,z:42,w:44,d:46,h:196,c:C_CONC_MID,m:matBand },
+    { x:-224,z:118,w:46,d:46,h:178,c:C_CONC_MID,m:matGrid }, { x:-148,z:204,w:44,d:42,h:160,c:C_CONCRETE,m:matGrid }
+  ];
+  for (const t of filmMidTowers) {
+    b.addBox(t.x, t.h*0.5, t.z, t.w, t.h, t.d, t.c, t.m);
+    b.addBox(t.x, t.h+8, t.z, t.w*0.72, 16, t.d*0.72, C_PALE, t.m);
+    if (Math.abs(t.x)<75 && t.z>-70 && t.z<100) b.addBox(t.x, t.h+16.5, t.z, t.w*0.58, 1.8, t.d*0.58, C_GLOW_WARM, M(6,0.95,4,0));
+    addCollider(t.x, t.z, t.w, t.d);
+  }
+
+  for (let i=0; i<12; i++) {
+    const a=(i/12)*Math.PI*2+0.15, rx=Math.cos(a)*168, rz=-135+Math.sin(a)*168;
+    if (rz>-20 && Math.abs(rx)<95) continue;
+    const rh=165+(i%3)*28, rotY=-a;
+    b.addBox(rx, rh*0.5, rz, 44, rh, 42, C_CONC_MID, M(1,0.7,4,2), rotY);
+    b.addBox(rx, rh+11, rz, 30, 22, 30, C_CONCRETE, M(1,0.7,4,2), rotY);
+    b.addBox(rx, rh+26, rz, 18, 10, 18, C_PALE, matRoad, rotY);
+    addCollider(rx, rz, 44, 44);
+  }
+}
+
+function buildClubOfTheSons(b) {
+  const matMarble=M(9,0,4,0), matGlass=M(7,0.55,4,0), matStone=M(0,0,4,0);
+  b.addBox(-154, 11, 90, 96, 22, 152, C_PALE, matStone);
+  for (let az=28; az<=148; az+=24) b.addArchSpan(-106, 0, az, 16, 4, 17, 5, 6, 8, C_MARBLE, matMarble, Math.PI*0.5, false);
+
+  const sx=-158, sy=22, sz=126, rxOut=32, rzOut=44, rxIn=21, rzIn=33, segs=28;
+  for (let i=0;i<segs;i++) {
+    const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+    const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+    b.addQuad([sx+c0*rxIn,sy+0.4,sz+s0*rzIn],[sx+c0*rxOut,sy+0.4,sz+s0*rzOut],[sx+c1*rxOut,sy+0.4,sz+s1*rzOut],[sx+c1*rxIn,sy+0.4,sz+s1*rzIn],C_TRACK,matMarble);
+    b.addTri([sx,sy+0.3,sz],[sx+c1*rxIn,sy+0.3,sz+s1*rzIn],[sx+c0*rxIn,sy+0.3,sz+s0*rzIn],C_FOLIAGE,matStone);
+    if (a0<0.25 || a0>1.05) {
+      for (let st=0;st<3;st++) {
+        const rA=rxOut+st*2.4, rB=rxOut+(st+1)*2.4, zA=rzOut+st*2.4, zB=rzOut+(st+1)*2.4, hS=sy+(st+1)*1.9;
+        b.addQuad([sx+c0*rA,hS,sz+s0*zA],[sx+c0*rB,hS,sz+s0*zB],[sx+c1*rB,hS,sz+s1*zB],[sx+c1*rA,hS,sz+s1*zA],C_MARBLE,matMarble);
+      }
+      if (i%2===0) b.addCylinder(sx+c0*(rxOut+6.5), sy+5.5, sz+s0*(rzOut+6.5), 1.35, 1.2, 16.5, 8, C_MARBLE, matMarble);
+    }
+  }
+  b.addBox(sx-38, sy+23.5, sz, 3.6, 3.2, 86, C_MARBLE, matMarble);
+  b.addBox(sx, sy+23.5, sz+50, 74, 3.2, 3.6, C_MARBLE, matMarble);
+  for (const px of [sx-12, sx+12]) {
+    b.addTaperBox(px, sy, sz-47, 5.5, 5.5, 4.2, 4.2, 26, C_MARBLE, matMarble);
+    b.addCylinder(px, sy+26, sz-47, 1.6, 0.7, 5.5, 6, C_BRASS, M(5,0,4,0));
+  }
+
+  const gx=-138, gy=36, gz=46;
+  for (let i=0;i<16;i++) { const a=(i/16)*Math.PI*2; b.addCylinder(gx+Math.cos(a)*20, 20, gz+Math.sin(a)*20, 1.1, 4.6, 16, 6, C_PALE, matStone); }
+  b.addCylinder(gx, 32, gz, 24, 27, 4.5, 18, C_MARBLE, matMarble);
+  b.addDome(gx, gy+12, gz, 23, 21, 23, 18, 8, C_GLASS, matGlass);
+  for (let i=0;i<12;i++) { const a=(i/12)*Math.PI*2; b.addBox(gx+Math.cos(a)*22.8, gy+6, gz+Math.sin(a)*22.8, 1.6, 13, 2.2, C_MARBLE, matMarble, -a); }
+  b.addArchSpan(gx+23, gy, gz, 9, 3.5, 11, 3, 4.5, 10, C_MARBLE, matMarble, Math.PI*0.5, false);
+  b.addBox(gx+23.2, gy+5.2, gz, 1.2, 10.4, 8.2, C_BRASS, M(5,0,4,0));
+  b.addStairs(gx+31, 22, gz, 12, 14, 14, 10, C_MARBLE, matMarble, -Math.PI*0.5);
+  b.addCylinder(gx, gy+0.5, gz, 9.5, 9.5, 1.4, 16, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+1.5, gz, 8.5, 8.5, 0.6, 16, C_WATER, M(7,0.35,4,0));
+  b.addCylinder(gx, gy+1.8, gz, 2.2, 1.5, 6.2, 10, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+7.2, gz, 5.4, 4.2, 1.4, 14, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+8.6, gz, 1.2, 0.6, 4.6, 8, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+12.6, gz, 2.8, 1.8, 1.0, 12, C_MARBLE, matMarble);
+  for (let i=0;i<10;i++) {
+    const a=(i/10)*Math.PI*2+0.2, tx=gx+Math.cos(a)*15.5, tz=gz+Math.sin(a)*15.5;
+    b.addCylinder(tx, gy+0.5, tz, 0.7, 0.5, 4.5, 6, C_WOOD, matStone);
+    b.addCylinder(tx, gy+4.5, tz, 2.6, 0.3, 8.5, 7, C_FOLIAGE, matStone);
+  }
+}
+
+function buildYoshiwara(b) {
+  const yx=136, yy=18, yz=86, matDark=M(0,0,4,1), matGlow=M(6,1.3,4,1);
+  b.addBox(yx, 9, yz, 50, 18, 50, C_CONC_DARK, matDark);
+  b.addStairs(yx-26, 0, yz, 20, 18, 16, 12, C_CONCRETE, matDark, Math.PI*0.5);
+  b.addBox(yx+4, yy+12, yz, 36, 24, 38, [0.22,0.19,0.21], M(1,0.75,4,1));
+  b.addTaperBox(yx+4, yy+24, yz, 42, 44, 34, 36, 4.5, C_STEEL, matDark);
+  b.addBox(yx+4, yy+35, yz, 26, 14, 28, [0.26,0.21,0.22], M(1,0.8,4,1));
+  b.addTaperBox(yx+4, yy+42, yz, 32, 34, 20, 22, 4.0, C_BRASS, M(5,0,4,1));
+  b.addDome(yx+4, yy+46, yz, 12, 9.5, 12, 12, 5, C_BRASS, M(5,0,4,1));
+  b.addArchSpan(yx-14, yy, yz, 13, 4, 15, 4, 5, 10, C_BRASS, M(5,0,4,1), Math.PI*0.5, true);
+  b.addBox(yx-11, yy+7.5, yz, 2, 14, 12, C_GLOW_GOLD, matGlow);
+  b.addBox(yx-16, yy+22, yz-14, 3.2, 36, 3.2, C_STEEL, matDark);
+  b.addBox(yx-17.8, yy+22, yz-14, 0.8, 32, 2.4, C_GLOW_GOLD, matGlow);
+  for (const dz of [-10, 10]) { b.addCylinder(yx-18, yy, yz+dz, 0.9, 0.7, 9, 6, C_STEEL, matDark); b.addCylinder(yx-18, yy+8.5, yz+dz, 1.9, 1.9, 3.2, 8, C_GLOW_GOLD, matGlow); }
+  addCollider(yx+6, yz, 34, 38, 18, 70);
+}
+
+function buildCathedral(b) {
+  const cx=108, cz=148, matGoth=M(3,0,3,0), matRose=M(3,0.9,3,0), matRoof=M(0,0,3,0);
+  b.addBox(cx-32, 0.4, cz, 44, 0.8, 46, [0.50,0.48,0.45], matRoof);
+  b.addStairs(cx-21, 0.4, cz, 26, 3.6, 8, 6, C_SANDSTONE, matGoth, Math.PI*0.5);
+  b.addBox(cx+8, 17, cz, 52, 34, 22, C_SANDSTONE, matGoth);
+  b.addBox(cx+14, 17, cz, 16, 34, 38, C_SANDSTONE, matGoth);
+  b.addGableRoof(cx+8, 34, cz, 23, 18, 53, C_GOTH_ROOF, matRoof, Math.PI*0.5);
+  b.addGableRoof(cx+14, 34, cz, 17, 16, 39, C_GOTH_ROOF, matRoof, 0);
+  for (let bx=cx-10; bx<=cx+28; bx+=7.5) {
+    for (const side of [-1, 1]) {
+      b.addBox(bx, 13, cz+side*16.5, 2.4, 26, 3.2, C_SANDSTONE, matGoth);
+      b.addTaperBox(bx, 26, cz+side*16.5, 2.4, 2.4, 0.2, 0.2, 7.5, C_SANDSTONE, matGoth);
+      b.addBox(bx, 22.5, cz+side*13.5, 1.5, 2.2, 5.8, C_SANDSTONE, matGoth);
+    }
+  }
+  const fx = cx-18;
+  b.addArchSpan(fx, 3.6, cz, 9.5, 2.5, 14, 3, 5.5, 10, C_SANDSTONE, matGoth, Math.PI*0.5, true);
+  b.addArchSpan(fx, 3.6, cz-8.5, 5.2, 1.8, 10, 2.5, 4.5, 8, C_SANDSTONE, matGoth, Math.PI*0.5, true);
+  b.addArchSpan(fx, 3.6, cz+8.5, 5.2, 1.8, 10, 2.5, 4.5, 8, C_SANDSTONE, matGoth, Math.PI*0.5, true);
+  b.addBox(fx+1.8, 9.5, cz, 1.5, 11, 8.5, C_WOOD, matRoof);
+  b.addGableRoof(fx-1.2, 18.5, cz, 12, 9.5, 3, C_SANDSTONE, matGoth, Math.PI*0.5);
+  const ry=29.8, rRad=4.6, rx=fx-1.9;
+  for (let i=0;i<12;i++) {
+    const a0=(i/12)*Math.PI*2, a1=((i+1)/12)*Math.PI*2;
+    const p0=[rx, ry+Math.sin(a0)*rRad, cz+Math.cos(a0)*rRad], p1=[rx, ry+Math.sin(a1)*rRad, cz+Math.cos(a1)*rRad];
+    b.addTri([rx,ry,cz], p1, p0, C_GLOW_WARM, matRose);
+    b.addBeam([rx-0.3,ry+Math.sin(a0)*(rRad+0.4),cz+Math.cos(a0)*(rRad+0.4)],[rx-0.3,ry+Math.sin(a1)*(rRad+0.4),cz+Math.cos(a1)*(rRad+0.4)], 0.75, 0.75, C_SANDSTONE, matGoth);
+    b.addBeam([rx-0.3,ry,cz],[rx-0.3,ry+Math.sin(a0)*rRad,cz+Math.cos(a0)*rRad], 0.35, 0.35, C_SANDSTONE, matGoth);
+  }
+  for (const side of [-1, 1]) {
+    const tz=cz+side*11.5;
+    b.addBox(fx+1.5, 29, tz, 11, 58, 11, C_SANDSTONE, matGoth);
+    b.addBox(fx+1.5, 65, tz, 8.8, 14, 8.8, C_SANDSTONE, matGoth);
+    b.addCylinder(fx+1.5, 72, tz, 4.8, 0.35, 28, 8, C_SANDSTONE, matGoth);
+    for (const dx of [-4.2,4.2]) for (const dz of [-4.2,4.2]) b.addTaperBox(fx+1.5+dx, 58, tz+dz, 2.0, 2.0, 0.15, 0.15, 11, C_SANDSTONE, matGoth);
+  }
+  b.addBox(cx+14, 54, cz, 9.5, 18, 9.5, C_SANDSTONE, matGoth);
+  b.addCylinder(cx+14, 63, cz, 5.0, 0.4, 24, 8, C_GOTH_ROOF, matRoof);
+  b.addCylinder(cx+14, 52, cz, 2.4, 1.2, 3.4, 8, C_BRASS, M(5,0,3,0));
+  b.addCylinder(cx-34, 0.8, cz, 4.4, 2.8, 2.6, 8, C_WOOD, matRoof);
+  b.addCylinder(cx-34, 0.8, cz, 0.35, 0.30, 8.2, 6, C_WOOD, matRoof);
+  addCollider(cx+8, cz, 50, 26, 0, 100);
+}
+
+function buildRotwangsHouseAndLab(b) {
+  const rx=82, rz=-28, matCot=M(4,0,3,0), matLab=M(5,0,2,0), matGlow=M(6,1.4,2,0);
+  b.addBox(rx, 0.5, rz, 28, 1.0, 26, C_CONC_DARK, M(0,0,3,0));
+  b.addBox(rx, 2.2, rz, 14.5, 4.4, 12.5, C_ROCK, M(8,0,3,0), 0.14);
+  b.addBox(rx-0.3, 8.0, rz+0.2, 15.6, 7.6, 13.4, C_PLASTER, matCot, 0.14);
+  b.addGableRoof(rx-0.3, 11.8, rz+0.2, 17.5, 11.5, 14.8, C_THATCH, matCot, 0.14);
+  b.addBox(rx+8.0, 4.8, rz-2.5, 7.2, 9.6, 8.4, C_PLASTER, matCot, 0.22);
+  b.addGableRoof(rx+8.0, 9.6, rz-2.5, 8.4, 6.8, 9.6, C_THATCH, matCot, 0.22);
+  b.addTaperBox(rx-3.5, 17.5, rz-2.0, 2.4, 2.4, 1.8, 1.8, 6.5, C_ROCK, M(8,0,3,0), 0.14);
+  b.addBox(rx-7.4, 4.4, rz+1.0, 1.2, 5.2, 3.0, C_WOOD, M(0,0,3,0), 0.14);
+  b.addBox(rx-7.8, 8.5, rz-2.6, 0.8, 2.2, 2.0, C_GLOW_WARM, M(6,1.0,3,0), 0.14);
+  b.addBox(rx-7.8, 8.5, rz+3.2, 0.8, 2.2, 2.0, C_GLOW_WARM, M(6,1.0,3,0), 0.14);
+  addCollider(rx, rz, 15, 13, 0, 22);
+
+  const ly = -36;
+  b.addBox(rx, ly-1.0, rz, 28, 2.0, 24, C_CONC_DARK, matLab);
+  b.addBox(rx, ly+13, rz-12, 28, 26, 2.0, [0.22,0.22,0.25], matLab);
+  b.addBox(rx-14, ly+13, rz, 2.0, 26, 24, [0.20,0.20,0.23], matLab);
+  b.addBox(rx+14, ly+13, rz, 2.0, 26, 24, [0.20,0.20,0.23], matLab);
+  b.addBox(rx, ly+26, rz, 28, 2.0, 24, C_CONC_DARK, matLab);
+  b.addStairs(rx, ly, rz-2.5, 10, 3.2, 5.5, 5, C_STEEL, matLab, Math.PI);
+  b.addBox(rx, ly+1.6, rz-7.0, 11, 3.2, 5.0, C_STEEL, matLab);
+  b.addBox(rx, ly+6.8, rz-8.2, 3.8, 7.6, 1.0, C_STEEL, matLab);
+  b.addBox(rx-1.8, ly+4.8, rz-6.8, 0.6, 2.8, 2.6, C_BRASS, matLab);
+  b.addBox(rx+1.8, ly+4.8, rz-6.8, 0.6, 2.8, 2.6, C_BRASS, matLab);
+  b.addCylinder(rx, ly+3.4, rz-6.8, 1.05, 0.95, 2.2, 8, C_BRASS, matLab);
+  b.addTaperBox(rx, ly+5.4, rz-7.1, 1.8, 1.2, 2.2, 1.3, 2.3, C_PALE, matLab);
+  b.addCylinder(rx, ly+7.8, rz-7.1, 0.72, 0.62, 1.45, 8, C_PALE, matLab);
+
+  const px=rx, py=ly+13.5, pz=rz-10.6, pRad=7.4, starPts=[];
+  for (let i=0;i<5;i++) { const a=-Math.PI*0.5+(i*2*Math.PI)/5; starPts.push([px+Math.cos(a)*pRad, py+Math.sin(a)*pRad]); }
+  const ord=[0,2,4,1,3,0];
+  for (let i=0;i<5;i++) { const a=starPts[ord[i]], c=starPts[ord[i+1]]; b.addBeam([a[0],a[1],pz],[c[0],c[1],pz], 0.45, 0.45, C_GLOW_WARM, matGlow); }
+  for (const sx of [-9.5, 9.5]) {
+    b.addCylinder(rx+sx, ly, rz-4, 1.4, 1.0, 14, 8, C_STEEL, matLab);
+    b.addCylinder(rx+sx, ly+13.5, rz-4, 1.8, 1.8, 2.2, 8, C_GLOW_ARC, matGlow);
+  }
+  b.addBox(rx-10, ly+2.5, rz+4, 4.5, 5.0, 9.0, C_STEEL, matLab);
+  for (let i=0;i<4;i++) b.addCylinder(rx-10, ly+5.0, rz+0.5+i*2.2, 0.85, 0.65, 3.2, 8, C_GLASS, M(7,0.8,2,0));
+  b.addBox(rx+10, ly+4.0, rz+4, 3.8, 8.0, 8.5, C_STEEL, matLab);
+  b.addBox(rx+8.0, ly+5.0, rz+4, 0.6, 3.0, 5.5, C_GLOW_ARC, matGlow);
+  for (let s=0;s<18;s++) { const t=s/18; b.addBox(rx-t*26, -36-t*88, rz+Math.sin(t*Math.PI)*8, 6.5, 5.5, 6.5, C_ROCK, M(8,0,0,0)); }
+}
+
+function buildMachineHalls(b) {
+  const matSteel=M(5,0,2,0), matConc=M(0,0,2,0), matGlow=M(6,1.3,2,0);
+  b.addBox(-20, -45.5, -24, 195, 3.0, 155, C_CONC_DARK, matConc);
+  for (let px=-96; px<=56; px+=38) for (let pz=-92; pz<=34; pz+=40) {
+    if (Math.hypot(px,pz+74)<30 || Math.hypot(px+56,pz+22)<28) continue;
+    b.addBox(px, -28, pz, 7.5, 32, 7.5, C_CONC_DARK, matConc);
+  }
+  for (let pz=-92; pz<=34; pz+=24) b.addBox(-20, -13, pz, 190, 3.0, 3.2, C_STEEL, matSteel);
+
+  const mx=-56, my=-44, mz=-22;
+  b.addBox(mx, my+14, mz-16, 46, 28, 12, C_STEEL, matSteel);
+  for (const sx of [-19, 19]) {
+    b.addBox(mx+sx, my+15, mz-10, 10, 30, 14, C_CONC_DARK, matSteel);
+    b.addCylinder(mx+sx, my+24, mz-10, 3.2, 2.8, 12, 10, C_STEEL, matSteel);
+  }
+  for (let tier=1;tier<=3;tier++) b.addBox(mx, my+tier*7.2, mz-7.5, 42, 1.0, 5.2, C_STEEL, matSteel);
+  b.addStairs(mx, my, mz-3.5, 11, 12, 12, 14, C_CONC_DARK, matConc, Math.PI);
+  b.addArchSpan(mx, my+11, mz-10.5, 11, 3.5, 10, 4, 4.5, 8, C_STEEL, matSteel, 0, false);
+  b.addBox(mx, my+16, mz-13.5, 9.5, 9.5, 2.0, C_GLOW_MOLOCH, M(6,1.6,2,0));
+  b.addTaperBox(mx, my+23.5, mz-10, 18, 6, 24, 6, 4.5, C_STEEL, matSteel);
+  b.addCylinder(mx-6.5, my+21.5, mz-9.2, 1.7, 1.7, 1.2, 8, C_GLOW_MOLOCH, matGlow);
+  b.addCylinder(mx+6.5, my+21.5, mz-9.2, 1.7, 1.7, 1.2, 8, C_GLOW_MOLOCH, matGlow);
+  const dx=mx+12, dz=mz+10;
+  b.addBox(dx, my+4.8, dz, 8.8, 9.6, 2.2, C_STEEL, matSteel);
+  for (let i=0;i<10;i++) { const a=(i/10)*Math.PI*2; b.addBox(dx+Math.sin(a)*3.4, my+5.2+Math.cos(a)*3.4, dz+1.25, 0.7, 0.7, 0.5, C_GLOW_WARM, matGlow); }
+
+  const hx=0, hy=-48, hz=-74;
+  b.addCylinder(hx, hy-2.0, hz, 28, 28, 2.0, 20, C_CONC_DARK, matConc);
+  b.addCylinder(hx, hy, hz, 12, 11, 4.0, 16, C_STEEL, matSteel);
+  b.addCylinder(hx, hy+4.0, hz, 6.8, 6.2, 22, 16, C_STEEL, matSteel);
+  for (let cy=hy+6.5; cy<=hy+23; cy+=3.3) b.addCylinder(hx, cy, hz, 7.6, 7.6, 1.2, 16, C_BRASS, matSteel);
+  b.addCylinder(hx, hy+26, hz, 5.2, 4.8, 24, 12, C_STEEL, matSteel);
+  for (let i=0;i<4;i++) {
+    const a=(i/4)*Math.PI*2+Math.PI*0.25, px=hx+Math.cos(a)*16.5, pz=hz+Math.sin(a)*16.5;
+    b.addCylinder(px, hy, pz, 2.2, 1.4, 24, 8, C_STEEL, matSteel);
+    for (let iy=hy+14; iy<=hy+22; iy+=2.6) b.addCylinder(px, iy, pz, 2.6, 2.6, 0.9, 10, C_GLOW_ARC, matGlow);
+  }
+  for (let i=0;i<16;i++) { const a=(i/16)*Math.PI*2; b.addBox(hx+Math.cos(a)*21, hy+11, hz+Math.sin(a)*21, 8.8, 1.0, 3.6, C_STEEL, matSteel, -a); }
+  b.addBox(hx, hy+5.5, hz+18, 14, 11, 5.5, C_STEEL, matSteel);
+  b.addBox(hx, hy+12.2, hz+17, 10, 2.4, 2.2, C_BRASS, matSteel);
+  b.addBox(hx, hy+13.8, hz+16.5, 6.5, 1.0, 0.8, C_GLOW_ARC, matGlow);
+
+  for (const ex of [-11, 11]) {
+    for (const sx of [-4.2, 4.2]) for (const sz of [-4.2, 4.2]) b.addBox(ex+sx, -68, 36+sz, 0.7, 62, 0.7, C_STEEL, matSteel);
+    for (let sy=-94; sy<=-40; sy+=9) {
+      b.addBox(ex, sy, 36-4.2, 8.8, 0.6, 0.6, C_STEEL, matSteel);
+      b.addBox(ex, sy, 36+4.2, 8.8, 0.6, 0.6, C_STEEL, matSteel);
+    }
+  }
+  for (let tz=8; tz<=32; tz+=12) b.addArchSpan(0, -44, tz, 14, 3.5, 11, 3, 5, 10, C_CONC_DARK, matConc, 0, false);
+}
+
+function buildWorkersCity(b) {
+  const wx=0, wy=-98, wz=20, matTen=M(2,0.55,1,0), matConc=M(0,0,1,0), matSteel=M(5,0,1,0);
+  b.addBox(wx, wy-2.0, wz, 190, 4.0, 180, [0.24,0.25,0.28], matConc);
+  b.addBox(wx, wy+22, wz-88, 190, 46, 6, C_ROCK, M(8,0,1,0));
+  b.addBox(wx-94, wy+22, wz, 6, 46, 180, C_ROCK, M(8,0,1,0));
+  b.addBox(wx+94, wy+22, wz, 6, 46, 180, C_ROCK, M(8,0,1,0));
+  b.addCylinder(wx, wy+0.1, wz, 28, 28, 0.6, 20, [0.34,0.35,0.38], matConc);
+  b.addCylinder(wx, wy+0.4, wz, 11, 10, 1.0, 16, [0.42,0.43,0.46], matConc);
+  b.addTaperBox(wx-4.5, wy+1.2, wz, 1.8, 2.2, 0.9, 1.2, 13.5, C_STEEL, matSteel);
+  b.addTaperBox(wx+4.5, wy+1.2, wz, 1.8, 2.2, 0.9, 1.2, 13.5, C_STEEL, matSteel);
+  b.addBox(wx, wy+14.8, wz, 11.5, 1.4, 2.0, C_STEEL, matSteel);
+  b.addBox(wx, wy+8.5, wz, 0.9, 7.6, 7.6, C_BRASS, matSteel);
+  const blocks = [
+    { x:-46,z:20,w:24,d:28,h:28 }, { x:46,z:20,w:24,d:28,h:28 },
+    { x:-42,z:-20,w:26,d:24,h:30 }, { x:42,z:-20,w:26,d:24,h:30 },
+    { x:-42,z:58,w:26,d:24,h:26 }, { x:42,z:58,w:26,d:24,h:26 },
+    { x:0,z:-38,w:34,d:22,h:32 }, { x:0,z:72,w:34,d:22,h:26 },
+    { x:-74,z:-10,w:20,d:34,h:32 }, { x:-74,z:46,w:20,d:34,h:30 },
+    { x:74,z:-10,w:20,d:34,h:32 }, { x:74,z:46,w:20,d:34,h:30 }
+  ];
+  for (const tb of blocks) {
+    b.addBox(tb.x, wy+tb.h*0.5, tb.z, tb.w, tb.h, tb.d, C_WORKERS, matTen);
+    b.addBox(tb.x, wy+tb.h+0.6, tb.z, tb.w+0.8, 1.2, tb.d+0.8, C_CONC_DARK, matConc);
+    addCollider(tb.x, tb.z, tb.w, tb.d, wy-2, wy+tb.h+2);
+  }
+  for (const sx of [-24, 24]) b.addBox(sx, wy+38, wz, 5.5, 4.5, 130, C_STEEL, matSteel);
+}
+
+function buildCatacombs(b) {
+  const kx=48, ky=-126, kz=-24, matRock=M(8,0,0,0), matWood=M(0,0,0,0), matGlow=M(6,1.6,0,0);
+  b.addBox(kx, ky-1.5, kz, 76, 3.0, 64, C_ROCK, matRock);
+  b.addBox(kx, ky+9, kz-30, 76, 20, 5, [0.22,0.19,0.17], matRock);
+  b.addBox(kx-36, ky+9, kz, 5, 20, 64, [0.22,0.19,0.17], matRock);
+  b.addBox(kx+36, ky+9, kz, 5, 20, 64, [0.22,0.19,0.17], matRock);
+  for (let az=kz-20; az<=kz+18; az+=13) b.addArchSpan(kx, ky, az, 36, 7, 13.5, 3.5, 4.5, 10, C_ROCK, matRock, 0, false);
+  const ax=kx, az=kz-16;
+  b.addStairs(ax, ky, az+5.5, 12, 2.8, 5, 5, C_ROCK, matRock, Math.PI);
+  b.addBox(ax, ky+1.4, az, 13, 2.8, 6.5, C_ROCK, matRock);
+  b.addBox(ax, ky+7.2, az-1.5, 0.9, 9.2, 0.9, C_WOOD, matWood);
+  b.addBox(ax, ky+9.2, az-1.5, 5.2, 0.85, 0.85, C_WOOD, matWood);
+  for (const [dx,dz,ch] of [[-9,-12,4.5],[-6,-15,5.2],[6,-15,5.0],[9,-12,4.4],[-13,-7,4.0],[-10,-3,3.8],[10,-3,4.1],[13,-8,3.9],[-7,-18,4.8],[7,-18,4.9],[-3.5,-17,5.5],[3.5,-17,5.5]]) {
+    b.addBox(kx+dx, ky+ch*0.5, kz+dz, 0.45, ch, 0.45, C_WOOD, matWood);
+    b.addBox(kx+dx, ky+ch*0.72, kz+dz, ch*0.48, 0.42, 0.42, C_WOOD, matWood);
+  }
+  for (let i=0;i<18;i++) {
+    const a=(i/18)*Math.PI*1.4-Math.PI*0.7, rad=5.5+(i%3)*1.8;
+    const cx=ax+Math.sin(a)*rad, cz=az+3.5+Math.cos(a)*2.5;
+    b.addCylinder(cx, ky+0.1, cz, 0.22, 0.20, 1.2+(i%3)*0.4, 5, C_PLASTER, matWood);
+    b.addCylinder(cx, ky+1.3+(i%3)*0.4, cz, 0.28, 0.05, 0.65, 5, C_GLOW_GOLD, matGlow);
+  }
+}
+
+buildNewTowerOfBabel(worldBuilder);
+buildCanyonAndTransit(worldBuilder);
+buildClubOfTheSons(worldBuilder);
+buildYoshiwara(worldBuilder);
+buildCathedral(worldBuilder);
+buildRotwangsHouseAndLab(worldBuilder);
+buildMachineHalls(worldBuilder);
+buildWorkersCity(worldBuilder);
+buildCatacombs(worldBuilder);
+const staticCityChunks = worldBuilder.upload();
+
+/* ============================================================================
+   SECTION E: PERIOD 1920s VEHICLES, CITIZENS, DOGS, WEATHER, & LIVING SYSTEMS
+   ============================================================================ */
+function makeDyn(fn) { const mb = new MeshBuilder(); fn(mb); return mb.upload(); }
+
+// 5 Distinct 1927 Period Motor Vehicles (absorbed & upgraded from Codex 3.0!)
+const vehicleMeshes = {
+  sedan: makeDyn(b => {
+    b.addBox(0, 0.68, 0, 1.85, 0.72, 4.3, [0.16,0.17,0.20], M(5,0,4,0));
+    b.addBox(0, 1.28, -0.35, 1.65, 0.68, 2.0, [0.24,0.26,0.30], M(5,0,4,0));
+    b.addBox(-0.62, 0.78, 2.18, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+    b.addBox( 0.62, 0.78, 2.18, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+    b.addBox(-0.62, 0.72, -2.18, 0.26, 0.22, 0.14, [1.0,0.3,0.2], M(6,0.9,4,0));
+    b.addBox( 0.62, 0.72, -2.18, 0.26, 0.22, 0.14, [1.0,0.3,0.2], M(6,0.9,4,0));
+  }),
+  taxi: makeDyn(b => {
+    b.addBox(0, 0.68, 0, 1.85, 0.72, 4.3, [0.58,0.54,0.38], M(5,0,4,0));
+    b.addBox(0, 1.28, -0.35, 1.65, 0.68, 2.0, [0.48,0.44,0.32], M(5,0,4,0));
+    b.addBox(0, 1.72, -0.25, 0.56, 0.22, 0.30, C_GLOW_GOLD, M(6,1.2,4,0)); // Illuminated Weimar Taxi lamp!
+    b.addBox(-0.62, 0.78, 2.18, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+    b.addBox( 0.62, 0.78, 2.18, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+  }),
+  van: makeDyn(b => {
+    b.addBox(0, 0.65, 0, 1.92, 0.60, 4.6, [0.28,0.30,0.33], M(5,0,4,0));
+    b.addBox(0, 1.48, -0.55, 1.84, 1.28, 2.9, [0.36,0.38,0.41], M(5,0,4,0));
+    b.addBox(0, 1.32, 1.35, 1.72, 0.96, 1.2, [0.26,0.28,0.31], M(5,0,4,0));
+    b.addBox(-0.68, 0.78, 2.34, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+    b.addBox( 0.68, 0.78, 2.34, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+  }),
+  truck: makeDyn(b => {
+    b.addBox(0, 0.62, 0, 2.0, 0.54, 5.8, [0.24,0.25,0.27], M(5,0,4,0));
+    b.addBox(0, 1.42, 1.55, 1.82, 1.22, 1.45, [0.34,0.33,0.30], M(5,0,4,0));
+    b.addBox(0, 1.45, -0.85, 1.94, 1.15, 3.6, [0.42,0.38,0.32], M(0,0,4,0)); // Stake cargo bed
+    b.addBox(-0.72, 0.78, 2.94, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+    b.addBox( 0.72, 0.78, 2.94, 0.30, 0.28, 0.16, C_GLOW_WARM, M(6,1.25,4,0));
+  }),
+  bus: makeDyn(b => {
+    b.addBox(0, 1.35, 0, 2.28, 2.15, 7.6, [0.42,0.45,0.42], M(5,0,4,0));
+    b.addBox(0, 2.48, 0, 2.34, 0.24, 7.5, C_CONC_DARK, M(5,0,4,0));
+    b.addBox(-1.16, 1.72, 0, 0.08, 0.76, 6.2, C_GLOW_WARM, M(6,0.85,4,0)); // Glowing omnibus window row!
+    b.addBox( 1.16, 1.72, 0, 0.08, 0.76, 6.2, C_GLOW_WARM, M(6,0.85,4,0));
+    b.addBox(-0.78, 0.82, 3.84, 0.34, 0.32, 0.16, C_GLOW_WARM, M(6,1.35,4,0));
+    b.addBox( 0.78, 0.82, 3.84, 0.34, 0.32, 0.16, C_GLOW_WARM, M(6,1.35,4,0));
+  })
+};
+const vehicleKinds = ["sedan", "taxi", "sedan", "van", "truck", "sedan", "bus", "taxi"];
+
+// Period 1927 Citizen Figure (coat, fedora/cloche hat, articulated stride silhouette) & Companion Dog!
+const citizenDarkMesh = makeDyn(b => {
+  b.addBox(0, 0.96, 0, 0.46, 0.92, 0.30, [0.16,0.17,0.20], M(0,0,4,0)); // Weimar overcoat
+  b.addBox(-0.11, 0.30, 0, 0.15, 0.60, 0.16, [0.10,0.11,0.13], M(0,0,4,0));
+  b.addBox( 0.11, 0.30, 0, 0.15, 0.60, 0.16, [0.10,0.11,0.13], M(0,0,4,0));
+  b.addBox(0, 1.56, 0, 0.26, 0.28, 0.26, [0.76,0.70,0.62], M(0,0,4,0)); // head
+  b.addBox(0, 1.73, 0, 0.40, 0.12, 0.42, [0.12,0.13,0.15], M(0,0,4,0)); // brimmed hat
+});
+const citizenPaleMesh = makeDyn(b => {
+  b.addTaperBox(0, 0.36, 0, 0.56, 0.38, 0.38, 0.28, 1.06, [0.56,0.54,0.49], M(0,0,4,0)); // 1920s coat/skirt
+  b.addBox(0, 0.18, 0, 0.26, 0.36, 0.22, [0.14,0.14,0.16], M(0,0,4,0));
+  b.addBox(0, 1.54, 0, 0.24, 0.26, 0.24, [0.78,0.72,0.64], M(0,0,4,0));
+  b.addCylinder(0, 1.64, 0, 0.18, 0.14, 0.16, 8, [0.22,0.20,0.18], M(0,0,4,0)); // cloche hat
+});
+const dogMesh = makeDyn(b => {
+  b.addBox(0, 0.34, 0, 0.22, 0.24, 0.62, [0.46,0.42,0.35], M(0,0,4,0));
+  b.addBox(0, 0.44, 0.32, 0.20, 0.22, 0.24, [0.42,0.38,0.32], M(0,0,4,0));
+  for (const sx of [-0.08, 0.08]) for (const sz of [-0.22, 0.20]) b.addBox(sx, 0.14, sz, 0.07, 0.26, 0.07, [0.32,0.29,0.24], M(0,0,4,0));
+});
+
+const trainMesh = makeDyn(b => {
+  for (let c=-1.5; c<=1.5; c+=1.0) {
+    const cz=c*14.5;
+    b.addTaperBox(0, 0.5, cz, 3.4, 13.0, 2.8, 12.2, 3.2, C_CONC_DARK, M(5,0,4,0));
+    b.addBox(-1.68, 2.1, cz, 0.15, 1.15, 10.6, C_GLOW_WARM, M(6,1.15,4,0));
+    b.addBox( 1.68, 2.1, cz, 0.15, 1.15, 10.6, C_GLOW_WARM, M(6,1.15,4,0));
+  }
+  b.addBox(0, 1.8, 28.5, 1.5, 1.0, 0.4, C_GLOW_WARM, M(6,1.6,4,0));
+});
+const biplaneMesh = makeDyn(b => {
+  b.addTaperBox(0,-0.45,0, 1.2,8.8, 0.7,7.2, 1.3, C_CONC_DARK, M(5,0,4,0));
+  b.addBox(0,-0.05,1.1, 11.4,0.24,1.8, C_CONC_MID, M(5,0,4,0));
+  b.addBox(0, 1.55,1.3, 12.2,0.24,1.8, C_CONC_MID, M(5,0,4,0));
+  for (const sx of [-4.2,-1.6,1.6,4.2]) b.addBox(sx,0.75,1.2, 0.16,1.6,0.22, C_STEEL, M(5,0,4,0));
+  b.addBox(0,0.3,-4.0, 3.6,0.2,1.0, C_CONC_MID, M(5,0,4,0));
+  b.addBox(0,1.05,-4.0, 0.2,1.5,1.1, C_CONC_MID, M(5,0,4,0));
+  b.addBox(0,0.3,4.5, 0.7,0.7,0.3, C_GLOW_WARM, M(6,1.1,4,0));
+});
+const pistonMesh = makeDyn(b => { b.addCylinder(0,0,0, 1.4,1.4,14,10, C_PALE, M(5,0,2,0)); b.addBox(0,14,0, 4.2,2.4,4.2, C_STEEL, M(5,0,2,0)); });
+const flywheelMesh = makeDyn(b => {
+  for (let i=0;i<12;i++) { const a=(i/12)*Math.PI*2; b.addBox(Math.cos(a)*5.2, Math.sin(a)*5.2, 0, 3.0, 1.2, 1.4, C_STEEL, M(5,0,2,0)); }
+  for (let i=0;i<3;i++) { const a=(i/3)*Math.PI, c=Math.cos(a), s=Math.sin(a); b.addBeam([-c*5.2,-s*5.2,0],[c*5.2,s*5.2,0], 0.7, 0.7, C_BRASS, M(5,0,2,0)); }
+  b.addBox(0,0,0, 2.4,2.4,2.2, C_BRASS, M(5,0,2,0));
+});
+const heartRotorMesh = makeDyn(b => {
+  for (let i=0;i<8;i++) {
+    const a=(i/8)*Math.PI*2;
+    b.addBox(Math.cos(a)*8.2, 11, Math.sin(a)*8.2, 1.4, 18, 2.2, C_BRASS, M(5,0,2,0), -a);
+    b.addBox(Math.cos(a)*8.9, 11, Math.sin(a)*8.9, 0.5, 16, 0.9, C_GLOW_ARC, M(6,1.5,2,0), -a);
+  }
+});
+const liftCageMesh = makeDyn(b => {
+  b.addBox(0,0.4,0, 7.6,0.8,7.6, C_STEEL, M(5,0,2,0));
+  b.addBox(0,7.2,0, 7.6,0.8,7.6, C_STEEL, M(5,0,2,0));
+  for (const sx of [-3.6,3.6]) for (const sz of [-3.6,3.6]) b.addBox(sx,3.8,sz, 0.45,6.8,0.45, C_STEEL, M(5,0,2,0));
+  b.addBox(0,6.6,0, 1.2,0.5,1.2, C_GLOW_WARM, M(6,1.2,2,0));
+  for (let ix=-2.1;ix<=2.1;ix+=1.4) for (let iz=-2.1;iz<=2.1;iz+=1.4) {
+    if (Math.abs(ix)<0.8 && Math.abs(iz)<0.8) continue; // Room for player to stand inside the lift!
+    b.addBox(ix,2.1,iz, 0.72,2.4,0.55, [0.13,0.14,0.17], M(0,0,2,0));
+    b.addBox(ix,3.65,iz, 0.52,0.52,0.52, [0.44,0.41,0.38], M(0,0,2,0));
+  }
+});
+const workerRankMesh = makeDyn(b => {
+  for (let i=-2;i<=2;i++) {
+    b.addBox(i*1.15,1.3,0, 0.68,2.4,0.52, [0.13,0.14,0.17], M(0,0,2,0));
+    b.addBox(i*1.15,2.8,0.12, 0.48,0.48,0.48, [0.44,0.41,0.38], M(0,0,2,0));
+  }
+});
+const floodMesh = makeDyn(b => { b.addBox(0,0,0, 182,1.0,172, [0.16,0.25,0.34], M(7,0.2,1,0)); });
+
+// Volumetrics (Searchlights, Induction Rings, Steam, Pyre Fire, Rain Streaks, Snowflakes)
+const searchlightVol = (() => { const vb=new VolBuilder(); vb.addCone(380,3.2,46,18,[0.98,0.97,0.92,0.36],[0.88,0.90,0.96,0]); return vb.upload(); })();
+const inductionRingVol = (() => { const vb=new VolBuilder(); vb.addRing(3.0,3.8,24,[0.72,0.94,1.0,0.80]); return vb.upload(); })();
+const steamPuffVol = (() => { const vb=new VolBuilder(); vb.addCone(18,1.8,6.2,12,[0.92,0.93,0.95,0.24],[0.9,0.92,0.95,0]); return vb.upload(); })();
+const fireVol = (() => { const vb=new VolBuilder(); vb.addCone(12,3.4,0.4,12,[1.0,0.56,0.16,0.62],[1.0,0.92,0.45,0]); return vb.upload(); })();
+const rainDropVol = (() => { const vb=new VolBuilder(); vb.addStreak(0.035, 0.85, [0.80,0.86,0.92,0.42]); return vb.upload(); })();
+const snowFlakeVol = (() => { const vb=new VolBuilder(); vb.addStreak(0.11, 0.11, [0.94,0.96,1.0,0.62]); return vb.upload(); })();
+
+// --- DRIVEABLE PARKED 1927 MOTORCARS (press E to drive around Metropolis!) ---
+const parkedCars = [
+  { id: 0, x: -17, y: 11.5, z: 120, yaw: Math.PI, speed: 0, kind: "sedan", label: "1927 Streamlined Touring Sedan" },
+  { id: 1, x:   8, y:  0.8, z: 120, yaw: Math.PI, speed: 0, kind: "taxi",  label: "Weimar Grand Boulevard Taxi" },
+  { id: 2, x:  72, y:  0.8, z: 162, yaw: -Math.PI*0.5, speed: 0, kind: "sedan", label: "Cathedral Parvis Coupé" },
+  { id: 3, x: -124, y: 22.0, z: 132, yaw: 0, speed: 0, kind: "sedan", label: "Club of the Sons Roadster" }
+];
+
+// --- AMBIENT STREET TRAFFIC (5 Period Vehicle Classes!) ---
+const blvdCars = [];
+let vCounter = 0;
+for (const lane of [{ off:-5.5, y:0.9, dir:1, spd:0.058 }, { off:-1.5, y:0.9, dir:1, spd:0.072 }, { off:4.5, y:0.9, dir:-1, spd:0.068 }, { off:9.0, y:0.9, dir:-1, spd:0.055 }]) {
+  for (let i=0;i<14;i++) blvdCars.push({ t:(i/14)+rand()*0.03, off:lane.off, y:lane.y, dir:lane.dir, spd:lane.spd, kind:vehicleKinds[(vCounter++)%vehicleKinds.length] });
+}
+for (const lane of [{ off:-21.5, y:11.6, dir:1, spd:0.065 }, { off:-15.0, y:11.6, dir:-1, spd:0.070 }]) {
+  for (let i=0;i<10;i++) blvdCars.push({ t:(i/10)+rand()*0.03, off:lane.off, y:lane.y, dir:lane.dir, spd:lane.spd, kind:vehicleKinds[(vCounter++)%vehicleKinds.length] });
+}
+const aframeCars = [];
+for (const side of [-2.4, 2.4]) for (let i=0;i<11;i++) aframeCars.push({ t:i/11+rand()*0.04, side, dir:side>0?1:-1, spd:0.09, kind:vehicleKinds[(vCounter++)%vehicleKinds.length] });
+
+// --- POPULATED STROLLING CITIZENS, ATHLETES, & COMPANION DOGS (from Codex 3.0!) ---
+const citizens = [];
+// 1. Boulevard East Sidewalk (Y=4.5) & Raised West Promenade (Y=11.5)
+for (let i = 0; i < 68; i++) {
+  const onWest = (i % 2 === 0);
+  citizens.push({
+    type: "blvd",
+    t: rand(),
+    dir: (i % 3 === 0) ? -1 : 1,
+    spd: 0.005 + rand() * 0.003,
+    off: onWest ? (-23.8 + (i % 3) * 1.1) : (16.5 + (i % 4) * 1.4),
+    y: onWest ? 11.5 : 4.5,
+    pale: (i % 2 === 1),
+    dog: (i % 9 === 0),
+    x: 0, z: 0, yaw: 0
+  });
+}
+// 2. Cathedral Parvis Strollers (Y=0.8)
+for (let i = 0; i < 16; i++) {
+  citizens.push({
+    type: "circle", cx: 76, cz: 148, rx: 14, rz: 16, y: 0.8,
+    ang: (i / 16) * Math.PI * 2, spd: (i % 2 ? 0.14 : -0.12),
+    pale: i % 2 === 0, dog: i % 8 === 0, x: 76, z: 148, yaw: 0
+  });
+}
+// 3. Club of the Sons Stadium Track Athletes (running the oval at Y=22.4!)
+for (let i = 0; i < 12; i++) {
+  citizens.push({
+    type: "circle", cx: -158, cz: 126, rx: 26.5, rz: 38.5, y: 22.4,
+    ang: (i / 12) * Math.PI * 2, spd: 0.28,
+    pale: true, dog: false, x: -158, z: 126, yaw: 0
+  });
+}
+// 4. Eternal Gardens Strollers (Y=36.5) & Babel Star-Airfield Crew (Y=288.5)
+for (let i = 0; i < 10; i++) {
+  citizens.push({
+    type: "circle", cx: -138, cz: 46, rx: 12.5, rz: 12.5, y: 36.5,
+    ang: (i/10)*Math.PI*2, spd: 0.12, pale: true, dog: false, x: -138, z: 46, yaw: 0
+  });
+}
+for (let i = 0; i < 8; i++) {
+  citizens.push({
+    type: "circle", cx: 0, cz: -135, rx: 48, rz: 48, y: 288.5,
+    ang: (i/8)*Math.PI*2, spd: 0.08, pale: false, dog: false, x: 0, z: -87, yaw: 0
+  });
+}
+
+// Elevated Hochbahn Trains (rideable!)
+const viaductTrains = [
+  { p0:[-84,79.8,72], p1:[76,76.8,52], dir: 1, spd:0.085, ph:0.25, cur:[0,78,62], yaw:0 },
+  { p0:[-90,87.6, 4], p1:[84,87.6,-8], dir:-1, spd:0.080, ph:0.62, cur:[0,88,-2], yaw:0 },
+  { p0:[ 76,57.8,56], p1:[178,59.8,10],dir: 1, spd:0.105, ph:0.15, cur:[126,58,33], yaw:0 }
+];
+
+const biplanes = [
+  { rx:86, rz:112, cx:0, cy:132, cz:-28, spd:0.22, ph:0.3 },
+  { rx:132, rz:145, cx:0, cy:196, cz:-55, spd:-0.17, ph:1.5 },
+  { rx:78, rz:92, cx:0, cy:262, cz:-135, spd:0.25, ph:2.9 },
+  { rx:162, rz:132, cx:0, cy:158, cz:35, spd:0.16, ph:4.2 },
+  { rx:108, rz:116, cx:0, cy:312, cz:-135, spd:-0.21, ph:0.9 }
+];
+
+const searchlights = [
+  { x:-115, y:152, z:-30, target:[ 15,295,-135], sweepAmp:0.24, spd:0.38 },
+  { x: 115, y:158, z:-24, target:[-18,298,-135], sweepAmp:0.24, spd:0.34 },
+  { x: -92, y:126, z: 15, target:[ 35,340,-135], sweepAmp:0.30, spd:0.44 },
+  { x:  96, y:134, z: 18, target:[-32,345,-135], sweepAmp:0.30, spd:0.41 },
+  { x:-135, y:170, z:-150, target:[ 55,390,-120], sweepAmp:0.35, spd:0.28 },
+  { x: 135, y:170, z:-150, target:[-55,390,-120], sweepAmp:0.35, spd:0.31 }
+];
+
+// Precipitation Particles (220 lightweight streaks/flakes orbiting player when outdoors!)
+const precipParticles = Array.from({ length: 220 }, (_, i) => ({
+  x: rand(), y: rand(), z: rand(), spd: 0.75 + rand() * 0.55, ph: rand() * Math.PI * 2
+}));
+
+/* ============================================================================
+   SECTION F: 16 CURATED LOCATIONS (BOTH WALK-SPAWN & CINEMA ORBIT VISTAS!)
+   ============================================================================ */
+const LOCATIONS = [
+  {
+    id: "promenade_walk",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Grand Boulevard Promenade",
+    german: "Große Verkehrsstraße",
+    elev: "+11.5m (On Foot)",
+    pin: [-20, 16, 148],
+    walk: { pos: [-19, 11.5, 134], yaw: -0.06, pitch: 0.16 },
+    cam:  { eye: [2, 92, 206], target: [-2, 182, -135], cutaway: 0, shiftTime: 2.4 },
+    caption: "Grand Boulevard Promenade — Stacked traffic lanes, Weimar streetlamps, and the five-pointed star of Babel soaring through silver mist.",
+    provenance: "verified", provLabel: "Film + Art Verified",
+    designer: "Erich Kettelhut, Otto Hunte",
+    technique: "1:1 walkable raised concrete promenade overlooking the sunken boulevard & A-frame pier",
+    desc: "Start on foot along the raised white-walled promenade: strolling citizens, Weimar news kiosks, a parked 1927 sedan ready to drive (press E), dense period buses & taxis below, the splayed inverted-V highway pier ahead, and the New Tower of Babel towering above."
+  },
+  {
+    id: "babel_star_deck",
+    stratum: "V · PINNACLE & SKYLINE",
+    name: "Babel Five-Pointed Star Deck",
+    german: "Flugplatz-Sternkrone Babel",
+    elev: "+288.5m (On Foot)",
+    pin: [0, 310, -135],
+    walk: { pos: [54, 288.5, -104], yaw: 1.05, pitch: 0.14 },
+    cam:  { eye: [22, 468, 62], target: [0, 278, -135], cutaway: 0, shiftTime: 2.6 },
+    caption: "New Tower of Babel Airfield — 289 meters above Metropolis. Parked biplanes rest on Kettelhut's five cantilevered star wings.",
+    provenance: "verified", provLabel: "Production Art Verified",
+    designer: "Erich Kettelhut (1925 Gouache)",
+    technique: "Walkable 5-pointed star airfield deck, concentric 3-tier summit & 8 vertical masts",
+    desc: "Walk physically out onto the five cantilevered star points of the New Tower of Babel nearly 300 meters above the streets, beside parked biplanes and rooftop hangars, looking down into the radial skyscraper canyons."
+  },
+  {
+    id: "babel_night",
+    stratum: "V · PINNACLE & SKYLINE",
+    name: "Babel Nocturnal Searchlights",
+    german: "Neuer Turm Babel bei Nacht",
+    elev: "+104m – +392m",
+    pin: [0, 330, -135],
+    walk: { pos: [-22, 11.5, 92], yaw: 0.22, pitch: 0.44 },
+    cam:  { eye: [-20, 104, 122], target: [0, 232, -135], cutaway: 0, shiftTime: 8.4 },
+    caption: "Metropolis at Night — Rooftop searchlights rake across the dark-ribbed New Tower of Babel.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Erich Kettelhut, Günther Rittau",
+    technique: "Inward-raking Fresnel-feathered rooftop searchlights & illuminated curved balconies",
+    desc: "Nocturnal vista looking up past glowing curved balconies and illuminated street canyons toward Babel's five star wings caught in sweeping diagonal searchlight shafts."
+  },
+  {
+    id: "traffic_canyon",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "A-Frame Pier & Hochbahn",
+    german: "Die Verkehrsadern",
+    elev: "+78m / +42m",
+    pin: [-6, 44, 58],
+    walk: { pos: [-36, 78.1, 72], yaw: -1.15, pitch: -0.22 },
+    cam:  { eye: [-6, 62, 136], target: [-4, 22, 34], cutaway: 0, shiftTime: 8.2 },
+    caption: "Hochbahn Boarding Platform — Press [E] to board the streamlined elevated train gliding above the A-frame highway pier.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Erich Kettelhut, Ernst Kunstmann",
+    technique: "Elevated Hochbahn boarding platform (+78m), splayed V-pier & curved boulevard",
+    desc: "Stand on the elevated Hochbahn platform 78 meters above the canyon floor—press E to board the passing 4-car electric train and ride straight across the skyscraper chasm above the A-frame highway pier."
+  },
+  {
+    id: "truss_overpass",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Steel Lattice-Truss Overpass",
+    german: "Stahlfachwerk-Hochbahn",
+    elev: "+36m – +64m",
+    pin: [126, 62, 34],
+    walk: { pos: [110, 37.2, 56], yaw: -0.7, pitch: 0.14 },
+    cam:  { eye: [106, 52, 92], target: [134, 42, 24], cutaway: 0, shiftTime: 2.4 },
+    caption: "Steel Lattice-Truss Overpass — X-braced skeletal A-towers crowned with ribbed bell turrets spanning above the concrete viaduct.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Erich Kettelhut",
+    technique: "Skeletal X-braced steel lattice viaduct & bell-capped towers against uniform concrete grid",
+    desc: "Direct reconstruction of the industrial transit crossing: skeletal X-braced steel lattice-truss towers topped with bell-shaped insulator turrets spanning diagonally above a high-walled concrete motorway."
+  },
+  {
+    id: "stadium",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Club of the Sons Stadium",
+    german: "Stadion im Klub der Söhne",
+    elev: "+22.4m (On Foot)",
+    pin: [-158, 42, 126],
+    walk: { pos: [-168, 22.4, 158], yaw: -0.62, pitch: 0.16 },
+    cam:  { eye: [-204, 56, 186], target: [-112, 62, 18], cutaway: 0, shiftTime: 2.2 },
+    caption: "Club of the Sons Stadium — Classical-Weimar colonnade framing the towering skyline via the Schüfftan mirror composition.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Eugen Schüfftan",
+    technique: "Walkable open-air athletic oval with jogging athletes & parked roadster",
+    desc: "Walk along the cinder athletic track beside jogging sons of Metropolis's elite, looking northeast through the white fluted colonnade toward the five-winged New Tower of Babel."
+  },
+  {
+    id: "eternal_gardens",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "The Eternal Gardens",
+    german: "Die Ewigen Gärten",
+    elev: "+36.5m (On Foot)",
+    pin: [-138, 60, 46],
+    walk: { pos: [-122, 36.5, 46], yaw: Math.PI*0.5, pitch: 0.06 },
+    cam:  { eye: [-88, 56, 82], target: [-138, 44, 46], cutaway: 0, shiftTime: 2.2 },
+    caption: "The Eternal Gardens — Ribbed glass conservatory supported on Kettelhut's stalactite vaults.",
+    provenance: "verified", provLabel: "Film + Art Verified",
+    designer: "Otto Hunte, Erich Kettelhut",
+    technique: "Stalactite-vaulted undercroft, glass dome, central tiered fountain & bronze doors",
+    desc: "Step inside the ribbed glass conservatory around the Baroque-Expressionist tiered fountain and sculpted cypress arbors where Maria confronts Freder with the workers' children."
+  },
+  {
+    id: "yoshiwara",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Yoshiwara Quarter",
+    german: "Vergnügungsviertel Yoshiwara",
+    elev: "+18.0m (On Foot)",
+    pin: [136, 54, 86],
+    walk: { pos: [110, 18.0, 86], yaw: -Math.PI*0.5, pitch: 0.14 },
+    cam:  { eye: [76, 42, 118], target: [136, 36, 86], cutaway: 0, shiftTime: 8.5 },
+    caption: "Yoshiwara — Flared Orientalist-Expressionist eaves and glowing nocturnal marquee.",
+    provenance: "prod-art", provLabel: "Film + Production Art",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Nocturnal entertainment terrace, lantern pylons & vertical illuminated beacon",
+    desc: "Climb the steps onto the nocturnal Yoshiwara terrace beneath its luminous vertical marquee and glowing golden arched portal."
+  },
+  {
+    id: "cathedral",
+    stratum: "III · HISTORICAL ENCLAVES",
+    name: "The Gothic Cathedral",
+    german: "Der Dom & Domplatz",
+    elev: "+0.8m (On Foot)",
+    pin: [108, 72, 148],
+    walk: { pos: [60, 0.8, 152], yaw: -1.48, pitch: 0.24 },
+    cam:  { eye: [32, 34, 166], target: [108, 38, 148], cutaway: 0, shiftTime: 2.5 },
+    caption: "Cathedral Parvis (Domplatz) — Ancient Gothic sandstone portal, 12-spoke rose window, and parvis pyre hemmed in by modern monoliths.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Full-scale Neubabelsberg sandstone portal, rose window & pitched roof climax set",
+    desc: "Walk across the flagstone Domplatz beside the parvis stake & pyre (which blazes during Revolt/Flood), gazing up at the recessed triple Gothic portal, circular 12-spoke rose window, and twin spires dwarfed by modern concrete walls."
+  },
+  {
+    id: "rotwang_house",
+    stratum: "III · HISTORICAL ENCLAVES",
+    name: "Rotwang's House",
+    german: "Rotwangs Haus",
+    elev: "+1.0m (On Foot)",
+    pin: [82, 24, -28],
+    walk: { pos: [66, 1.0, -24], yaw: -1.35, pitch: 0.18 },
+    cam:  { eye: [36, 18, 8], target: [82, 8, -28], cutaway: 0, shiftTime: 2.5 },
+    caption: "Rotwang's House — A crooked medieval cottage 'forgotten by the centuries' crushed between 200-meter skyscraper walls.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Half-timbered medieval cottage with secret descent to subterranean pentagram lab",
+    desc: "Stand in the shadowy sunken courtyard before Rotwang's crooked half-timbered cottage—press E at the arched oak door to descend directly into his subterranean Pentagram Laboratory."
+  },
+  {
+    id: "rotwang_lab",
+    stratum: "II · MACHINE HALLS & LAB",
+    name: "Rotwang's Pentagram Lab",
+    german: "Maschinenmensch-Labor",
+    elev: "-35.0m (On Foot)",
+    pin: [82, -22, -28],
+    walk: { pos: [82, -35.0, -18], yaw: 0, pitch: 0.12 },
+    cam:  { eye: [82, -24, -2], target: [82, -26, -34], cutaway: 58, shiftTime: 8.5 },
+    caption: "Rotwang's Subterranean Laboratory — The Maschinenmensch throne beneath the inverted pentagram and glowing electric rings.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Walter Schulze-Mittendorff",
+    technique: "Walkable subterranean chamber, animated electric induction rings & pentagram",
+    desc: "Walk across the dark steel floor before the seated Maschinenmensch and towering glowing inverted pentagram as luminous induction rings glide around the throne."
+  },
+  {
+    id: "m_machine",
+    stratum: "II · MACHINE HALLS & LAB",
+    name: "M-Machine Hall (Moloch)",
+    german: "M-Maschine / Moloch",
+    elev: "-44.0m (On Foot)",
+    pin: [-56, -24, -22],
+    walk: { pos: [-48, -44.0, 2], yaw: 0.28, pitch: 0.18 },
+    cam:  { eye: [-36, -28, 12], target: [-56, -29, -28], cutaway: 0, shiftTime: 8.5 },
+    caption: "The M-Machine Hall — Press [E] at the 10-hour dial console to trigger Moloch Overload.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Erich Kettelhut, Karl Vollbrecht",
+    technique: "Monumental Staaken Zeppelin-hangar industrial hall, pistons, flywheels & Moloch furnace",
+    desc: "Stand on the steel floor of the M-Machine Hall facing the steep central staircase, blazing furnace maw, giant spinning flywheels, and Freder's 10-hour clock-dial station (press E to trigger Moloch Overload)."
+  },
+  {
+    id: "heart_machine",
+    stratum: "II · MACHINE HALLS & LAB",
+    name: "The Heart Machine",
+    german: "Die Herzmaschine",
+    elev: "-48.0m (On Foot)",
+    pin: [0, -28, -74],
+    walk: { pos: [0, -48.0, -46], yaw: 0, pitch: 0.18 },
+    cam:  { eye: [24, -28, -30], target: [0, -34, -74], cutaway: 85, shiftTime: 8.5 },
+    caption: "The Heart Machine — Directly beneath Babel. Press [E] at Grot's master lever to trigger catastrophic blackout & flood.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Central circular dynamo chamber, high-voltage plasma rings & Grot's control deck",
+    desc: "Directly beneath the foundations of the New Tower of Babel: walk up to Grot's control deck facing the colossal rotating dynamo and press E to toggle Heart Machine failure and citywide blackout."
+  },
+  {
+    id: "workers_city",
+    stratum: "I · WORKERS' CITY & CATACOMBS",
+    name: "The Workers' City",
+    german: "Die Arbeiterstadt",
+    elev: "-97.5m (On Foot)",
+    pin: [0, -82, 20],
+    walk: { pos: [14, -97.5, 42], yaw: 0.56, pitch: 0.10 },
+    cam:  { eye: [42, -74, 78], target: [0, -88, 18], cutaway: 82, shiftTime: 8.5 },
+    caption: "Workers' City Central Plaza — Twelve uniform concrete tenement blocks encircling the Alarm Gong [E] and shift-change lifts [E].",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Erich Kettelhut, Otto Hunte",
+    technique: "Walkable subterranean plaza, interactive Alarm Gong, rideable iron lifts & rising flood",
+    desc: "Walk across the grim geometric plaza ringed by twelve identical window-grid tenement monoliths. Press E at the central Alarm Gong to ring the bronze warning, or step into the iron elevator cage to ride up to the Machine Halls."
+  },
+  {
+    id: "catacombs",
+    stratum: "I · WORKERS' CITY & CATACOMBS",
+    name: "The Catacombs",
+    german: "Die Katakomben",
+    elev: "-126.0m (On Foot)",
+    pin: [48, -118, -24],
+    walk: { pos: [48, -126.0, -6], yaw: 0, pitch: 0.08 },
+    cam:  { eye: [48, -118, 10], target: [48, -120, -38], cutaway: 92, shiftTime: 8.5 },
+    caption: "The Catacombs — Deepest ancient rock-cut vaults lit by wax candles around Maria's pulpit of rough-hewn wooden crosses.",
+    provenance: "verified", provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Rock-cut subterranean cavern illuminated by flickering wax candles",
+    desc: "Walk quietly among the congregation of rough-hewn wooden crosses bathed in warm candlelight beneath the low vaulted limestone arches."
+  },
+  {
+    id: "full_section",
+    stratum: "ARCHITECTURAL SECTION",
+    name: "Full Stratigraphic Cutaway",
+    german: "Vertikalschnitt der Gesamtstadt",
+    elev: "-126m – +392m",
+    pin: [0, 385, -135],
+    walk: { pos: [0, 11.5, 198], yaw: 0, pitch: 0.05 },
+    cam:  { eye: [16, 46, 315], target: [0, 38, -55], cutaway: 92, shiftTime: 2.5 },
+    caption: "Full Stratigraphic Cutaway — All five vertical social & architectural strata exposed simultaneously.",
+    provenance: "reconstructed", provLabel: "Spatial Synthesis",
+    designer: "Unified 5-Stratum Atlas",
+    technique: "Continuous 1:1 vertical cutaway from Babel Star Crown (+392m) to Catacombs (-126m)",
+    desc: "Switch to Orbit Vista to inspect the simultaneous vertical cross-section of all five Metropolis strata—from Babel's five-pointed star crown down through the Machine Halls, Workers' City, and Catacombs."
+  }
+];
+
+/* ============================================================================
+   SECTION G: FIRST-PERSON WALKING PHYSICS, DRIVING, TRANSIT RIDES, & AUDIO
+   ============================================================================ */
+const state = {
+  lookMode: 0,
+  simMode: "normal",
+  camMode: "walk",        // FIRST-PERSON WALKING SIM BASELINE BY DEFAULT!
+  weatherMode: "clear",   // "clear" | "rain" | "snow"
+  weatherRain: 0.0,
+  weatherSnow: 0.0,
+  photoMode: false,
+  photoMatte: true,
+  showLabels: true,
+  cutaway: 0.0,
+  targetCutaway: 0.0,
+  shiftTime: 2.4,
+  timeRunning: false,
+  activeLocIdx: 0,
+  blackout: 0.0,
+  molochAmt: 0.0,
+  floodAmt: 0.0,
+  floodLevel: -101.0,
+  followCitizen: -1
+};
+
+// First-Person Player & Ride State (1.68 m human eye height!)
+const EYE_HEIGHT = 1.68;
+const player = {
+  x: -19, y: 11.5, z: 134,
+  vx: 0, vy: 0, vz: 0,
+  yaw: -0.06, pitch: 0.16,
+  onGround: true,
+  bobPhase: 0,
+  stepAccum: 0,
+  ride: null, // null | { kind:"car", car } | { kind:"train", idx } | { kind:"lift", side, targetY }
+  lastCaptionId: ""
+};
+
+// Orbit / Free-Fly Camera State
+const cam = {
+  eye: [-19, 13.18, 134],
+  target: [-18.4, 14.78, 124],
+  goalEye: LOCATIONS[0].cam.eye.slice(),
+  goalTarget: LOCATIONS[0].cam.target.slice(),
+  lerping: false, yaw: 0, pitch: 0, dist: 320,
+  keys: Object.create(null)
+};
+
+// Continuous Multi-Stratum Walkable Floor Solver!
+function getFloorHeight(x, z, curY) {
+  // 1. Babel 5-Pointed Star Airfield Deck (+288.5 m)
+  if (curY > 250 && Math.hypot(x, z + 135) < 92) return 288.5;
+  // 2. Hochbahn West Boarding Platform (+78.1 m)
+  if (curY > 68 && curY < 92 && x > -52 && x < -18 && z > 60 && z < 82) return 78.1;
+  // 3. Eternal Gardens Conservatory Terrace (+36.5 m)
+  if (curY > 28 && curY < 50 && Math.hypot(x + 138, z - 46) < 25) return 36.5;
+  // 4. Steel Truss Concrete Motorway Deck (+37.2 m)
+  if (curY > 28 && curY < 50 && x > 78 && x < 178 && z > 18 && z < 76) return 37.2;
+  // 5. Club of the Sons Elevated Plinth & Stadium (+22.4 m)
+  if (curY > 14 && curY < 38 && x > -202 && x < -104 && z > 14 && z < 168) return 22.4;
+  // 6. Yoshiwara Terrace (+18.0 m)
+  if (curY > 12 && curY < 32 && x > 106 && x < 162 && z > 60 && z < 112) return 18.0;
+
+  // 7. Surface Stratum (Boulevard Raised West Promenade, Access Stairs, East Sidewalk, Lower Boulevard, Ground Datum)
+  if (curY > -8) {
+    // Access Stairway ramp between Lower Boulevard (0.8) and West Promenade (11.5) around Z = 156..164, X = -17..-1
+    if (z > 154 && z < 166 && x >= -17 && x <= -1) {
+      const u = Math.max(0, Math.min(1, (-1 - x) / 16));
+      return 0.8 + u * 10.7;
+    }
+    if (z >= -75 && z <= 225) {
+      const bc = boulevardCenter(z);
+      const off = (x - bc.x) * bc.nx;
+      if (off >= -26.5 && off <= -9.5 && curY > 6.5) return 11.5; // Raised West Promenade!
+      if (off >= 13.5 && off <= 25.0) return 4.5;                 // East Sidewalk!
+      if (off > -10.0 && off < 14.0) return 0.8;                  // Lower Sunken Boulevard!
+    }
+    // Cathedral Parvis & Steps
+    if (x > 54 && x < 100 && z > 122 && z < 174) return 0.8;
+    // Rotwang's Courtyard
+    if (x > 64 && x < 98 && z > -42 && z < -12) return 1.0;
+    return 0.4;
+  }
+
+  // 8. Subterranean Strata
+  if (curY > -40 && x > 66 && x < 98 && z > -42 && z < -14) return -35.0; // Rotwang's Lab!
+  if (curY > -62) {
+    if (Math.hypot(x, z + 74) < 28) return -48.0; // Heart Machine Powerhouse!
+    return -44.0; // M-Machine Hall & Shift Tunnels!
+  }
+  if (curY > -108) return -97.5; // Workers' City Cavern!
+  return -126.0; // Deepest Catacombs!
+}
+
+function isBlocked(x, y, z, radius = 0.75) {
+  for (let i = 0; i < solidColliders.length; i++) {
+    const c = solidColliders[i];
+    if (y < c.yMin || y > c.yMax) continue;
+    if (x > c.x0 - radius && x < c.x1 + radius && z > c.z0 - radius && z < c.z1 + radius) return true;
+  }
+  return false;
+}
+
+// Check if player is exposed to outdoor sky (for rain/snow particles & rain audio!)
+function isOutdoors(y) {
+  if (y < -4) return false;
+  // Inside Eternal Gardens dome?
+  if (y > 30 && y < 65 && Math.hypot(player.x + 138, player.z - 46) < 22) return false;
+  return true;
+}
+
+// --- CONTEXTUAL INTERACTION SYSTEM (`E` Key!) ---
+function findInteraction() {
+  if (state.camMode !== "walk") return null;
+  if (player.ride) {
+    if (player.ride.kind === "car")   return { label: "[E] EXIT 1927 MOTORCAR", action: () => { player.x += Math.cos(player.ride.car.yaw) * 2.4; player.z -= Math.sin(player.ride.car.yaw) * 2.4; player.ride = null; } };
+    if (player.ride.kind === "train") return { label: "[E] ALIGHT AT HOCHBAHN PLATFORM", action: () => { player.ride = null; player.x = -36; player.y = 78.1; player.z = 72; } };
+    if (player.ride.kind === "lift")  return { label: "RIDING LIFT SHAFT...", action: () => {} };
+  }
+  // 1. Nearby Parked 1927 Motorcars
+  for (const car of parkedCars) {
+    if (Math.abs(player.y - car.y) < 3.0 && Math.hypot(player.x - car.x, player.z - car.z) < 5.0) {
+      return { label: `[E] DRIVE ${car.label.toUpperCase()}`, action: () => { player.ride = { kind: "car", car }; state.followCitizen = -1; } };
+    }
+  }
+  // 2. Hochbahn Boarding Platform (-36, 78.1, 72)
+  if (Math.abs(player.y - 78.1) < 4.0 && Math.hypot(player.x + 36, player.z - 72) < 12.0) {
+    return { label: "[E] BOARD ELEVATED HOCHBAHN TRAIN", action: () => { player.ride = { kind: "train", idx: 0 }; state.followCitizen = -1; } };
+  }
+  // 3. Babel Express Sky-Lift (Ground -52 <-> Star Deck +288.5!)
+  if (Math.abs(player.y - 0.8) < 5.0 && Math.hypot(player.x, player.z + 52) < 9.0) {
+    return { label: "[E] RIDE BABEL EXPRESS SKY-LIFT TO STAR AIRFIELD (+289M)", action: () => { player.ride = { kind: "lift", x: 0, z: -82, startY: player.y, targetY: 288.5, t: 0, dur: 4.5 }; } };
+  }
+  if (Math.abs(player.y - 288.5) < 5.0 && Math.hypot(player.x, player.z + 85) < 9.0) {
+    return { label: "[E] DESCEND BABEL EXPRESS SKY-LIFT TO GRAND BOULEVARD", action: () => { player.ride = { kind: "lift", x: 0, z: -44, startY: 288.5, targetY: 0.8, t: 0, dur: 4.5 }; } };
+  }
+  // 4. Shift-Change Iron Elevator Shafts (Workers' City -97.5 <-> Machine Halls -44.0!)
+  if (Math.hypot(player.x, player.z - 36) < 16.0 && (Math.abs(player.y + 97.5) < 4 || Math.abs(player.y + 44) < 4)) {
+    const goingUp = player.y < -70;
+    return {
+      label: goingUp ? "[E] RIDE IRON LIFT CAGE TO MACHINE HALLS (-44M)" : "[E] DESCEND IRON LIFT CAGE TO WORKERS' CITY (-98M)",
+      action: () => { player.ride = { kind: "lift", x: -11, z: 36, startY: player.y, targetY: goingUp ? -44.0 : -97.5, t: 0, dur: 3.6 }; }
+    };
+  }
+  // 5. Rotwang's Cottage Door <-> Subterranean Pentagram Lab!
+  if (Math.abs(player.y - 1.0) < 4.0 && Math.hypot(player.x - 74, player.z + 27) < 9.0) {
+    return { label: "[E] ENTER ROTWANG'S SUBTERRANEAN PENTAGRAM LAB", action: () => { player.x = 82; player.y = -35.0; player.z = -18; player.yaw = 0; } };
+  }
+  // 6. Interactive Film Machines & Alarm Gong!
+  if (Math.abs(player.y + 44) < 4.0 && Math.hypot(player.x + 44, player.z + 12) < 10.0) {
+    return { label: "[E] TOGGLE M-MACHINE MOLOCH OVERLOAD", action: () => setSimMode(state.simMode === "moloch" ? "normal" : "moloch") };
+  }
+  if (Math.abs(player.y + 48) < 4.0 && Math.hypot(player.x, player.z + 56) < 12.0) {
+    return { label: "[E] THROW GROT'S HEART MACHINE MASTER LEVER", action: () => setSimMode(state.simMode === "flood" ? "normal" : "flood") };
+  }
+  if (Math.abs(player.y + 97.5) < 5.0 && Math.hypot(player.x, player.z - 20) < 12.0) {
+    return { label: "[E] STRIKE WORKERS' CITY ALARM GONG", action: () => { ringAlarmGong(); showWalkCaption("The Great Alarm Gong reverberates across the subterranean Workers' City."); } };
+  }
+  return null;
+}
+
+// --- PROXIMITY WALKING DISCOVERY CAPTIONS ---
+let captionTimer = null;
+function showWalkCaption(text) {
+  const el = document.getElementById("walk-caption");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(() => el.classList.remove("show"), 4600);
+}
+
+// --- INTERTITLES & NAVIGATION ---
+let intertitleTimer = null;
+function showIntertitle(loc) {
+  const el = document.getElementById("intertitle");
+  document.getElementById("it-kicker").textContent = loc.stratum;
+  document.getElementById("it-title").textContent = loc.german.toUpperCase();
+  document.getElementById("it-sub").textContent = `${loc.name.toUpperCase()} · ${loc.elev}`;
+  el.classList.add("show");
+  clearTimeout(intertitleTimer);
+  intertitleTimer = setTimeout(() => el.classList.remove("show"), 1150);
+}
+
+function syncOrbitFromEyeTarget() {
+  const dx=cam.eye[0]-cam.target[0], dy=cam.eye[1]-cam.target[1], dz=cam.eye[2]-cam.target[2];
+  cam.dist = Math.max(8, Math.hypot(dx, dy, dz));
+  cam.yaw = Math.atan2(dx, dz);
+  cam.pitch = Math.asin(Math.max(-0.98, Math.min(0.98, dy / cam.dist)));
+}
+
+function goToLocation(idx, flashTitle = true) {
+  const loc = LOCATIONS[idx]; if (!loc) return;
+  state.activeLocIdx = idx;
+  state.followCitizen = -1;
+  document.getElementById("btn-follow").classList.remove("active-accent");
+
+  // Full Stratigraphic Cutaway automatically switches to Orbit Vista so you see the full 5-stratum slice!
+  if (loc.id === "full_section" && state.camMode === "walk") setCamMode("orbit");
+
+  if (state.camMode === "walk") {
+    player.ride = null;
+    player.x = loc.walk.pos[0]; player.y = loc.walk.pos[1]; player.z = loc.walk.pos[2];
+    player.yaw = loc.walk.yaw; player.pitch = loc.walk.pitch;
+    player.vx = player.vy = player.vz = 0;
+    state.targetCutaway = 0;
+    document.getElementById("cutaway-slider").value = 0;
+    document.getElementById("cutaway-readout").textContent = "0%";
+    if (loc.caption) showWalkCaption(loc.caption);
+  } else {
+    cam.goalEye = loc.cam.eye.slice();
+    cam.goalTarget = loc.cam.target.slice();
+    cam.lerping = true;
+    state.targetCutaway = loc.cam.cutaway / 100;
+    document.getElementById("cutaway-slider").value = loc.cam.cutaway;
+    document.getElementById("cutaway-readout").textContent = `${loc.cam.cutaway}%`;
+  }
+
+  if (typeof loc.cam.shiftTime === "number") {
+    state.shiftTime = loc.cam.shiftTime;
+    document.getElementById("time-slider").value = Math.floor(state.shiftTime * 100);
+  }
+  document.querySelectorAll(".loc-item").forEach((b, i) => b.classList.toggle("active", i === idx));
+  renderDossier(loc);
+  if (flashTitle) showIntertitle(loc);
+}
+
+function setCamMode(mode) {
+  state.camMode = mode;
+  player.ride = null;
+  state.followCitizen = -1;
+  document.getElementById("btn-follow").classList.remove("active-accent");
+  if (mode !== "walk" && document.pointerLockElement === glCanvas) document.exitPointerLock();
+  document.querySelectorAll("#cam-group .ui-btn[data-cam]").forEach(b => {
+    b.classList.remove("active", "active-accent");
+    if (b.dataset.cam === mode) b.classList.add(mode === "walk" ? "active-accent" : "active");
+  });
+  document.getElementById("reticle").classList.toggle("show", mode === "walk" && !state.photoMode);
+  if (mode === "orbit") {
+    const loc = LOCATIONS[state.activeLocIdx];
+    cam.goalEye = loc.cam.eye.slice(); cam.goalTarget = loc.cam.target.slice(); cam.lerping = true;
+    state.targetCutaway = loc.cam.cutaway / 100;
+    document.getElementById("cutaway-slider").value = loc.cam.cutaway;
+    document.getElementById("cutaway-readout").textContent = `${loc.cam.cutaway}%`;
+  } else if (mode === "walk") {
+    const loc = LOCATIONS[state.activeLocIdx];
+    player.x = loc.walk.pos[0]; player.y = loc.walk.pos[1]; player.z = loc.walk.pos[2];
+    player.yaw = loc.walk.yaw; player.pitch = loc.walk.pitch;
+    state.targetCutaway = 0;
+    document.getElementById("cutaway-slider").value = 0;
+    document.getElementById("cutaway-readout").textContent = "0%";
+  }
+}
+
+function setSimMode(m) {
+  state.simMode = m;
+  document.querySelectorAll("#state-group .ui-btn").forEach(b => b.classList.remove("active-accent", "active-danger"));
+  const btn = document.querySelector(`#state-group .ui-btn[data-state="${m}"]`);
+  if (btn) btn.classList.add(m === "normal" ? "active-accent" : "active-danger");
+  if (m === "flood") ringAlarmGong();
+}
+
+// --- POINTER LOCK + MOUSE LOOK + ORBIT + KEYBOARD INPUT ---
+let dragging = false, dragBtn = 0, lastX = 0, lastY = 0;
+glCanvas.addEventListener("contextmenu", e => e.preventDefault());
+glCanvas.addEventListener("mousedown", e => {
+  dragging = true; dragBtn = e.button; lastX = e.clientX; lastY = e.clientY;
+  cam.lerping = false;
+  if (state.camMode === "walk" && e.button === 0 && !state.photoMode && glCanvas.requestPointerLock) {
+    // Allow seamless pointer lock on click in First-Person Walk mode!
+    try { glCanvas.requestPointerLock(); } catch (_) {}
+  } else if (state.camMode !== "walk") {
+    syncOrbitFromEyeTarget();
+  }
+});
+window.addEventListener("mouseup", () => { dragging = false; });
+window.addEventListener("mousemove", e => {
+  const locked = (document.pointerLockElement === glCanvas);
+  if (!dragging && !locked) return;
+  const dx = locked ? e.movementX : (e.clientX - lastX);
+  const dy = locked ? e.movementY : (e.clientY - lastY);
+  lastX = e.clientX; lastY = e.clientY;
+
+  if (state.camMode === "walk") {
+    player.yaw -= dx * 0.0028;
+    player.pitch = Math.max(-1.38, Math.min(1.38, player.pitch - dy * 0.0028));
+    return;
+  }
+  if (state.camMode === "fly") {
+    const fx=cam.target[0]-cam.eye[0], fy=cam.target[1]-cam.eye[1], fz=cam.target[2]-cam.eye[2];
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    const fyaw = Math.atan2(fx, fz) - dx * 0.0045;
+    const fpitch = Math.max(-1.45, Math.min(1.45, Math.asin(Math.max(-0.98, Math.min(0.98, fy/fl))) - dy*0.0045));
+    cam.target[0] = cam.eye[0] + Math.sin(fyaw)*Math.cos(fpitch)*fl;
+    cam.target[1] = cam.eye[1] + Math.sin(fpitch)*fl;
+    cam.target[2] = cam.eye[2] + Math.cos(fyaw)*Math.cos(fpitch)*fl;
+    return;
+  }
+  if (dragBtn === 2 || e.shiftKey) {
+    const sc = cam.dist * 0.0014, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    const tx = -dx*sc*rx, tz = -dx*sc*rz, ty = dy*sc;
+    cam.target[0]+=tx; cam.target[1]+=ty; cam.target[2]+=tz;
+    cam.eye[0]+=tx; cam.eye[1]+=ty; cam.eye[2]+=tz;
+  } else {
+    cam.yaw -= dx * 0.0055;
+    cam.pitch = Math.max(-1.42, Math.min(1.42, cam.pitch + dy * 0.0055));
+    cam.eye[0] = cam.target[0] + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+    cam.eye[1] = cam.target[1] + Math.sin(cam.pitch)*cam.dist;
+    cam.eye[2] = cam.target[2] + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  }
+});
+glCanvas.addEventListener("wheel", e => {
+  if (state.camMode === "walk") return;
+  e.preventDefault(); cam.lerping = false; syncOrbitFromEyeTarget();
+  cam.dist = Math.max(10, Math.min(720, cam.dist * Math.exp(e.deltaY * 0.0011)));
+  cam.eye[0] = cam.target[0] + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  cam.eye[1] = cam.target[1] + Math.sin(cam.pitch)*cam.dist;
+  cam.eye[2] = cam.target[2] + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+}, { passive: false });
+
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  cam.keys[k] = true;
+  if (k === "h") toggleCinemaMode();
+  if (k === "l") toggleLabels();
+  if (k === "p") togglePhotoMode();
+  if (k === "f") toggleFollowCitizen();
+  if (k === "tab") { e.preventDefault(); setCamMode(state.camMode === "walk" ? "orbit" : state.camMode === "orbit" ? "fly" : "walk"); }
+  if (k === "e" && state.camMode === "walk") {
+    const act = findInteraction();
+    if (act) act.action();
+  }
+  if (k === " " && state.camMode === "walk" && !player.ride && player.onGround) {
+    e.preventDefault();
+    player.vy = 8.4; player.onGround = false;
+  }
+  if (k >= "1" && k <= "9") { const idx = parseInt(k, 10) - 1; if (idx < LOCATIONS.length) goToLocation(idx, true); }
+  if (k === "0") goToLocation(LOCATIONS.length - 1, true);
+});
+window.addEventListener("keyup", e => { cam.keys[e.key.toLowerCase()] = false; });
+
+function toggleFollowCitizen() {
+  if (state.followCitizen >= 0) {
+    state.followCitizen = -1;
+    document.getElementById("btn-follow").classList.remove("active-accent");
+    return;
+  }
+  if (state.camMode !== "walk") setCamMode("walk");
+  player.ride = null;
+  // Find nearest strolling citizen!
+  let bestIdx = 0, bestDist = 1e9;
+  for (let i = 0; i < citizens.length; i++) {
+    const c = citizens[i];
+    const d = Math.hypot(c.x - player.x, c.y - player.y, c.z - player.z);
+    if (d < bestDist) { bestDist = d; bestIdx = i; }
+  }
+  state.followCitizen = bestIdx;
+  document.getElementById("btn-follow").classList.add("active-accent");
+  showWalkCaption("Following a citizen of Metropolis — press [F] or WASD to resume independent walking.");
+}
+
+// --- 1927 1.33:1 ACADEMY PHOTO / POSTCARD MODE (Stolen from Codex!) ---
+function syncPhotoMode() {
+  document.getElementById("photo-matte").classList.toggle("show", state.photoMode && state.photoMatte);
+  document.getElementById("photo-bar").classList.toggle("show", state.photoMode);
+  document.getElementById("hud").classList.toggle("cinema-hidden", state.photoMode);
+  document.getElementById("reticle").classList.toggle("show", state.camMode === "walk" && !state.photoMode);
+  document.getElementById("btn-toggle-matte").textContent = `1.33:1 Matte: ${state.photoMatte ? "On" : "Off"}`;
+  document.getElementById("btn-photo").classList.toggle("active-accent", state.photoMode);
+}
+function togglePhotoMode() {
+  state.photoMode = !state.photoMode;
+  if (state.photoMode && document.pointerLockElement === glCanvas) document.exitPointerLock();
+  syncPhotoMode();
+}
+function capturePhotoStill() {
+  const c = document.createElement("canvas");
+  c.width = glCanvas.width; c.height = glCanvas.height;
+  const ctx = c.getContext("2d");
+  if (state.photoMatte) {
+    const w = Math.min(c.width, c.height * 4 / 3), h = Math.min(c.height, c.width * 3 / 4);
+    const x = (c.width - w) * 0.5, y = (c.height - h) * 0.5;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(glCanvas, x, y, w, h, x, y, w, h);
+  } else {
+    ctx.drawImage(glCanvas, 0, 0);
+  }
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = `metropolis-1927-still-${Date.now()}.png`;
+  a.click();
+}
+
+// --- PROCEDURAL AUDIO: FOOTSTEPS + MULTI-LAYER AMBIENCE + HUPPERTZ-INSPIRED SCORE (Upgraded from Codex!) ---
+let audioCtx = null, audioOn = false, audioMaster = null, scoreGain = null, ambWind = null, ambSub = null, ambRain = null;
+let nextNoteTime = 0, scoreStep = 0;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  audioCtx = new AC();
+  audioMaster = audioCtx.createGain(); audioMaster.gain.value = 0; audioMaster.connect(audioCtx.destination);
+  scoreGain = audioCtx.createGain(); scoreGain.gain.value = 0.34; scoreGain.connect(audioMaster);
+
+  // Filtered pink/white noise buffer for wind, subterranean dynamo rumble, and outdoor rain!
+  const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+  const makeLayer = (type, freq, q) => {
+    const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = audioCtx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = audioCtx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(audioMaster); src.start();
+    return g;
+  };
+  ambWind = makeLayer("bandpass", 420, 1.4);
+  ambSub  = makeLayer("lowpass", 88, 2.2);
+  ambRain = makeLayer("highpass", 1500, 0.7);
+}
+
+function toggleAudio() {
+  initAudio();
+  if (!audioCtx) return;
+  audioOn = !audioOn;
+  if (audioOn && audioCtx.state === "suspended") audioCtx.resume();
+  audioMaster.gain.setTargetAtTime(audioOn ? 0.42 : 0.0, audioCtx.currentTime, 0.25);
+  document.getElementById("btn-audio").classList.toggle("active-accent", audioOn);
+}
+
+function playFootstep(y) {
+  if (!audioOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  const isMetal = (y < -10 && y > -60);
+  const isWater = (state.simMode === "flood" && y < -82);
+  o.type = isMetal ? "triangle" : "sine";
+  o.frequency.setValueAtTime(isWater ? 260 : isMetal ? 185 : 112 + Math.random()*18, now);
+  o.frequency.exponentialRampToValueAtTime(isWater ? 90 : 42, now + 0.08);
+  g.gain.setValueAtTime(isMetal ? 0.14 : 0.09, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+  o.connect(g); g.connect(audioMaster);
+  o.start(now); o.stop(now + 0.10);
+}
+
+function ringAlarmGong() {
+  if (!audioOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  [146.8, 221.0, 294.5].forEach((freq, idx) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = idx === 0 ? "sine" : "triangle";
+    o.frequency.setValueAtTime(freq, now);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 2.8);
+    g.gain.setValueAtTime(idx === 0 ? 0.24 : 0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 3.0);
+    o.connect(g); g.connect(audioMaster); o.start(now); o.stop(now + 3.1);
+  });
+}
+
+function playScoreTone(midi, dur, vol, type = "triangle") {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), now);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  o.connect(g); g.connect(scoreGain); o.start(now); o.stop(now + dur + 0.05);
+}
+
+function updateAudio(dt, time) {
+  if (!audioOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const elev = cam.eye[1];
+  const outdoors = isOutdoors(elev);
+  ambWind.gain.setTargetAtTime(outdoors ? (0.02 + Math.max(0, elev / 300) * 0.07) : 0.0, now, 0.2);
+  ambSub.gain.setTargetAtTime(elev < -8 ? 0.16 : 0.02, now, 0.2);
+  ambRain.gain.setTargetAtTime(outdoors ? state.weatherRain * 0.08 : 0.0, now, 0.2);
+
+  // Gottfried Huppertz-inspired Weimar Expressionist motif (adapts to stratum & crisis state!)
+  if (time >= nextNoteTime) {
+    const urgent = (state.simMode !== "normal");
+    const beat = urgent ? 0.34 : (elev < -105 ? 0.72 : 0.56);
+    const bar = Math.floor(scoreStep / 8), st = scoreStep % 8;
+    const roots = [50, 50, 55, 50, 58, 53, 57, 50]; // D minor Weimar progression
+    const root = roots[bar % 8];
+    const motif = (elev < -10 && elev > -104) ? [0, 3, 6, 7, 6, 3, 2, 0] : [0, 2, 3, 7, 8, 7, 3, 2];
+    if (st === 0 || st === 4) {
+      playScoreTone(root - 12, beat * 2.4, 0.14, "triangle");
+      playScoreTone(root + 3, beat * 2.2, 0.045, "sine");
+      playScoreTone(root + 7, beat * 2.2, 0.045, "sine");
+    }
+    if (st % 2 === 0 || urgent) {
+      playScoreTone(root + 12 + motif[st], beat * 1.4, urgent ? 0.085 : 0.06, urgent ? "sawtooth" : "triangle");
+    }
+    scoreStep++;
+    nextNoteTime = time + beat;
+  }
+}
+
+/* ============================================================================
+   SECTION H: HUD POPULATION, WEIMAR MINIMAP, & UI WIRING
+   ============================================================================ */
+function buildStrataList() {
+  const container = document.getElementById("strata-list");
+  let lastStratum = "", groupEl = null;
+  LOCATIONS.forEach((loc, idx) => {
+    if (loc.stratum !== lastStratum) {
+      lastStratum = loc.stratum;
+      groupEl = document.createElement("div"); groupEl.className = "stratum-group";
+      const lbl = document.createElement("div"); lbl.className = "stratum-label";
+      lbl.textContent = loc.stratum; groupEl.appendChild(lbl); container.appendChild(groupEl);
+    }
+    const btn = document.createElement("button");
+    btn.className = "loc-item" + (idx === 0 ? " active" : "");
+    btn.innerHTML = `<span>${loc.name}</span><span class="loc-elev">${loc.elev.split(" ")[0]}</span>`;
+    btn.addEventListener("click", () => goToLocation(idx, true));
+    groupEl.appendChild(btn);
+  });
+}
+
+function renderDossier(loc) {
+  const badgeClass = loc.provenance === "verified" ? "verified" : loc.provenance === "prod-art" ? "prod-art" : "reconstructed";
+  document.getElementById("dossier-body").innerHTML = `
+    <div class="dossier-name">${loc.name}</div>
+    <div class="dossier-german">${loc.german}</div>
+    <div class="badge-row">
+      <span class="badge ${badgeClass}">${loc.provLabel}</span>
+      <span class="badge">${loc.elev}</span>
+    </div>
+    <p class="dossier-desc">${loc.desc}</p>
+    <div class="dossier-meta">
+      <span class="meta-k">Stratum</span><span class="meta-v">${loc.stratum}</span>
+      <span class="meta-k">Designers</span><span class="meta-v">${loc.designer}</span>
+      <span class="meta-k">UFA Craft</span><span class="meta-v">${loc.technique}</span>
+    </div>
+  `;
+}
+
+// Clickable Weimar Minimap (teleports player on foot to clicked street coordinates!)
+mapCanvas.addEventListener("click", e => {
+  const r = mapCanvas.getBoundingClientRect();
+  const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+  const wx = (u - 0.5) * 440, wz = (v - 0.5) * 440;
+  if (state.camMode !== "walk") setCamMode("walk");
+  player.ride = null;
+  player.x = wx; player.z = wz;
+  player.y = getFloorHeight(wx, wz, player.y > -8 ? 14 : player.y);
+  showWalkCaption(`Relocated on foot to (${Math.round(wx)}, ${Math.round(wz)}) · Elevation ${player.y.toFixed(1)}m`);
+});
+
+function drawMinimap() {
+  const w = mapCanvas.width, h = mapCanvas.height;
+  const toM = (x, z) => [w*0.5 + (x / 440)*w, h*0.5 + (z / 440)*h];
+  mapCtx.fillStyle = "#0a0c10"; mapCtx.fillRect(0, 0, w, h);
+
+  // Subtle architectural grid
+  mapCtx.strokeStyle = "rgba(212,216,226,0.08)"; mapCtx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    mapCtx.beginPath(); mapCtx.moveTo(w*i/4, 0); mapCtx.lineTo(w*i/4, h); mapCtx.stroke();
+    mapCtx.beginPath(); mapCtx.moveTo(0, h*i/4); mapCtx.lineTo(w, h*i/4); mapCtx.stroke();
+  }
+
+  // Curved Grand Boulevard
+  mapCtx.strokeStyle = "rgba(229,198,135,0.45)"; mapCtx.lineWidth = 3.5;
+  mapCtx.beginPath();
+  for (let i = 0; i <= 16; i++) {
+    const z = 220 - (i/16)*290, x = boulevardCenter(z).x;
+    const [mx, my] = toM(x, z);
+    if (i === 0) mapCtx.moveTo(mx, my); else mapCtx.lineTo(mx, my);
+  }
+  mapCtx.stroke();
+
+  // 5-Pointed Star New Tower of Babel emblem on map!
+  const [bx, by] = toM(0, -135);
+  mapCtx.fillStyle = "rgba(229,198,135,0.38)";
+  mapCtx.strokeStyle = "#e5c687"; mapCtx.lineWidth = 1.1;
+  mapCtx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI*0.5 + (i/10)*Math.PI*2, rad = (i%2===0) ? 14 : 7;
+    const sx = bx + Math.cos(a)*rad, sy = by + Math.sin(a)*rad;
+    if (i === 0) mapCtx.moveTo(sx, sy); else mapCtx.lineTo(sx, sy);
+  }
+  mapCtx.closePath(); mapCtx.fill(); mapCtx.stroke();
+
+  // Precinct markers (Club of Sons, Cathedral, Rotwang, Yoshiwara, Workers' City)
+  const marks = [
+    [-158, 126, "#8fa9c9"], [-138, 46, "#8cc5a2"], [108, 148, "#d9b675"],
+    [82, -28, "#d96b52"], [136, 86, "#e5c687"]
+  ];
+  for (const [mx0, mz0, col] of marks) {
+    const [px, py] = toM(mx0, mz0);
+    mapCtx.fillStyle = col; mapCtx.fillRect(px - 2.5, py - 2.5, 5, 5);
+  }
+
+  // Parked 1927 Motorcars (white dots)
+  mapCtx.fillStyle = "#eeeff3";
+  for (const c of parkedCars) { const [cx, cy] = toM(c.x, c.z); mapCtx.fillRect(cx - 1.5, cy - 1.5, 3, 3); }
+
+  // Player Live Position & Directional Heading Cone!
+  const pxW = state.camMode === "walk" ? player.x : cam.eye[0];
+  const pzW = state.camMode === "walk" ? player.z : cam.eye[2];
+  const [px, py] = toM(pxW, pzW);
+  const heading = state.camMode === "walk" ? player.yaw : Math.atan2(-(cam.target[0]-cam.eye[0]), -(cam.target[2]-cam.eye[2]));
+  mapCtx.save();
+  mapCtx.translate(px, py);
+  mapCtx.rotate(-heading);
+  mapCtx.fillStyle = "rgba(229,198,135,0.22)";
+  mapCtx.beginPath(); mapCtx.moveTo(0, 0); mapCtx.lineTo(-9, -20); mapCtx.lineTo(9, -20); mapCtx.closePath(); mapCtx.fill();
+  mapCtx.fillStyle = "#e5c687";
+  mapCtx.beginPath(); mapCtx.moveTo(0, -6); mapCtx.lineTo(4, 4); mapCtx.lineTo(-4, 4); mapCtx.closePath(); mapCtx.fill();
+  mapCtx.restore();
+
+  const deg = (Math.round(((-heading * 180 / Math.PI) % 360 + 360) % 360));
+  const card = ["N","NE","E","SE","S","SW","W","NW"][Math.round(deg/45)%8];
+  document.getElementById("map-heading").textContent = `HDG ${String(deg).padStart(3,"0")}° ${card}`;
+  document.getElementById("map-weather").textContent = state.weatherMode.toUpperCase();
+}
+
+(function buildTenHourDial() {
+  const g = document.getElementById("clock-ticks");
+  for (let i=0;i<10;i++) {
+    const a=(i/10)*Math.PI*2-Math.PI*0.5;
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", 32+Math.cos(a)*20.5); line.setAttribute("y1", 32+Math.sin(a)*20.5);
+    line.setAttribute("x2", 32+Math.cos(a)*25.5); line.setAttribute("y2", 32+Math.sin(a)*25.5);
+    line.setAttribute("stroke", i===0||i===5 ? "#e5c687" : "#9ea4b2");
+    line.setAttribute("stroke-width", i===0||i===5 ? "1.8" : "1.1");
+    g.appendChild(line);
+  }
+})();
+
+document.querySelectorAll("#look-group .ui-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.lookMode = parseInt(btn.dataset.look, 10);
+    document.querySelectorAll("#look-group .ui-btn").forEach(b => b.classList.toggle("active", b === btn));
+  });
+});
+document.querySelectorAll("#weather-group .ui-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.weatherMode = btn.dataset.weather;
+    document.querySelectorAll("#weather-group .ui-btn").forEach(b => b.classList.toggle("active", b === btn));
+  });
+});
+document.querySelectorAll("#state-group .ui-btn").forEach(btn => btn.addEventListener("click", () => setSimMode(btn.dataset.state)));
+document.querySelectorAll("#cam-group .ui-btn[data-cam]").forEach(btn => btn.addEventListener("click", () => setCamMode(btn.dataset.cam)));
+document.getElementById("btn-follow").addEventListener("click", toggleFollowCitizen);
+function toggleLabels() { state.showLabels = !state.showLabels; document.getElementById("btn-labels").classList.toggle("active", state.showLabels); }
+document.getElementById("btn-labels").addEventListener("click", toggleLabels);
+document.getElementById("btn-audio").addEventListener("click", toggleAudio);
+document.getElementById("btn-photo").addEventListener("click", togglePhotoMode);
+document.getElementById("btn-exit-photo").addEventListener("click", togglePhotoMode);
+document.getElementById("btn-capture-still").addEventListener("click", capturePhotoStill);
+document.getElementById("btn-toggle-matte").addEventListener("click", () => { state.photoMatte = !state.photoMatte; syncPhotoMode(); });
+function toggleCinemaMode() { document.getElementById("hud").classList.toggle("cinema-hidden"); }
+document.getElementById("btn-cinema").addEventListener("click", toggleCinemaMode);
+document.getElementById("restore-hud-btn").addEventListener("click", toggleCinemaMode);
+document.getElementById("btn-ledger").addEventListener("click", () => document.getElementById("ledger-modal").classList.add("open"));
+document.getElementById("close-ledger").addEventListener("click", () => document.getElementById("ledger-modal").classList.remove("open"));
+document.getElementById("ledger-modal").addEventListener("click", e => { if (e.target.id === "ledger-modal") e.target.classList.remove("open"); });
+document.getElementById("toggle-strata").addEventListener("click", () => {
+  const p = document.getElementById("strata-panel"); p.classList.toggle("collapsed");
+  document.getElementById("toggle-strata").textContent = p.classList.contains("collapsed") ? "+" : "−";
+});
+document.getElementById("toggle-dossier").addEventListener("click", () => {
+  const p = document.getElementById("dossier-panel"); p.classList.toggle("collapsed");
+  document.getElementById("toggle-dossier").textContent = p.classList.contains("collapsed") ? "+" : "−";
+});
+document.getElementById("cutaway-slider").addEventListener("input", e => {
+  const v = parseInt(e.target.value, 10); state.targetCutaway = v / 100;
+  document.getElementById("cutaway-readout").textContent = `${v}%`;
+});
+document.getElementById("time-slider").addEventListener("input", e => {
+  state.shiftTime = parseInt(e.target.value, 10) / 100; state.timeRunning = false;
+  document.getElementById("play-indicator").textContent = "❚❚ PAUSED";
+});
+function toggleClockPlay() {
+  state.timeRunning = !state.timeRunning;
+  document.getElementById("play-indicator").textContent = state.timeRunning ? "▶ RUNNING" : "❚❚ PAUSED";
+}
+document.getElementById("ten-hour-clock").addEventListener("click", toggleClockPlay);
+document.getElementById("play-indicator").addEventListener("click", toggleClockPlay);
+
+buildStrataList();
+renderDossier(LOCATIONS[0]);
+document.getElementById("reticle").classList.add("show");
+showWalkCaption(LOCATIONS[0].caption);
+
+/* ============================================================================
+   SECTION I: RENDERING & FIRST-PERSON WALKING / DRIVING SIMULATION LOOP
+   ============================================================================ */
+const projMat = Mat4.create(), viewMat = Mat4.create(), vpMat = Mat4.create(), idMat = Mat4.create(), tmpMat = Mat4.create();
+let width = 1, height = 1, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth; height = window.innerHeight;
+  glCanvas.width = Math.floor(width * dpr); glCanvas.height = Math.floor(height * dpr);
+  ovCanvas.width = Math.floor(width * dpr); ovCanvas.height = Math.floor(height * dpr);
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+
+const lightPosArr = new Float32Array(32), lightColArr = new Float32Array(32);
+function setLight(idx, x, y, z, rad, r, g, b, intensity) {
+  const o = idx * 4;
+  lightPosArr[o]=x; lightPosArr[o+1]=y; lightPosArr[o+2]=z; lightPosArr[o+3]=rad;
+  lightColArr[o]=r; lightColArr[o+1]=g; lightColArr[o+2]=b; lightColArr[o+3]=intensity;
+}
+function drawVol(mesh, modelMat, alphaScale, softEdge = 1.0) {
+  gl.uniformMatrix4fv(volLoc.uModel, false, modelMat);
+  gl.uniform1f(volLoc.uAlphaScale, alphaScale);
+  gl.uniform1f(volLoc.uSoftEdge, softEdge);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);  gl.vertexAttribPointer(volLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf); gl.vertexAttribPointer(volLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.colBuf);  gl.vertexAttribPointer(volLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.vertCount);
+}
+function makeBeamMatrix(out, ox, oy, oz, tx, ty, tz) {
+  let dx=tx-ox, dy=ty-oy, dz=tz-oz, len=Math.hypot(dx,dy,dz)||1;
+  dx/=len; dy/=len; dz/=len;
+  let rx=-dz, ry=0, rz=dx, rl=Math.hypot(rx,rz);
+  if (rl < 1e-4) { rx=1; rz=0; } else { rx/=rl; rz/=rl; }
+  const fx=dy*rz-dz*ry, fy=dz*rx-dx*rz, fz=dx*ry-dy*rx;
+  out[0]=rx; out[1]=ry; out[2]=rz; out[3]=0;
+  out[4]=dx; out[5]=dy; out[6]=dz; out[7]=0;
+  out[8]=fx; out[9]=fy; out[10]=fz; out[11]=0;
+  out[12]=ox; out[13]=oy; out[14]=oz; out[15]=1;
+  return out;
+}
+
+function drawOverlay2D(time) {
+  ovCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ovCtx.clearRect(0, 0, width, height);
+  if (state.lookMode === 0 || state.lookMode === 1) {
+    ovCtx.strokeStyle = "rgba(235, 238, 242, 0.04)"; ovCtx.lineWidth = 1;
+    const sx = ((Math.sin(time * 13.7) * 0.5 + 0.5) * width) | 0;
+    if ((Math.floor(time * 8) % 6) === 0) { ovCtx.beginPath(); ovCtx.moveTo(sx, 0); ovCtx.lineTo(sx, height); ovCtx.stroke(); }
+  }
+  if (!state.showLabels || state.photoMode || document.getElementById("hud").classList.contains("cinema-hidden")) return;
+  ovCtx.font = '600 9.5px "Futura", "Century Gothic", Arial, sans-serif';
+  ovCtx.textBaseline = "middle";
+  const seenPins = new Set();
+  for (let i=0; i<LOCATIONS.length-1; i++) {
+    const loc = LOCATIONS[i], key = loc.pin.join(",");
+    if (seenPins.has(key)) continue; seenPins.add(key);
+    if (loc.pin[1] < -5 && state.cutaway < 0.25 && cam.eye[1] > 10) continue;
+    const p = Mat4.project(loc.pin, vpMat, width, height);
+    if (!p || p.x < 260 || p.x > width - 310 || p.y < 72 || p.y > height - 94 || p.depth > 560) continue;
+    const isAct = (i === state.activeLocIdx);
+    const alpha = isAct ? 0.94 : Math.max(0.24, 0.80 - p.depth / 560);
+    ovCtx.save(); ovCtx.globalAlpha = alpha;
+    ovCtx.strokeStyle = isAct ? "#e5c687" : "rgba(232,235,242,0.65)"; ovCtx.lineWidth = isAct ? 1.4 : 1.0;
+    ovCtx.beginPath(); ovCtx.arc(p.x, p.y, isAct ? 3.8 : 2.3, 0, Math.PI * 2); ovCtx.stroke();
+    const lx = p.x + 12, ly = p.y - 12;
+    ovCtx.beginPath(); ovCtx.moveTo(p.x + 3, p.y - 3); ovCtx.lineTo(lx, ly); ovCtx.lineTo(lx + 8, ly); ovCtx.stroke();
+    const txt = loc.name.toUpperCase(), tw = ovCtx.measureText(txt).width;
+    ovCtx.fillStyle = "rgba(7,8,12,0.75)"; ovCtx.fillRect(lx + 10, ly - 8, tw + 10, 16);
+    ovCtx.strokeStyle = isAct ? "rgba(229,198,135,0.65)" : "rgba(212,216,226,0.22)"; ovCtx.strokeRect(lx + 10, ly - 8, tw + 10, 16);
+    ovCtx.fillStyle = isAct ? "#e5c687" : "#eceef3"; ovCtx.fillText(txt, lx + 15, ly + 0.5);
+    ovCtx.restore();
+  }
+}
+
+function updateFirstPersonPlayer(dt, time) {
+  const k = cam.keys;
+  const fwdIn = (k["w"] || k["arrowup"] ? 1 : 0) - (k["s"] || k["arrowdown"] ? 1 : 0);
+  const strIn = (k["d"] || k["arrowright"] ? 1 : 0) - (k["a"] || k["arrowleft"] ? 1 : 0);
+
+  // If user presses WASD while following a citizen, release follow automatically!
+  if ((fwdIn !== 0 || strIn !== 0) && state.followCitizen >= 0) {
+    state.followCitizen = -1;
+    document.getElementById("btn-follow").classList.remove("active-accent");
+  }
+
+  let bobY = 0;
+
+  if (player.ride) {
+    if (player.ride.kind === "car") {
+      // Drive 1927 Motorcar (throttle, reverse, steering, handbrake, floor snapping & collision!)
+      const car = player.ride.car;
+      const brake = k["shift"];
+      if (fwdIn > 0) car.speed = Math.min(26, car.speed + 18 * dt);
+      else if (fwdIn < 0) car.speed = Math.max(-9, car.speed - 16 * dt);
+      else car.speed *= Math.exp(-dt * (brake ? 7.0 : 2.2));
+      if (brake) car.speed *= Math.exp(-dt * 6.5);
+      if (Math.abs(car.speed) > 0.3) car.yaw -= strIn * 1.9 * dt * Math.sign(car.speed);
+      const nx = car.x + Math.sin(car.yaw) * car.speed * dt;
+      const nz = car.z + Math.cos(car.yaw) * car.speed * dt;
+      if (!isBlocked(nx, car.y, nz, 1.5)) {
+        car.x = nx; car.z = nz;
+        const fy = getFloorHeight(car.x, car.z, car.y + 1.2);
+        if (Math.abs(fy - car.y) < 3.5) car.y += (fy - car.y) * Math.min(1, dt * 12);
+      } else { car.speed *= -0.25; }
+      player.x = car.x; player.y = car.y; player.z = car.z;
+      // Driver eye seated behind windshield (facing forward along car.yaw + free head glance!)
+      cam.eye[0] = car.x - Math.sin(car.yaw) * 0.25;
+      cam.eye[1] = car.y + 1.48;
+      cam.eye[2] = car.z - Math.cos(car.yaw) * 0.25;
+      const lookYaw = car.yaw;
+      cam.target[0] = cam.eye[0] + Math.sin(lookYaw) * 20;
+      cam.target[1] = cam.eye[1] + Math.sin(player.pitch * 0.5) * 8;
+      cam.target[2] = cam.eye[2] + Math.cos(lookYaw) * 20;
+      document.getElementById("tel-mode").textContent = `DRIVING · ${Math.round(Math.abs(car.speed) * 3.6)} KM/H`;
+      return;
+    }
+    if (player.ride.kind === "train") {
+      const tr = viaductTrains[player.ride.idx];
+      player.x = tr.cur[0]; player.y = tr.cur[1] + 1.4; player.z = tr.cur[2];
+      cam.eye[0] = player.x; cam.eye[1] = player.y + 1.6; cam.eye[2] = player.z;
+      cam.target[0] = cam.eye[0] - Math.sin(player.yaw)*Math.cos(player.pitch)*20;
+      cam.target[1] = cam.eye[1] + Math.sin(player.pitch)*20;
+      cam.target[2] = cam.eye[2] - Math.cos(player.yaw)*Math.cos(player.pitch)*20;
+      document.getElementById("tel-mode").textContent = "ABOARD HOCHBAHN TRAIN";
+      return;
+    }
+    if (player.ride.kind === "lift") {
+      const lf = player.ride;
+      lf.t += dt / lf.dur;
+      const u = Math.min(1, lf.t), ease = u*u*(3 - 2*u);
+      player.x = lf.x; player.z = lf.z;
+      player.y = lf.startY + (lf.targetY - lf.startY) * ease;
+      if (u >= 1) { player.ride = null; showWalkCaption(`Lift arrived at elevation ${player.y >= 0 ? "+" : ""}${player.y.toFixed(1)}m.`); }
+      cam.eye[0] = player.x; cam.eye[1] = player.y + EYE_HEIGHT; cam.eye[2] = player.z;
+      cam.target[0] = cam.eye[0] - Math.sin(player.yaw)*Math.cos(player.pitch)*20;
+      cam.target[1] = cam.eye[1] + Math.sin(player.pitch)*20;
+      cam.target[2] = cam.eye[2] - Math.cos(player.yaw)*Math.cos(player.pitch)*20;
+      document.getElementById("tel-mode").textContent = "RIDING VERTICAL LIFT";
+      return;
+    }
+  }
+
+  // Follow-a-Citizen Automatic Stroll Mode!
+  if (state.followCitizen >= 0 && citizens[state.followCitizen]) {
+    const c = citizens[state.followCitizen];
+    const tx = c.x - Math.sin(c.yaw) * 2.8, tz = c.z - Math.cos(c.yaw) * 2.8;
+    player.x += (tx - player.x) * Math.min(1, dt * 4.5);
+    player.y += (c.y - player.y) * Math.min(1, dt * 6.0);
+    player.z += (tz - player.z) * Math.min(1, dt * 4.5);
+    player.bobPhase += dt * 7.2;
+    bobY = Math.sin(player.bobPhase) * 0.045;
+    cam.eye[0] = player.x; cam.eye[1] = player.y + EYE_HEIGHT + bobY; cam.eye[2] = player.z;
+    cam.target[0] = c.x + Math.sin(c.yaw) * 6;
+    cam.target[1] = c.y + 1.55;
+    cam.target[2] = c.z + Math.cos(c.yaw) * 6;
+    document.getElementById("tel-mode").textContent = "FOLLOWING CITIZEN (F)";
+    return;
+  }
+
+  // Standard 1.68 m First-Person Walking Physics + Sprint + Gravity + Head-Bob + Footsteps!
+  const speed = k["shift"] ? 13.5 : 6.4;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  const rx =  Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+  let mx = fx * fwdIn + rx * strIn, mz = fz * fwdIn + rz * strIn;
+  const mLen = Math.hypot(mx, mz);
+  if (mLen > 0.001) { mx = (mx / mLen) * speed; mz = (mz / mLen) * speed; }
+
+  const nx = player.x + mx * dt, nz = player.z + mz * dt;
+  if (!isBlocked(nx, player.y, player.z, 0.7)) player.x = nx;
+  if (!isBlocked(player.x, player.y, nz, 0.7)) player.z = nz;
+
+  // Vertical Floor Solver + Gravity + Jump
+  const floorY = getFloorHeight(player.x, player.z, player.y);
+  if (player.onGround && Math.abs(floorY - player.y) <= 1.8) {
+    player.y += (floorY - player.y) * Math.min(1, dt * 16);
+    player.vy = 0;
+  } else {
+    player.vy -= 22.0 * dt;
+    player.y += player.vy * dt;
+    if (player.y <= floorY && player.y >= floorY - 3.0 && player.vy <= 0) {
+      player.y = floorY; player.vy = 0; player.onGround = true;
+    } else if (player.y < -130) {
+      player.y = floorY; player.vy = 0; player.onGround = true;
+    }
+  }
+
+  // Rhythmic Head-Bob & Synthesized Footsteps
+  if (mLen > 0.1 && player.onGround) {
+    const rate = k["shift"] ? 11.5 : 7.8;
+    player.bobPhase += dt * rate;
+    bobY = Math.sin(player.bobPhase) * (k["shift"] ? 0.075 : 0.045);
+    player.stepAccum += dt * rate;
+    if (player.stepAccum >= Math.PI) { player.stepAccum -= Math.PI; playFootstep(player.y); }
+  }
+
+  cam.eye[0] = player.x;
+  cam.eye[1] = player.y + EYE_HEIGHT + bobY;
+  cam.eye[2] = player.z;
+  cam.target[0] = cam.eye[0] - Math.sin(player.yaw) * Math.cos(player.pitch) * 20;
+  cam.target[1] = cam.eye[1] + Math.sin(player.pitch) * 20;
+  cam.target[2] = cam.eye[2] - Math.cos(player.yaw) * Math.cos(player.pitch) * 20;
+  document.getElementById("tel-mode").textContent = k["shift"] ? "SPRINTING · 1.68M" : "ON FOOT · 1.68M";
+
+  // Proximity Architectural Discovery Captions!
+  for (let i = 0; i < LOCATIONS.length - 1; i++) {
+    const loc = LOCATIONS[i];
+    if (loc.id === player.lastCaptionId) continue;
+    const d = Math.hypot(player.x - loc.walk.pos[0], player.y - loc.walk.pos[1], player.z - loc.walk.pos[2]);
+    if (d < 12.0) {
+      player.lastCaptionId = loc.id;
+      showWalkCaption(loc.caption);
+      renderDossier(loc);
+      break;
+    }
+  }
+}
+
+let lastNow = performance.now(), elapsed = 0;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastNow) * 0.001);
+  lastNow = now;
+  elapsed += dt;
+
+  // 10-Hour Shift Clock
+  if (state.timeRunning) {
+    state.shiftTime = (state.shiftTime + dt * 0.075) % 10.0;
+    document.getElementById("time-slider").value = Math.floor(state.shiftTime * 100);
+  }
+  const hr = Math.floor(state.shiftTime), min = Math.floor((state.shiftTime - hr) * 60);
+  document.getElementById("clock-readout").textContent = `${String(hr).padStart(2,"0")}:${String(min).padStart(2,"0")}`;
+  const hrAng = (state.shiftTime / 10) * Math.PI * 2 - Math.PI * 0.5;
+  const minAng = ((state.shiftTime % 1) * Math.PI * 2) - Math.PI * 0.5;
+  document.getElementById("clock-hand-hr").setAttribute("x2", 32 + Math.cos(hrAng) * 14);
+  document.getElementById("clock-hand-hr").setAttribute("y2", 32 + Math.sin(hrAng) * 14);
+  document.getElementById("clock-hand-min").setAttribute("x2", 32 + Math.cos(minAng) * 20);
+  document.getElementById("clock-hand-min").setAttribute("y2", 32 + Math.sin(minAng) * 20);
+
+  const dayWave = Math.sin((state.shiftTime / 10.0) * Math.PI * 2);
+  const nightFactor = Math.max(0, Math.min(1, 0.50 - dayWave * 0.65));
+  document.getElementById("cycle-label").textContent =
+    nightFactor > 0.70 ? "NOCTURNAL SEARCHLIGHTS" :
+    nightFactor > 0.35 ? "EXPRESSIONIST TWILIGHT" : "HIGH DAYLIGHT MIST";
+
+  // Smooth Weather & Crisis Transitions
+  state.weatherRain += ((state.weatherMode === "rain" ? 1 : 0) - state.weatherRain) * Math.min(1, dt * 2.5);
+  state.weatherSnow += ((state.weatherMode === "snow" ? 1 : 0) - state.weatherSnow) * Math.min(1, dt * 2.5);
+  state.molochAmt   += ((state.simMode === "moloch" ? 1 : 0) - state.molochAmt) * Math.min(1, dt * 2.5);
+  state.floodAmt    += ((state.simMode === "flood"  ? 1 : 0) - state.floodAmt)  * Math.min(1, dt * 1.4);
+  state.blackout    += ((state.simMode === "flood"  ? 0.95 : 0) - state.blackout) * Math.min(1, dt * 1.8);
+  state.floodLevel  += ((state.simMode === "flood"  ? -85.5 : -101.0) - state.floodLevel) * Math.min(1, dt * 0.85);
+  state.cutaway     += (state.targetCutaway - state.cutaway) * Math.min(1, dt * 5.0);
+
+  // Update Viaduct Trains first so train-riding reads live coordinates!
+  const spdScale = 1.0 - state.blackout * 0.75;
+  for (let i = 0; i < viaductTrains.length; i++) {
+    const tr = viaductTrains[i], t = (elapsed * tr.spd * spdScale + tr.ph) % 1.0, u = tr.dir > 0 ? t : (1 - t);
+    tr.cur[0] = tr.p0[0] + (tr.p1[0]-tr.p0[0])*u;
+    tr.cur[1] = tr.p0[1] + (tr.p1[1]-tr.p0[1])*u;
+    tr.cur[2] = tr.p0[2] + (tr.p1[2]-tr.p0[2])*u;
+    tr.yaw = Math.atan2((tr.p1[0]-tr.p0[0])*tr.dir, (tr.p1[2]-tr.p0[2])*tr.dir);
+  }
+
+  // Update Strolling Citizens & Runners
+  for (let i = 0; i < citizens.length; i++) {
+    const c = citizens[i];
+    if (c.type === "blvd") {
+      c.t = (c.t + c.dir * c.spd * dt + 1) % 1;
+      const z = 215 - c.t * 275, bc = boulevardCenter(z);
+      c.x = bc.x + bc.nx * c.off; c.z = z + bc.nz * c.off;
+      c.yaw = Math.atan2(bc.dxdz * -c.dir, -c.dir);
+    } else {
+      c.ang += c.spd * dt;
+      c.x = c.cx + Math.cos(c.ang) * c.rx;
+      c.z = c.cz + Math.sin(c.ang) * c.rz;
+      c.yaw = Math.atan2(-Math.sin(c.ang)*c.rx*c.spd, Math.cos(c.ang)*c.rz*c.spd);
+    }
+  }
+
+  // Camera / First-Person Walking Controller
+  if (state.camMode === "walk") {
+    updateFirstPersonPlayer(dt, elapsed);
+    const inter = findInteraction();
+    const pr = document.getElementById("interact-prompt");
+    if (inter && !state.photoMode) { pr.textContent = inter.label; pr.classList.add("show"); }
+    else pr.classList.remove("show");
+  } else {
+    document.getElementById("interact-prompt").classList.remove("show");
+    document.getElementById("tel-mode").textContent = state.camMode === "orbit" ? "ORBIT VISTA" : "FREE FLY (WASD)";
+    if (cam.lerping) {
+      const k = Math.min(1, dt * 7.5);
+      let maxDiff = 0;
+      for (let i=0;i<3;i++) {
+        cam.eye[i] += (cam.goalEye[i] - cam.eye[i]) * k;
+        cam.target[i] += (cam.goalTarget[i] - cam.target[i]) * k;
+        maxDiff = Math.max(maxDiff, Math.abs(cam.goalEye[i]-cam.eye[i]), Math.abs(cam.goalTarget[i]-cam.target[i]));
+      }
+      if (maxDiff < 0.15) { cam.lerping = false; syncOrbitFromEyeTarget(); }
+    }
+    if (cam.keys["w"]||cam.keys["s"]||cam.keys["a"]||cam.keys["d"]||cam.keys["q"]||cam.keys["e"]) {
+      cam.lerping = false;
+      const fx=cam.target[0]-cam.eye[0], fy=cam.target[1]-cam.eye[1], fz=cam.target[2]-cam.eye[2];
+      const fl=Math.hypot(fx,fy,fz)||1, nx=fx/fl, ny=fy/fl, nz=fz/fl, rx=-nz, rz=nx, rl=Math.hypot(rx,rz)||1;
+      const spd=(cam.keys["shift"]?140:62)*dt;
+      let mx=0,my=0,mz=0;
+      if(cam.keys["w"]){mx+=nx*spd;my+=ny*spd;mz+=nz*spd;}
+      if(cam.keys["s"]){mx-=nx*spd;my-=ny*spd;mz-=nz*spd;}
+      if(cam.keys["d"]){mx+=(rx/rl)*spd;mz+=(rz/rl)*spd;}
+      if(cam.keys["a"]){mx-=(rx/rl)*spd;mz-=(rz/rl)*spd;}
+      if(cam.keys["e"])my+=spd; if(cam.keys["q"])my-=spd;
+      cam.eye[0]+=mx; cam.eye[1]+=my; cam.eye[2]+=mz;
+      cam.target[0]+=mx; cam.target[1]+=my; cam.target[2]+=mz;
+      syncOrbitFromEyeTarget();
+    }
+  }
+
+  const elev = cam.eye[1];
+  document.getElementById("tel-elev").textContent = `${elev>=0?"+":""}${elev.toFixed(1)} m`;
+  document.getElementById("tel-coords").textContent = `${Math.round(cam.eye[0])}, ${Math.round(cam.eye[2])}`;
+  document.getElementById("tel-stratum").textContent =
+    elev > 175 ? "V · PINNACLE & AIR" : elev > 20 ? "IV · UPPER CITY" :
+    elev > -10 ? "III · HISTORICAL DATUM" : elev > -58 ? "II · MACHINE HALLS" :
+    elev > -106 ? "I · WORKERS' CITY" : "0 · THE CATACOMBS";
+
+  updateAudio(dt, elapsed);
+
+  // --- PASS 1: SKY DOME ---
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+  gl.useProgram(skyProg);
+  gl.enableVertexAttribArray(skyLoc.aQuad);
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+  gl.vertexAttribPointer(skyLoc.aQuad, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform1f(skyLoc.uNightFactor, nightFactor);
+  gl.uniform1f(skyLoc.uCamElev, cam.eye[1]);
+  gl.uniform1f(skyLoc.uWeatherRain, state.weatherRain);
+  gl.uniform1f(skyLoc.uWeatherSnow, state.weatherSnow);
+  gl.uniform1i(skyLoc.uLookMode, state.lookMode);
+  gl.uniform1f(skyLoc.uTime, elapsed);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.disableVertexAttribArray(skyLoc.aQuad);
+  gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+
+  // Lighting & 8 Point Lights
+  const sunDir = [0.74, 0.50 - nightFactor * 0.14, 0.36];
+  const sL = Math.hypot(...sunDir); sunDir[0]/=sL; sunDir[1]/=sL; sunDir[2]/=sL;
+  const rainDim = 1.0 - state.weatherRain * 0.25;
+  const sunCol = [(0.18 + (1-nightFactor)*0.62)*rainDim, (0.20 + (1-nightFactor)*0.60)*rainDim, (0.26 + (1-nightFactor)*0.56)*rainDim];
+  const fogCol = [0.09 + (1-nightFactor)*0.68 - state.weatherRain*0.12, 0.10 + (1-nightFactor)*0.67 - state.weatherRain*0.12, 0.13 + (1-nightFactor)*0.64 - state.weatherRain*0.10];
+
+  const heartPulse = state.simMode==="flood" ? (0.6+1.8*Math.abs(Math.sin(elapsed*22))) : (1.1+0.18*Math.sin(elapsed*4.5));
+  const molochPulse = 1.0 + state.molochAmt*(1.4+0.6*Math.sin(elapsed*9.0));
+  const candleFlicker = 1.25 + 0.22*Math.sin(elapsed*11.3) + 0.14*Math.cos(elapsed*17.1);
+  setLight(0,   0, -32, -74, 82, 0.68, 0.88, 1.0, heartPulse * 1.45);
+  setLight(1, -56, -26, -32, 74, 1.0, 0.48 - state.molochAmt*0.2, 0.18, molochPulse * 1.35);
+  setLight(2,  82, -22, -32, 46, 0.72, 0.92, 1.0, 1.35 + 0.25*Math.sin(elapsed*6.0));
+  setLight(3,  48,-118, -36, 56, 1.0, 0.74, 0.36, candleFlicker * 1.65);
+  setLight(4,   0, -84,  20, 95, state.simMode==="flood"?1.0:0.82, state.simMode==="flood"?0.42:0.84, state.simMode==="flood"?0.28:0.88, state.simMode==="flood"?(1.1+0.5*Math.sin(elapsed*6)):0.95);
+  // 5: Either Player Driven Motorcar Headlight Beam OR Nocturnal Boulevard Glow!
+  if (player.ride && player.ride.kind === "car") {
+    const c = player.ride.car;
+    setLight(5, c.x + Math.sin(c.yaw)*14, c.y + 2.2, c.z + Math.cos(c.yaw)*14, 58, 1.0, 0.94, 0.78, 1.55);
+  } else {
+    setLight(5, -4, 18, 62, 118, 1.0, 0.94, 0.80, (0.04 + 1.55 * nightFactor) * (1 - state.blackout * 0.88));
+  }
+  if (state.simMode === "flood") setLight(6, 74, 8, 148, 56, 1.0, 0.52, 0.16, 1.6 + 0.45*Math.sin(elapsed*14));
+  else setLight(6, 0, 265, -82, 160, 0.96, 0.95, 0.90, 0.85 * nightFactor * (1 - state.blackout * 0.9));
+  setLight(7, 118, 34, 86, 62, 1.0, 0.78, 0.38, (0.3 + 0.9*nightFactor) * (1 - state.blackout * 0.85));
+
+  // --- PASS 2: ARCHITECTURAL & LIVING WORLD ---
+  const fov = (state.camMode === "walk") ? 56 : 44;
+  Mat4.perspective(projMat, (fov * Math.PI) / 180, width / height, 0.35, 1800.0);
+  Mat4.lookAt(viewMat, cam.eye, cam.target, [0, 1, 0]);
+  Mat4.multiply(vpMat, projMat, viewMat);
+
+  gl.useProgram(archProg);
+  gl.enableVertexAttribArray(archLoc.aPos); gl.enableVertexAttribArray(archLoc.aNorm);
+  gl.enableVertexAttribArray(archLoc.aCol); gl.enableVertexAttribArray(archLoc.aMat);
+  gl.uniformMatrix4fv(archLoc.uVP, false, vpMat);
+  gl.uniform3fv(archLoc.uCamPos, cam.eye);
+  gl.uniform3fv(archLoc.uSunDir, sunDir);
+  gl.uniform3fv(archLoc.uSunCol, sunCol);
+  gl.uniform3fv(archLoc.uFogCol, fogCol);
+  gl.uniform1f(archLoc.uTime, elapsed);
+  gl.uniform1f(archLoc.uNightFactor, nightFactor);
+  gl.uniform1f(archLoc.uBlackout, state.blackout);
+  gl.uniform1f(archLoc.uMoloch, state.molochAmt);
+  gl.uniform1f(archLoc.uFlood, state.floodAmt);
+  gl.uniform1f(archLoc.uCutaway, state.cutaway);
+  gl.uniform1f(archLoc.uWeatherRain, state.weatherRain);
+  gl.uniform1f(archLoc.uWeatherSnow, state.weatherSnow);
+  gl.uniform1i(archLoc.uLookMode, state.lookMode);
+  gl.uniform4fv(archLoc.uLightPos, lightPosArr);
+  gl.uniform4fv(archLoc.uLightCol, lightColArr);
+
+  drawChunks(staticCityChunks, idMat);
+
+  // Draw Parked / Driveable 1927 Motorcars
+  for (let i = 0; i < parkedCars.length; i++) {
+    const c = parkedCars[i];
+    Mat4.fromTRS(tmpMat, c.x, c.y, c.z, 0, c.yaw, 0, 1, 1, 1);
+    drawChunks(vehicleMeshes[c.kind], tmpMat);
+  }
+
+  // Draw Ambient Curved Boulevard Period Vehicles (sedans, taxis, vans, trucks, buses!)
+  for (let i = 0; i < blvdCars.length; i++) {
+    const c = blvdCars[i];
+    c.t = (c.t + c.dir * c.spd * spdScale * dt + 1) % 1;
+    const z = 220 - c.t * 290, bc = boulevardCenter(z);
+    const yaw = Math.atan2(bc.dxdz * -c.dir, -c.dir);
+    Mat4.fromTRS(tmpMat, bc.x + bc.nx*c.off, c.y, z + bc.nz*c.off, 0, yaw, 0, 1, 1, 1);
+    drawChunks(vehicleMeshes[c.kind], tmpMat);
+  }
+
+  // Draw Diagonal A-Frame Bridge Period Vehicles
+  const afDx = 126, afDy = -5, afDz = 80, afLen = Math.hypot(afDx, afDz), afNx = -afDz/afLen, afNz = afDx/afLen;
+  for (let i = 0; i < aframeCars.length; i++) {
+    const c = aframeCars[i];
+    c.t = (c.t + c.dir * c.spd * spdScale * dt + 1) % 1;
+    Mat4.fromTRS(tmpMat, -68+afDx*c.t+afNx*c.side, 45.6+afDy*c.t, 18+afDz*c.t+afNz*c.side, 0, Math.atan2(afDx*c.dir, afDz*c.dir), 0, 1, 1, 1);
+    drawChunks(vehicleMeshes[c.kind], tmpMat);
+  }
+
+  // Draw Strolling Citizens, Athletes & Companion Dogs!
+  for (let i = 0; i < citizens.length; i++) {
+    const c = citizens[i];
+    if (Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]) > 260) continue;
+    const bob = Math.abs(Math.sin(elapsed * 6.0 + i * 1.7)) * 0.08;
+    Mat4.fromTRS(tmpMat, c.x, c.y + bob, c.z, 0, c.yaw, 0, 1, 1, 1);
+    drawChunks(c.pale ? citizenPaleMesh : citizenDarkMesh, tmpMat);
+    if (c.dog) {
+      Mat4.fromTRS(tmpMat, c.x + Math.cos(c.yaw)*0.75, c.y + bob*0.6, c.z - Math.sin(c.yaw)*0.75, 0, c.yaw, 0, 1, 1, 1);
+      drawChunks(dogMesh, tmpMat);
+    }
+  }
+
+  // Draw Hochbahn Trains & Biplanes
+  for (let i = 0; i < viaductTrains.length; i++) {
+    const tr = viaductTrains[i];
+    Mat4.fromTRS(tmpMat, tr.cur[0], tr.cur[1], tr.cur[2], 0, tr.yaw, 0, 1, 1, 1);
+    drawChunks(trainMesh, tmpMat);
+  }
+  for (let i = 0; i < biplanes.length; i++) {
+    const bp = biplanes[i], a = elapsed*bp.spd + bp.ph;
+    const x = bp.cx + Math.cos(a)*bp.rx, z = bp.cz + Math.sin(a)*bp.rz;
+    const yaw = Math.atan2(-Math.sin(a)*bp.rx*bp.spd, Math.cos(a)*bp.rz*bp.spd);
+    Mat4.fromTRS(tmpMat, x, bp.cy + Math.sin(elapsed*0.9+i)*3.0, z, 0, yaw, bp.spd>0?-0.22:0.22, 1, 1, 1);
+    drawChunks(biplaneMesh, tmpMat);
+  }
+  for (const ang of [-Math.PI*0.5 + Math.PI*0.4, -Math.PI*0.5 + Math.PI*0.8, -Math.PI*0.5 + Math.PI*1.6]) {
+    Mat4.fromTRS(tmpMat, Math.cos(ang)*75, 290.0, -135 + Math.sin(ang)*75, 0, -ang + 0.5, 0, 0.85, 0.85, 0.85);
+    drawChunks(biplaneMesh, tmpMat);
+  }
+
+  // Subterranean Machinery, Lifts, Worker Ranks & Floodwater
+  const machRate = state.simMode==="moloch" ? 4.8 : (state.simMode==="flood" ? 0.2 : 2.1);
+  for (let i=0;i<6;i++) {
+    const px=-72+i*6.4; if (Math.abs(px+56)<6) continue;
+    Mat4.fromTRS(tmpMat, px, -39 + Math.sin(elapsed*machRate + i*1.1)*4.2, -29.5, 0,0,0, 1,1,1);
+    drawChunks(pistonMesh, tmpMat);
+  }
+  for (const fx of [-74, -38]) { Mat4.fromTRS(tmpMat, fx, -33, -23.5, 0,0, elapsed*machRate*0.85, 1,1,1); drawChunks(flywheelMesh, tmpMat); }
+  Mat4.fromTRS(tmpMat, 0, -44, -74, 0, elapsed*(state.simMode==="flood"?9.5:1.65), 0, 1,1,1); drawChunks(heartRotorMesh, tmpMat);
+
+  const liftCycle = Math.sin(elapsed * 0.42) * 0.5 + 0.5;
+  const liftLeftY = (player.ride && player.ride.kind === "lift" && player.ride.x === -11) ? player.y : (-96 + liftCycle * 52);
+  Mat4.fromTRS(tmpMat, -11, liftLeftY, 36, 0,0,0, 1,1,1); drawChunks(liftCageMesh, tmpMat);
+  Mat4.fromTRS(tmpMat,  11, -44 - liftCycle*52, 36, 0,0,0, 1,1,1); drawChunks(liftCageMesh, tmpMat);
+  for (let r=0;r<6;r++) {
+    Mat4.fromTRS(tmpMat, -3.2, -44, 2 + ((elapsed*3.2 + r*5.2)%31), 0,0,0, 1,1,1); drawChunks(workerRankMesh, tmpMat);
+    Mat4.fromTRS(tmpMat,  3.2, -44, 33 - ((elapsed*3.2 + r*5.2)%31), 0,Math.PI,0, 1,1,1); drawChunks(workerRankMesh, tmpMat);
+  }
+  if (state.floodLevel > -99.5) { Mat4.fromTRS(tmpMat, 0, state.floodLevel, 20, 0,0,0, 1,1,1); drawChunks(floodMesh, tmpMat); }
+
+  // --- PASS 3: ADDITIVE VOLUMETRICS (Searchlights, Rings, Steam, Pyre, Rain/Snow Precipitation!) ---
+  gl.disableVertexAttribArray(archLoc.aMat);
+  gl.useProgram(volProg);
+  gl.enableVertexAttribArray(volLoc.aPos); gl.enableVertexAttribArray(volLoc.aNorm); gl.enableVertexAttribArray(volLoc.aCol);
+  gl.uniformMatrix4fv(volLoc.uVP, false, vpMat);
+  gl.uniform3fv(volLoc.uCamPos, cam.eye);
+  gl.uniform1i(volLoc.uLookMode, state.lookMode);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.depthMask(false); gl.disable(gl.CULL_FACE);
+
+  const beamStr = Math.pow(nightFactor, 1.35) * (1.0 - state.blackout * 0.92);
+  if (beamStr > 0.05) {
+    for (let i=0;i<searchlights.length;i++) {
+      const sl = searchlights[i], sw = Math.sin(elapsed*sl.spd + i*1.4)*sl.sweepAmp*110;
+      makeBeamMatrix(tmpMat, sl.x, sl.y, sl.z, sl.target[0]+sw, sl.target[1]+Math.cos(elapsed*sl.spd*0.7+i)*24, sl.target[2]);
+      drawVol(searchlightVol, tmpMat, beamStr * 0.95, 1.0);
+    }
+  }
+  for (let i=0;i<3;i++) { Mat4.fromTRS(tmpMat, 82, -33 + ((elapsed*3.8+i*3.2)%9.6), -35.0, 0, elapsed*1.4, 0, 1,1,1); drawVol(inductionRingVol, tmpMat, 0.85, 0.0); }
+  const arcN = state.simMode === "flood" ? 4 : 2;
+  for (let i=0;i<arcN;i++) {
+    const ay = -42 + ((elapsed*(state.simMode==="flood"?18:5)+i*5.2)%21);
+    const sc = state.simMode==="flood" ? 2.6 + Math.sin(elapsed*20+i)*0.6 : 2.3;
+    Mat4.fromTRS(tmpMat, 0, ay, -74, 0, elapsed*2.5, 0, sc, 1, sc);
+    drawVol(inductionRingVol, tmpMat, state.simMode==="flood"?1.15:0.45, 0.0);
+  }
+  const stSc = 0.55 + state.molochAmt * 0.95;
+  for (let i=0;i<4;i++) { Mat4.fromTRS(tmpMat, -64+i*5.5, -28+((elapsed*6.5+i*4.5)%16), -31, 0,0,0, stSc,0.7,stSc); drawVol(steamPuffVol, tmpMat, 0.65, 1.0); }
+  Mat4.fromTRS(tmpMat, -138, 49.5, 46, 0, elapsed, 0, 0.42, 0.55+0.08*Math.sin(elapsed*4), 0.42); drawVol(steamPuffVol, tmpMat, 0.55, 1.0);
+  if (state.floodAmt > 0.05) {
+    const fSc = 0.7 + state.floodAmt*(0.7 + 0.2*Math.sin(elapsed*16));
+    Mat4.fromTRS(tmpMat, 74, 2.5, 148, 0, elapsed*2.1, 0, fSc, fSc*1.25, fSc);
+    drawVol(fireVol, tmpMat, state.floodAmt, 0.8);
+  }
+
+  // Outdoor Volumetric Rain Streaks / Drifting Snowflakes (automatically shielded indoors & underground!)
+  const precipAmt = Math.max(state.weatherRain, state.weatherSnow);
+  if (precipAmt > 0.02 && isOutdoors(cam.eye[1])) {
+    const isSnow = state.weatherSnow > state.weatherRain;
+    const mesh = isSnow ? snowFlakeVol : rainDropVol;
+    const count = Math.floor(precipParticles.length * precipAmt);
+    const wrap = (v, m) => ((v % m) + m) % m;
+    for (let i = 0; i < count; i++) {
+      const p = precipParticles[i];
+      const spd = isSnow ? (1.8 * p.spd) : (18.0 * p.spd);
+      const px = cam.eye[0] + wrap(p.x * 28 + elapsed * (isSnow ? 0.8 : 2.6), 28) - 14;
+      const pz = cam.eye[2] + wrap(p.z * 28 + elapsed * (isSnow ? 0.5 : 1.2), 28) - 14;
+      const py = cam.eye[1] + wrap(p.y * 18 - elapsed * spd, 18) - 4;
+      const driftX = isSnow ? Math.sin(elapsed * 1.4 + p.ph) * 0.6 : 0;
+      Mat4.fromTRS(tmpMat, px + driftX, py, pz, 0, 0, isSnow ? 0 : 0.14, 1, 1, 1);
+      drawVol(mesh, tmpMat, precipAmt, 0.0);
+    }
+  }
+
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+
+  drawOverlay2D(elapsed);
+  if (!state.photoMode) drawMinimap();
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
