@@ -14,7 +14,17 @@ The project is also an experiment in software minimalism: how much of a conventi
 
 > A city you can inhabit, not simply a film you can watch.
 
-## Current release
+## Grand Canyon · work in progress
+
+[Play the current study](index.html) · [Matched views](screenshots/canyon/compare.html) · [Source observations and walking route](world/CANYON.md)
+
+The revised Babel roof, five-point apron and canyon crossings are part of the surface world. Use the south observation lift for the trestle outlook on 36 and the west arcade on 50. Follow the arcade to the cross-canyon bridge. The east lift returns to 100, where the office approach leads to the roof lift.
+
+| Civil Survey with the study camera | Current geometry |
+|---|---|
+| ![Earlier geometry](screenshots/canyon/before-opening.jpg) | ![Current geometry](screenshots/canyon/after-opening.jpg) |
+
+## Previous release
 
 **Version 3.3 — Civil Survey** · development snapshot
 
@@ -30,7 +40,7 @@ The opening now looks over the observation parapet. Narrow pavements, graded roa
 
 ## Play
 
-Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The root entry point is an exact copy of [Version 3.3 — Civil Survey](releases/v3.3-civil-survey.html).
+Download [`index.html`](index.html) from this repository and open it in a modern desktop web browser. The last archived build is [Version 3.3 — Civil Survey](releases/v3.3-civil-survey.html).
 
 Browse the [version archive](releases/README.md) and [changelog](CHANGELOG.md) for the project's development history. The release inventory distinguishes archived files from historical descriptions.
 

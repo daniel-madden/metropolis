@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metropolis · Grand Canyon</title>
+<style>
+body{background:#101517;color:#e6decb;margin:4vw;font:16px/1.55 system-ui}h1,h2{font:normal 2em Georgia;margin-bottom:8px}h1{font-size:clamp(2em,5vw,5em)}p{max-width:76ch;color:#c1c6bf}section{display:flex;gap:1vw}figure{margin:0;flex:1;position:relative}img{display:block;width:100%}figcaption{font-size:.9em;padding:9px 0}#trace{position:absolute;inset:0;opacity:.55}input{accent-color:#edaf50}small{color:#edaf50;letter-spacing:.14em}label{display:inline-block;margin:0 1em 1em 0}a{color:#72dbc9} @media(max-width:650px){section{display:block}}
+</style>
+<small>METROPOLIS &nbsp; / &nbsp; ARCHITECTURE STUDY</small>
+<h1>Grand Canyon</h1>
+<p>The left panel traces visible edges in supplied portrait 5. Amber marks Babel, teal the street walls and coral the crossings. The trace is approximate. No archival photograph is embedded. To compare the original directly, load the 500 × 630 portrait locally.</p>
+<label>Portrait <input type="file" accept="image/*" id="photo"></label>
+<label>Overlay <input id="alpha" type="range" value="35" aria-label="Overlay opacity"></label>
+<section>
+<figure><img src="gc01-trace.svg" id="source" alt="GC-01 contour trace"><figcaption id="caption">05 · Reference tracing</figcaption></figure>
+<figure><img src="before-opening.jpg" alt="Earlier game"><figcaption>3.3 · New lens on old geometry</figcaption></figure>
+<figure><img src="after-opening.jpg" alt="Revised game"><img id="trace" alt="" src="gc01-trace.svg"><figcaption>Study · Revised geometry</figcaption></figure>
+</section>
+<p>The crown tips are wider apart in the reference. The old gallery cluster still crosses the centre of the rendered tower. The main express bridge now slopes in the same direction as the lower broad crossing, but its west end disappears behind the glass block. The lower roads remain difficult to see from this balcony.</p>
+<div id="pairs"></div>
+<h2>Walking route</h2>
+<p>Follow the west arcade to the waiting rooms and cross to the east lifts. From the 100th floor, head north toward Babel. Turn east just before the office entrance, then north again to reach the roof lift.</p>
+<section><figure><img src="after-arcade.jpg" alt="West arcade"><figcaption>West arcade</figcaption></figure><figure><img src="after-exchange.jpg" alt="Platform"><figcaption>Exchange bridge</figcaption></figure><figure><img src="after-crown.jpg" alt="Babel rotunda"><figcaption>Roof terrace</figcaption></figure></section>
+<script>
+const get=id=>document.getElementById(id);
+get('photo').onchange=e=>{const file=e.target.files[0];if(!file)return;get('source').src=URL.createObjectURL(file);get('caption').textContent='05 · Local portrait'};
+get('alpha').oninput=()=>get('trace').style.opacity=get('alpha').value/100;
+get('alpha').oninput();
+for(const [id,title,ref] of [['night','Night lighting','07 · Crown lights and search beams'],['trestle','South trestle','01 · Braced piers and two levels'],['traffic','Motor crossing','03 / 10 / 11 · Road above the trench'],['street','Street level','02 / 04 · Layered decks seen from below']]){
+ get('pairs').insertAdjacentHTML('beforeend','<h2>'+title+'</h2><p>'+ref+'</p><section><figure><img src="before-'+id+'.jpg" alt="Before"><figcaption>3.3</figcaption></figure><figure><img src="after-'+id+'.jpg" alt="After"><figcaption>Study</figcaption></figure></section>');
+}
+</script></html>
