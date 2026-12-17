@@ -1,0 +1,163 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Metropolis (1927): a film-derived reconstruction</title>
+<meta name="claude:search" content="An interactive 3D reconstruction of the city in Fritz Lang’s 1927 film Metropolis: the New Tower of Babel, the canyon of skyscrapers, Yoshiwara, the cathedral, Rotwang’s house, the machine halls, the Workers’ City and the catacombs. Every element is labelled as seen on screen, production art, or inferred. Dark silent-film look with orbit camera, time dial and cutaway.">
+<style>
+:root{--ink:#1c1b19;--dim:#5d5a52;--panel:rgba(242,237,226,.92);--line:rgba(30,28,24,.3);--acc:#7d4f0e;--p0:#2f7a52;--p1:#94640f;--p2:#2f5f9a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eeeadf;--dim:#a49f92;--panel:rgba(10,10,13,.88);--line:rgba(225,218,200,.26);--acc:#e5c687;--p0:#8cc5a2;--p1:#d9b675;--p2:#8fa9c9}}
+:root[data-theme="dark"]{--ink:#eeeadf;--dim:#a49f92;--panel:rgba(10,10,13,.88);--line:rgba(225,218,200,.26);--acc:#e5c687;--p0:#8cc5a2;--p1:#d9b675;--p2:#8fa9c9}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#08080b;color:var(--ink);font:13px/1.45 "Futura","Century Gothic","Trebuchet MS",sans-serif;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);padding:5px 10px;cursor:pointer}button:hover,button.on{border-color:var(--acc);color:var(--acc)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:10px 14px;background:var(--panel);z-index:5}
+header.bar{top:0;padding-top:calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line)}footer.bar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+h1{font:400 19px/1 "Futura","Century Gothic",sans-serif;letter-spacing:.2em}small{color:var(--dim)}.grp{display:flex;flex-wrap:wrap;gap:4px}
+#shots{position:fixed;left:10px;top:84px;width:230px;max-height:calc(100% - 200px);overflow:auto;background:var(--panel);border:1px solid var(--line);z-index:4}
+#shots h2,#dos h2{font:600 11px/1 sans-serif;color:var(--dim);padding:9px 10px 5px}#shots button{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;padding:5px 10px}#shots button.on{border-left-color:var(--acc)}
+#dos{position:fixed;right:10px;top:84px;width:290px;background:var(--panel);border:1px solid var(--line);padding:12px;z-index:4}#dos h3{font:400 18px/1.2 "Futura",sans-serif;margin:4px 0}#dos p{margin-top:8px;color:var(--dim)}
+.badge{display:inline-block;padding:1px 8px;border:1px solid;font-size:11px}.b0{color:var(--p0)}.b1{color:var(--p1)}.b2{color:var(--p2)}
+label{display:flex;gap:8px;align-items:center;color:var(--dim)}input[type=range]{accent-color:var(--acc);width:150px}
+#it{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;z-index:6}#it.on{animation:it 2.6s both}@keyframes it{0%{opacity:0}15%,70%{opacity:1}100%{opacity:0}}
+#it div{border:2px solid #eeeadf;outline:1px solid rgba(238,234,223,.4);outline-offset:5px;background:rgba(8,8,11,.9);color:#eeeadf;padding:18px 38px}#it b{display:block;font:400 24px "Futura",sans-serif;letter-spacing:.18em;margin:6px 0}#it i{font-style:normal;color:#e5c687}
+#led{position:fixed;inset:0;z-index:9;background:rgba(5,5,8,.85);display:grid;place-items:center;padding:14px}#led[hidden]{display:none}#led>div{max-width:760px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);padding:18px;user-select:text}
+#led p{margin:8px 0;max-width:70ch}#led table{width:100%;border-collapse:collapse;font-size:12px}#led td,#led th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+#matte,#back{display:none}body.photo #ui,body.photo #shots,body.photo #dos{display:none}body.photo #matte{display:block;position:fixed;inset:0;pointer-events:none;z-index:3}#matte:after{content:"";position:absolute;left:50%;top:50%;width:min(100vw,133.3vh);height:min(100vh,75vw);transform:translate(-50%,-50%);box-shadow:0 0 0 150vmax #000}body.photo #back{display:block;position:fixed;z-index:7;right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:rgba(8,8,11,.8)}
+@media(max-width:760px){#dos{display:none}#shots{top:auto;bottom:112px;left:0;right:0;width:auto;max-height:none;display:flex;overflow-x:auto}#shots h2{display:none}#shots button{width:auto;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){#it.on{animation-duration:.01s}}
+</style></head><body>
+<canvas id="c" aria-label="Three-dimensional reconstruction of Metropolis"></canvas>
+<div id="ui"><header class="bar"><div><h1>METROPOLIS</h1><small>Lang, Hunte, Kettelhut, Vollbrecht (1927)</small></div><div class="grp" id="looks" role="group" aria-label="Render look"></div></header>
+<footer class="bar"><label>Shift hour <input id="tm" type="range" min="0" max="1000" value="240"><span id="tl"></span></label><label>Cutaway <input id="cu" type="range" min="0" max="100" value="0"></label><div class="grp"><button id="pl">Run clock</button><button id="ql">Quality</button><button id="lg">Evidence ledger</button><button id="ph">Photo mode</button></div></footer></div>
+<nav id="shots" aria-label="Shots"><h2>Strata and shots</h2></nav><aside id="dos" aria-live="polite"></aside>
+<div id="it"><div><i id="itk"></i><b id="itt"></b><span id="its"></span></div></div><div id="matte"></div><button id="back">Exit photo mode</button>
+<div id="led" hidden><div><button id="lx" style="float:right">Close</button><h2>Evidence ledger</h2>
+<p>The film shows no plan of the city, so every coordinate here is an interpretation of sightlines, vertical order and production art. Each element carries one of three labels. <b class="b0">On screen</b>: the element is visible in the surviving film. <b class="b1">Production art</b>: it comes from design drawings, not the finished frames. <b class="b2">Inferred</b>: placement, scale or connections were filled in to make the city continuous.</p>
+<p>Many of the film’s skyline and tower views are miniatures, glass paintings and Schüfftan mirror shots, so the screen city was never a single built space. This model treats it as one anyway, which is itself an inference.</p>
+<table><thead><tr><th>Element</th><th>Stratum</th><th>Basis</th></tr></thead><tbody id="lb"></tbody></table></div></div>
+<script>
+(()=>{"use strict";
+const $=i=>document.getElementById(i),sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sc=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>sc(a,1/(Math.hypot(...a)||1));
+const persp=(f,a,n,z)=>{const k=1/Math.tan(f/2),i=1/(n-z);return[k/a,0,0,0,0,k,0,0,0,0,(z+n)*i,-1,0,0,2*z*n*i,0]};
+const lookAt=(e,t)=>{const z=nrm(sub(e,t)),x=nrm(crs([0,1,0],z)),y=crs(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1]};
+const mm=(a,b)=>{const o=Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
+let sd=1927;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+/* Geometry: interleaved pos, normal, colour, (stratum, provenance, flag). flag 1 = windowed facade, 2 = glow */
+class G{constructor(){this.v=[];this.bb=[]}
+ t(a,b,c,col,m,o){let n=nrm(crs(sub(b,a),sub(c,a)));if(dot(n,sub(a,o))<0)n=sc(n,-1);for(const p of[a,b,c])this.v.push(...p,...n,...col,...m)}
+ q(a,b,c,d,col,m,o){this.t(a,b,c,col,m,o);this.t(a,c,d,col,m,o)}
+ ab(pts,sol){if(!sol)return;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of pts)for(let k=0;k<3;k++){b[k]=Math.min(b[k],p[k]);b[k+3]=Math.max(b[k+3],p[k])}this.bb.push(...b)}
+ bar(p0,p1,w,d,col,m,yaw=0,sol=1){const D=sub(p1,p0),L=Math.hypot(...D),s=Math.abs(D[1])>.95*L?[Math.cos(yaw),0,-Math.sin(yaw)]:nrm(crs([0,1,0],D)),t=nrm(crs(D,s)),o=add(p0,sc(D,.5)),K=[[-1,-1],[1,-1],[1,1],[-1,1]],f=(P,[i,j])=>add(P,add(sc(s,i*w/2),sc(t,j*d/2))),lo=K.map(k=>f(p0,k)),hi=K.map(k=>f(p1,k));
+  for(let i=0;i<4;i++){const j=(i+1)%4;this.q(lo[i],lo[j],hi[j],hi[i],col,m,o)}this.q(...lo,col,m,o);this.q(...hi,col,m,o);this.ab([...lo,...hi],sol)}
+ box(x,y,z,w,h,d,c,m,yaw=0,sol=1){this.bar([x,y,z],[x,y+h,z],w,d,c,m,yaw,sol)}
+ cyl(x,y,z,r,h,r2,c,m,seg=18,sol=1){const P=(a,R,Y)=>[x+Math.cos(a)*R,Y,z+Math.sin(a)*R],o=[x,y+h/2,z];for(let i=0;i<seg;i++){const a=i/seg*6.2832,b=(i+1)/seg*6.2832;this.q(P(a,r,y),P(b,r,y),P(b,r2,y+h),P(a,r2,y+h),c,m,o);this.t([x,y+h,z],P(a,r2,y+h),P(b,r2,y+h),c,m,o)}const R=Math.max(r,r2);this.ab([[x-R,y,z-R],[x+R,y+h,z+R]],sol)}
+ poly(pts,y,h,c,m){const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length,o=[cx,y+h/2,cz];pts.forEach((p,i)=>{const n=pts[(i+1)%pts.length];this.q([p[0],y,p[1]],[n[0],y,n[1]],[n[0],y+h,n[1]],[p[0],y+h,p[1]],c,m,o);this.t([cx,y+h,cz],[p[0],y+h,p[1]],[n[0],y+h,n[1]],c,m,o)});this.ab(pts.map(p=>[p[0],y,p[1]]).concat(pts.map(p=>[p[0],y+h,p[1]])),1)}}
+const M=(s,p,f=0)=>[s,p,f],ST=[.62,.62,.6],DK=[.2,.21,.24],PA=[.86,.85,.8],SL=[.36,.38,.42],BR=[.85,.7,.4],GL=[1,.85,.5],WD=[.3,.22,.15];
+const roofs=[],bx=0,bz=-135,blx=z=>16*Math.sin(z*.018);
+function build(g){
+ g.box(0,-10,0,900,10,900,[.33,.33,.32],M(3,2),0,0);
+ for(let z=270;z>-40;z-=16)g.bar([blx(z),.1,z],[blx(z-16),.1,z-16],26,.5,PA,M(3,2),0,0);
+ /* New Tower of Babel: drum, bands, flared buttresses, five-point deck, lantern, mast */
+ g.cyl(bx,0,bz,34,262,28,ST,M(5,0,1));for(let y=26;y<262;y+=26)g.cyl(bx,y,bz,35.5-y*.02,2,35.5-y*.02,DK,M(5,0),18,0);
+ for(let k=0;k<5;k++){const a=-1.5708+k*1.2566,s=[Math.cos(a),Math.sin(a)];g.bar([bx+s[0]*74,0,bz+s[1]*74],[bx+s[0]*33,200,bz+s[1]*33],13,11,ST,M(5,1))}
+ const star=[];for(let k=0;k<10;k++){const a=-1.5708+k*.6283,r=k%2?52:94;star.push([bx+Math.cos(a)*r,bz+Math.sin(a)*r])}g.poly(star,262,8,PA,M(5,1));
+ star.forEach((p,i)=>{if(i%2==0)g.box(p[0],270,p[1],2,3,2,GL,M(5,1,2),0,0)});
+ g.cyl(bx,270,bz,14,30,10,PA,M(5,1,2),18,0);g.cyl(bx,300,bz,2.4,92,.5,SL,M(5,1),8,0);
+ /* Canyon of towers, viaduct, A-frame bridge */
+ for(let i=0;i<18;i++){const sd2=i%2?1:-1,z=235-(i>>1)*30,x=sd2*(52+rnd()*34)+blx(z),w=26+rnd()*16,h=70+rnd()*110,c=i<2?[.16,.16,.19]:[.42+rnd()*.3,.42+rnd()*.3,.42+rnd()*.28],m=M(4,i<2?0:2,1);
+  g.box(x,0,z,w,h,w,c,m);g.box(x,h,z,w*.72,h*.18,w*.72,c,m);g.box(x,h*1.18,z,w*.42,h*.1,w*.42,c,m);roofs.push([x,h*1.28+2,z])}
+ g.bar([-30,58,262],[-30,58,-60],7,3,SL,M(4,0));for(let z=250;z>-50;z-=36)g.box(-30,0,z,3,56,3,SL,M(4,0));
+ const a=[-68,44,18],b=[58,39,98],mid=[-5,40,58],pp=nrm([-(b[2]-a[2]),0,b[0]-a[0]]);g.bar(a,b,9,3,SL,M(4,0));for(const s of[-1,1])g.bar([mid[0]+pp[0]*s*22,0,mid[2]+pp[2]*s*22],[mid[0],38,mid[2]],5,5,SL,M(4,0));
+ /* Club of the Sons: undercroft, oval wall, Eternal Gardens conservatory */
+ g.cyl(-158,0,126,8,22,40,ST,M(4,0),20);g.cyl(-158,22,126,38,2,38,PA,M(4,0),24);for(let i=0;i<28;i++){const a1=i/28*6.2832,a2=(i+1)/28*6.2832;g.bar([-158+Math.cos(a1)*32,24,126+Math.sin(a1)*44],[-158+Math.cos(a2)*32,24,126+Math.sin(a2)*44],3,6,PA,M(4,0,1),0,0)}
+ g.box(-138,32,46,52,4,52,PA,M(4,0));g.cyl(-138,36,46,15,14,3,[.7,.8,.78],M(4,0,1),20);
+ /* Yoshiwara */
+ g.box(136,0,86,42,18,30,DK,M(4,1,1));for(let i=0;i<5;i++)g.box(116+i*10,18,70,1.6,10,1.6,[1,.8,.5],M(4,1,2),0,0);
+ /* Cathedral */
+ const cx=108,cz=148;g.box(cx,0,cz,56,30,22,[.34,.33,.32],M(3,0,1));g.bar([cx-28,34,cz],[cx+28,34,cz],4,26,[.3,.29,.28],M(3,0),0,0);
+ for(const s of[-1,1]){g.box(cx-26,0,cz+s*8,9,58,9,[.38,.37,.35],M(3,0,1));g.cyl(cx-26,58,cz+s*8,6.5,34,.3,[.25,.25,.27],M(3,0),4,0)}g.box(cx-30.2,18,cz,.8,9,9,GL,M(3,0,2),0,0);
+ /* Rotwang's house between concrete flanks */
+ g.box(82,0,-28,14,16,14,WD,M(3,0,1),.2);g.cyl(82,16,-28,11,13,.4,[.22,.15,.1],M(3,0),4,0);g.box(66,0,-28,12,66,36,[.55,.55,.53],M(3,0,1));g.box(98,0,-28,12,66,36,[.55,.55,.53],M(3,0,1));g.box(82,-38,-28,28,22,24,SL,M(3,0));
+ /* Machine halls, Moloch steps, Heart Machine */
+ g.box(-56,-46,-22,84,2,70,SL,M(2,0));for(let i=0;i<6;i++)g.box(-90+i*14,-44,-50,3,26,3,DK,M(2,0));for(let i=0;i<7;i++)g.box(-56,-44+i*2.4,-6+i*3,22-i,2.4,3,DK,M(2,0));
+ g.box(0,-50,-74,60,2,50,SL,M(2,0));g.cyl(0,-48,-74,13,26,13,[.5,.52,.55],M(2,0,1));g.cyl(0,-30,-74,14.6,2,14.6,GL,M(2,0,2),18,0);
+ /* Workers' City */
+ g.box(0,-100,20,150,2,110,[.18,.18,.2],M(1,0));for(let i=0;i<5;i++)for(let j=0;j<3;j++)g.box(-56+i*28,-98,-14+j*30,18,14+rnd()*10,14,[.4,.4,.38],M(1,0,1));
+ g.box(-76,-98,20,12,44,12,DK,M(1,0,1));g.box(76,-98,20,12,44,12,DK,M(1,0,1));
+ /* Catacombs */
+ g.box(48,-128,-24,70,2,60,[.2,.17,.14],M(0,0));for(let i=0;i<6;i++){const z=-50+i*10;g.box(34,-126,z,3,14,3,ST,M(0,0));g.box(62,-126,z,3,14,3,ST,M(0,0));g.box(48,-112,z,31,3,3,ST,M(0,0))}
+ for(let i=0;i<9;i++){const x=34+(i%3)*14,z=-40+((i/3)|0)*12;g.box(x,-126,z,.7,5,.7,WD,M(0,0),0,0);g.box(x,-123,z,3,.7,.7,WD,M(0,0),0,0);g.box(x+2,-126,z+2,.8,1,.8,GL,M(0,0,2),0,0)}
+}
+const LOC=[["The skyline",5,"Die Stadt","+86 to +392 m",0,[2,92,206,-2,182,-135],0,2.4,"The establishing view: stepped masses, viaducts and air traffic. The motif is on screen; tower count and layout here are inferred."],
+["Tower of Babel at night",5,"Neuer Turm Babel","+0 to +262 m",0,[-20,104,122,0,232,-135],0,8.4,"The tower under crossing searchlights. Beams stop at solid geometry rather than passing through it."],
+["Babel’s five-point crown",5,"Das Dach des Turms","+262 to +392 m",1,[22,468,62,0,278,-135],0,2.6,"The star-shaped deck and mast follow design drawings of the tower’s top. They are not clearly visible in the finished frames."],
+["Canyon and A-frame bridge",4,"Die Hochbahn","+0 to +60 m",0,[-6,62,136,-4,22,34],0,8.2,"A sunken curving boulevard, razor-thin rail viaduct and splayed bridge, all seen in the city shots. Their connections are inferred."],
+["Yoshiwara",4,"Das Vergnügungsviertel","+18 m",1,[76,42,118,136,36,86],0,2.4,"The nightclub district is known from sets and design art. Its place in the street plan is inferred."],
+["Club of the Sons",4,"Club der Söhne","+22 m",0,[-204,56,186,-158,22,126],0,2.2,"An elevated sports oval above a stalactite undercroft, from film and design art."],
+["The Eternal Gardens",4,"Die Ewigen Gärten","+36 m",0,[-88,56,82,-138,36,46],0,2.2,"A conservatory dome and fountains, simplified here to platform and dome."],
+["The cathedral",3,"Die Kathedrale","0 to +92 m",0,[32,34,166,108,38,148],0,2.5,"A Gothic twin-towered cathedral, where the film’s climax plays out. Its location in the city is inferred."],
+["Rotwang’s house",3,"Rotwangs Haus","0 to +66 m",0,[36,18,8,82,8,-28],0,2.5,"A crooked medieval house wedged between tall concrete flanks. The flanks’ scale is inferred."],
+["Machine halls",2,"Die Maschinenhalle","-46 to -20 m",0,[-36,-28,12,-56,-29,-28],85,8.5,"The staircase of the Moloch machine and moving pistons. Layout is inferred from the film’s cuts."],
+["The Heart Machine",2,"Die Herzmaschine","-50 to -22 m",0,[24,-28,-30,0,-34,-74],85,8.5,"The central dynamo beneath the tower, placed under Babel because the film implies the dependence."],
+["Workers’ City",1,"Die Arbeiterstadt","-100 to -54 m",0,[42,-74,78,0,-88,18],82,8.5,"Geometric tenement blocks and shift gates. Block count and spacing are inferred."],
+["The catacombs",0,"Die Katakomben","-128 to -100 m",0,[48,-118,10,48,-120,-38],92,8.5,"Vaulted tunnels with crosses and candles. The route from the city is inferred."],
+["Section through the city",3,"Querschnitt","-128 to +392 m",2,[16,46,315,0,38,-55],92,2.5,"A cutaway to compare the strata. The film never shows the city this way; this is an analytical device."]];
+const SN=["Catacombs","Workers’ City","Machine halls","Street level","Upper city","Pinnacle"],PN=["On screen","Production art","Inferred"],LK=["Nitrate","Tinted 1927","Kettelhut ink","Strata","Provenance"];
+const cv=$("c"),gl=cv.getContext("webgl",{antialias:true,alpha:false});
+if(!gl){$("led").hidden=false;$("lx").hidden=true;$("led").querySelector("h2").textContent="WebGL is unavailable"}
+const VS="attribute vec3 p,n,c,m;uniform mat4 vp;varying vec3 P,N,C,M;void main(){P=p;N=n;C=c;M=m;gl_Position=vp*vec4(p,1.);}";
+const FS=`precision highp float;varying vec3 P,N,C,M;uniform vec3 cam,sun,fog;uniform float night,cut,add,fd;uniform int look;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 pal(float i,vec3 a,vec3 b,vec3 c2,vec3 d,vec3 e,vec3 f){return i<.5?a:i<1.5?b:i<2.5?c2:i<3.5?d:i<4.5?e:f;}
+void main(){if(add>.001){gl_FragColor=vec4(1.,.93,.72,add);return;}
+if(cut>.01&&P.y>-10.5&&P.z>mix(340.,-86.,cut)&&abs(P.x)<330.)discard;
+vec3 n=normalize(N);float d=max(dot(n,sun),0.),lit=0.;vec3 a=C;
+if(M.z>.5&&M.z<1.5&&abs(n.y)<.5){vec2 g=vec2(abs(n.x)>.65?P.z:P.x,P.y)/vec2(3.2,4.),f=fract(g);float w=step(.2,f.x)*step(f.x,.8)*step(.2,f.y)*step(f.y,.8),on=step(h(floor(g)),.3+.4*night);a=mix(a,vec3(.03),w*.85*(1.-night*on));lit=w*on*night;}
+if(M.z>1.5)lit=.4+.6*night;
+vec3 col=a*((.3+.2*n.y)*(1.-.45*night)+d*(1.-.85*night))+vec3(1.,.82,.5)*lit*.9;
+col=mix(col,fog,1.-exp(-length(cam-P)*fd));float l=dot(col,vec3(.3,.59,.11));
+if(look==0)col=vec3(pow(l,.9)*1.08);
+else if(look==1)col=l*mix(vec3(1.,.84,.58),vec3(.5,.62,.95),night)*1.1;
+else if(look==2){float b=floor(l*3.5)/3.5;col=mix(vec3(.07,.06,.05),vec3(.94,.9,.8),b+.08);}
+else if(look==3)col=pal(M.x,vec3(.45,.3,.2),vec3(.7,.35,.25),vec3(.75,.6,.25),vec3(.55,.62,.55),vec3(.35,.55,.7),vec3(.8,.78,.9))*(.3+l*1.2);
+else col=pal(M.y,vec3(.3,.7,.45),vec3(.85,.62,.2),vec3(.3,.5,.85),vec3(0),vec3(0),vec3(0))*(.3+l*1.2);
+gl_FragColor=vec4(col,1.);}`;
+let pr,U={},sb,db,ns=0,BB=[];
+if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+ for(const k of"vp cam sun fog night cut add fd look".split(" "))U[k]=gl.getUniformLocation(pr,k);
+ const g=new G();build(g);BB=g.bb;ns=g.v.length/12;sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.v),gl.STATIC_DRAW);db=gl.createBuffer();gl.enable(gl.DEPTH_TEST)}
+function bind(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);["p","n","c","m"].forEach((k,i)=>{const l=gl.getAttribLocation(pr,k);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,48,i*12*0+i*12)})}
+function hit(o,d,max){let best=max;for(let i=0;i<BB.length;i+=6){let l=0,h=best;for(let k=0;k<3;k++){const a=(BB[i+k]-o[k])/d[k],b=(BB[i+3+k]-o[k])/d[k];l=Math.max(l,Math.min(a,b));h=Math.min(h,Math.max(a,b))}if(l<=h&&l>1)best=l}return best}
+const S={look:0,t:2.4,run:false,loc:0,q:1,cut:0},cam={e:[2,92,206],t:[-2,182,-135],ge:[2,92,206],gt:[-2,182,-135],gc:0};
+try{const v=+localStorage.getItem("mlook");if(v>=0&&v<5)S.look=v}catch(e){}
+function go(i,quiet){const L=LOC[i];S.loc=i;cam.ge=L[5].slice(0,3);cam.gt=L[5].slice(3);cam.gc=L[6]/100;S.t=L[7];$("tm").value=L[7]*100;
+ [...$("shots").querySelectorAll("button")].forEach((b,k)=>b.classList.toggle("on",k==i));
+ $("dos").innerHTML=`<span class="badge b${L[4]}">${PN[L[4]]}</span><h3>${L[0]}</h3><small>${L[2]}, ${SN[L[1]]}, ${L[3]}</small><p>${L[8]}</p>`;
+ if(!quiet){$("itk").textContent=L[2];$("itt").textContent=L[0];$("its").textContent=SN[L[1]]+" · "+L[3];const e=$("it");e.classList.remove("on");void e.offsetWidth;e.classList.add("on")}}
+LOC.forEach((L,i)=>{const b=document.createElement("button");b.textContent=L[0];b.onclick=()=>go(i);$("shots").append(b);$("lb").insertAdjacentHTML("beforeend",`<tr><td>${L[0]}</td><td>${SN[L[1]]}</td><td><span class="badge b${L[4]}">${PN[L[4]]}</span></td></tr>`)});
+LK.forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{S.look=i;try{localStorage.setItem("mlook",i)}catch(e){}ck()};$("looks").append(b)});
+const ck=()=>[...$("looks").children].forEach((b,i)=>b.classList.toggle("on",i==S.look));ck();
+function orb(dy,dp,dz){const d=sub(cam.e,cam.t);let r=Math.hypot(...d)*(dz||1),yw=Math.atan2(d[0],d[2])-dy,pt=Math.max(-1.4,Math.min(1.4,Math.asin(d[1]/Math.hypot(...d))+dp));r=Math.max(10,Math.min(760,r));cam.e=[cam.t[0]+Math.sin(yw)*Math.cos(pt)*r,cam.t[1]+Math.sin(pt)*r,cam.t[2]+Math.cos(yw)*Math.cos(pt)*r];cam.ge=cam.e.slice();cam.gt=cam.t.slice()}
+let drag=null;cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,pan:e.button==2||e.shiftKey};cam.ge=cam.e.slice();cam.gt=cam.t.slice();cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.pan){const d=sub(cam.e,cam.t),k=Math.hypot(...d)*.0016,r=nrm(crs([0,1,0],d)),m=add(sc(r,-dx*k),[0,dy*k,0]);cam.e=add(cam.e,m);cam.t=add(cam.t,m);cam.ge=cam.e.slice();cam.gt=cam.t.slice()}else orb(dx*.0055,dy*.0055)};
+cv.onpointerup=()=>drag=null;cv.oncontextmenu=e=>e.preventDefault();cv.onwheel=e=>{e.preventDefault();orb(0,0,Math.exp(e.deltaY*.0011))};
+const ph=on=>{document.body.classList.toggle("photo",on);$("it").style.display=on?"none":""};$("ph").onclick=()=>ph(true);$("back").onclick=()=>ph(false);
+$("lg").onclick=()=>$("led").hidden=false;$("lx").onclick=()=>$("led").hidden=true;$("pl").onclick=()=>{S.run=!S.run;$("pl").classList.toggle("on",S.run)};$("ql").onclick=()=>{S.q=S.q>=1.5?.6:S.q<1?1:Math.min(2,devicePixelRatio||1.5);$("ql").textContent="Quality "+Math.round(S.q*100)+"%"};
+$("tm").oninput=e=>S.t=e.target.value/100;$("cu").oninput=e=>cam.gc=e.target.value/100;
+addEventListener("keydown",e=>{if(e.target.tagName=="INPUT")return;const k=e.key.toLowerCase();if(k=="p")ph(!document.body.classList.contains("photo"));if(k=="escape"){ph(false);$("led").hidden=true}if(k=="l")$("led").hidden=!$("led").hidden;if(k>="1"&&k<="9")go(+k-1);if(k=="0")go(9)});
+let last=performance.now(),el=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1e3);last=now;el+=dt;requestAnimationFrame(frame);if(!gl)return;
+ if(S.run){S.t=(S.t+dt*.075)%10;$("tm").value=S.t*100}
+ const k=1-Math.exp(-dt*3);for(let i=0;i<3;i++){cam.e[i]+=(cam.ge[i]-cam.e[i])*k;cam.t[i]+=(cam.gt[i]-cam.t[i])*k}S.cut+=(cam.gc-S.cut)*k;if(Math.abs($("cu").value/100-S.cut)>.02)$("cu").value=Math.round(S.cut*100);
+ const night=Math.max(0,Math.min(1,.5-Math.sin(S.t/10*6.2832)*.65)),hr=Math.floor(S.t),mn=Math.floor((S.t-hr)*60);
+ $("tl").textContent=String(hr).padStart(2,"0")+":"+String(mn).padStart(2,"0")+(night>.7?" searchlights":night>.35?" twilight":" daylight mist");
+ const dp=Math.min(S.q,3),w=Math.floor(cv.clientWidth*dp),h=Math.floor(cv.clientHeight*dp);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);
+ const fog=[.74-.71*night,.76-.72*night,.8-.74*night];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const vp=mm(persp(.9,w/h,1,2400),lookAt(cam.e,cam.t)),sun=nrm([.74,.5-night*.14,.36]);
+ gl.uniformMatrix4fv(U.vp,false,vp);gl.uniform3fv(U.cam,cam.e);gl.uniform3fv(U.sun,sun);gl.uniform3fv(U.fog,fog);gl.uniform1f(U.night,night);gl.uniform1f(U.cut,S.cut);gl.uniform1f(U.fd,.0016+.0008*night);gl.uniform1i(U.look,S.look);gl.uniform1f(U.add,0);
+ bind(sb);gl.drawArrays(gl.TRIANGLES,0,ns);
+ const dy=new G();for(let i=0;i<5;i++)dy.bar([-88+i*16,-44,-22],[-88+i*16,-34+8*Math.sin(el*2.2+i*1.3),-22],3.2,3.2,BR,M(2,0),0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,db);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dy.v),gl.DYNAMIC_DRAW);bind(db);gl.drawArrays(gl.TRIANGLES,0,dy.v.length/12);
+ if(night>.05&&S.cut<.3){const bm=new G();roofs.slice(0,8).forEach((o,i)=>{const tg=[Math.sin(el*.7+i*1.3)*45,250+25*Math.sin(el*.5+i),bz+Math.cos(el*.6+i)*45],d=nrm(sub(tg,o)),L=hit(o,d,520);bm.bar(o,add(o,sc(d,L)),2.2,2.2,GL,M(5,2),0,0)});
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(bm.v),gl.DYNAMIC_DRAW);bind(db);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.uniform1f(U.add,night*.22);gl.drawArrays(gl.TRIANGLES,0,bm.v.length/12);gl.depthMask(true);gl.disable(gl.BLEND)}}
+go(0,true);requestAnimationFrame(frame);
+})();
+</script></body></html>

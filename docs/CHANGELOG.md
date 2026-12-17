@@ -1,6 +1,6 @@
 # Changelog
 
-Development history as documented in the project README. Descriptions of earlier versions are not evidence that the original executable files have been recovered. See [release archive](releases/README.md) for actual availability.
+Development history as documented across the project's iterations. See the [release archive](../releases/README.md) for actual file availability grouped by originating AI, and [Evolution](EVOLUTION.md) for the full visual narrative.
 
 ## Development history
 
@@ -92,19 +92,20 @@ The early prototypes evolved rapidly; the entries below group early milestones w
 
 ### Reconstruction governance — December 16, 2026
 
-- Established [RECONSTRUCTION.md](RECONSTRUCTION.md) as the binding film-derived reconstruction standard, including the source hierarchy, GC-01 opening-view acceptance procedure, period-informed inference and whole-city release gates.
+- Established [RECONSTRUCTION.md](../RECONSTRUCTION.md) as the binding film-derived reconstruction standard, including the source hierarchy, GC-01 opening-view acceptance procedure, period-informed inference and whole-city release gates.
 - Updated README and AGENTS to explicitly reject generic Metropolis-inspired substitutes and distinguish archival world preservation from historical fidelity.
 - Documentation-only change; playable 3.2 HTML and archived assets unchanged.
 
-### 3.3 — Civil Survey
+### 3.3 — Civil Survey (Codex)
 
 - Repositioned the opening observer on the existing balcony and added camera projection diagnostics.
 - Adjusted narrow-walk lamps, graded panels and stair treads. Replayed all 500 historical conflicts and cleared 191 records.
 - Applied oriented traffic checks to driveable cars, corrected reverse pitch and checked passenger exits.
 - Added current mesh hashes, browser captures, a clearance map and repeatable checks. See the [survey report](CIVIL-SURVEY.md) for unresolved issues.
 
-### Grand Canyon · unreleased architectural study
+### Multi-AI Divergence & Candidate Selection — December 16–17, 2026
 
-- Reworked Babel’s upper drums, buttresses, roof apron and lantern. Added the observation lift and accessible terrace.
-- Added 13 canyon blocks, three precinct annexes, two railway crossings, three motor decks, the west walk and exchange footbridge.
-- Added the floor 36 outlook and tested a continuous route through floors 36, 50, 100 and 176. [See the comparison and limits](world/CANYON.md).
+- **Codex — Grand Canyon Study (`candidates/codex-v3.3-grand-canyon.html`, also root `index.html`, 421 KB):** Reworked Babel's upper drums, buttresses, roof apron and lantern; added 13 canyon blocks, three precinct annexes, two railway crossings, three motor decks, the west walk, exchange footbridge, floor 36 outlook, and tested a continuous route through floors 36, 50, 100 and 176. [See the comparison and limits](../world/CANYON.md). Selected as **Candidate B (2nd Favorite)**.
+- **Antigravity — First-Person Architectural Reconstruction (`candidates/antigravity-v3.3-first-person.html`, 178 KB):** Following two earlier architectural studies (archived under `releases/antigravity/`), built a self-contained first-person walkable five-stratum reconstruction with Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy cutaway modes, weather, 1.33:1 photo mode, cinema tour, provenance ledger, and Web Audio. Selected as **Candidate A (1st Favorite)**.
+- **Claude — Film-Derived Reconstruction Study (`releases/claude/metropolis-film-reconstruction.html`, 24 KB):** Compact single-file strata-and-shots study with evidence ledger and photo mode (archived).
+- **Repository streamlining & complete archive recovery:** Recovered all 21 previously missing earlier Codex builds (`0.1.0` Heart Machine through `2.7` Civil Engineering) alongside earlier Antigravity and Claude builds; organized all archived versions by originating AI under `releases/`; isolated the two active favorite candidates under `candidates/`; documented the full visual evolution in [EVOLUTION.md](EVOLUTION.md).

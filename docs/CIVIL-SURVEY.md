@@ -6,24 +6,24 @@ This is a playable engineering revision of the recovered city. The historical re
 
 | Earlier survey pass | Revised observation point |
 |---|---|
-| ![Earlier balcony](screenshots/survey/balcony-before.jpg) | ![Revised balcony](screenshots/survey/opening.jpg) |
+| ![Earlier balcony](../screenshots/survey/balcony-before.jpg) | ![Revised balcony](../screenshots/survey/opening.jpg) |
 
 The original eye stood 1.63 m behind a parapet whose top is 58 cm below eye level. It hid much of the canyon. Moving the observer 1.07 m forward leaves 56 cm to the rail centreline. The landing still supports the player and the standing body clears the rail. Turning 6.30° toward the tower axis brings the tower nearer the centre. Both captures use the same architecture. The parapet, skyline, 1.68 m eye height, −4.30° pitch and 89° vertical lens remain unchanged. The crown still approaches the top edge and the lower street is largely obscured.
 
-The [camera records](world/views.json) include render-space basis vectors, degrees, viewport and normalized horizon. At 960 × 600 the opening horizontal field is 115.09° and the horizon is 46.18% down the image. Use survey33.camera() after a frame and survey33.project([x,y,z]) for normalized image coordinates measured from the upper left. Projection does not test occlusion. All views use existing places. The before image is from the engineering pass before moving the camera.
+The [camera records](../world/views.json) include render-space basis vectors, degrees, viewport and normalized horizon. At 960 × 600 the opening horizontal field is 115.09° and the horizon is 46.18% down the image. Use survey33.camera() after a frame and survey33.project([x,y,z]) for normalized image coordinates measured from the upper left. Projection does not test occlusion. All views use existing places. The before image is from the engineering pass before moving the camera.
 
 | Street | Gallery | Terminal |
 |---|---|---|
-| ![Boulevard](screenshots/survey/street.jpg) | ![Crossing](screenshots/survey/traffic.jpg) | ![Terminal](screenshots/survey/terminal.jpg) |
-| ![Lower district](screenshots/survey/lower.jpg) | ![Workers](screenshots/survey/workers.jpg) | ![Gantry](screenshots/survey/gantry.jpg) |
+| ![Boulevard](../screenshots/survey/street.jpg) | ![Crossing](../screenshots/survey/traffic.jpg) | ![Terminal](../screenshots/survey/terminal.jpg) |
+| ![Lower district](../screenshots/survey/lower.jpg) | ![Workers](../screenshots/survey/workers.jpg) | ![Gantry](../screenshots/survey/gantry.jpg) |
 
-[After dark](screenshots/survey/nightfall.jpg) · [Clearance plan](world/clearance.svg) · [All original samples](world/clearance.csv)
+[After dark](../screenshots/survey/nightfall.jpg) · [Clearance plan](../world/clearance.svg) · [All original samples](../world/clearance.csv)
 
 ## Evidence and architectural identity
 
-The [reference catalog](world/references.json) preserves 27 annotated records from world.json. R01 and R12 concern the opening, R09 the tower, R14 the sectional scheme, R16 production design, R20–R22 institutional records and R23–R24 architecture and images. The notes describe earlier work. The Murnau film record and Neugraphic essay returned HTTP 403 during this investigation. No independent frame, edition, accession, rights or timecode verification was possible. The survey measures game space only. The camera placement and civil details are design decisions. The tower proportions, canyon layering, outer wards, set-to-city connections and underground layout remain historically uncertain.
+The [reference catalog](../world/references.json) preserves 27 annotated records from world.json. R01 and R12 concern the opening, R09 the tower, R14 the sectional scheme, R16 production design, R20–R22 institutional records and R23–R24 architecture and images. The notes describe earlier work. The Murnau film record and Neugraphic essay returned HTTP 403 during this investigation. No independent frame, edition, accession, rights or timecode verification was possible. The survey measures game space only. The camera placement and civil details are design decisions. The tower proportions, canyon layering, outer wards, set-to-city connections and underground layout remain historically uncertain.
 
-Use the recovered world.json and its scene/mesh paths as the baseline. The [runtime manifest](world/simulation.json) records the current counts and SHA-256 for each path. Road IDs in the SVG and surface IDs in the [audit](world/audit.json) index the unchanged radialPlan23.segments and walkSurfaces arrays respectively. Instance offsets within changed buffers are unstable. The old world32 manifest and expectations remain the historical comparison. Load the rooms before calling survey33.manifest() to hash all scenes in a secure browser context.
+Use the recovered world.json and its scene/mesh paths as the baseline. The [runtime manifest](../world/simulation.json) records the current counts and SHA-256 for each path. Road IDs in the SVG and surface IDs in the [audit](../world/audit.json) index the unchanged radialPlan23.segments and walkSurfaces arrays respectively. Instance offsets within changed buffers are unstable. The old world32 manifest and expectations remain the historical comparison. Load the rooms before calling survey33.manifest() to hash all scenes in a secure browser context.
 
 All 132 recovered buffers passed length and SHA-256 checks. The runtime retains 129 byte-identical buffers including the lower city and all 20 rooms. Surface boxes increased by 1,606, cylinders decreased by two and orbs by one. These changes include grade subdivision, stair alignment, lamp placement and the existing automated fixture and passage repair pass. The resulting 265,231 instances compare with 263,628 archived. Clearance-dependent pedestrian strips now yield 1,783 ambient slots and 137 vendor spots, previously 1,784 and 136. The 54 scheduled citizens, 396 traffic slots, 44 flight paths, 16 lift systems, eight driveable cars, 1,149 roads and 20,582 navigation nodes remain.
 

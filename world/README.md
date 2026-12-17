@@ -33,6 +33,6 @@ Read [RECONSTRUCTION.md](../RECONSTRUCTION.md). The recovered archive is the bas
 
 ## Civil Survey 3.3
 
-[Survey and reproduction instructions](../CIVIL-SURVEY.md) · [Current plan](clearance.svg) · [Before and after register](clearance.csv) · [Current obstacles and surface tests](audit.json) · [Simulation and mesh hashes](simulation.json) · [Camera records](views.json) · [Inherited sources](references.json)
+[Survey and reproduction instructions](../docs/CIVIL-SURVEY.md) · [Current plan](clearance.svg) · [Before and after register](clearance.csv) · [Current obstacles and surface tests](audit.json) · [Simulation and mesh hashes](simulation.json) · [Camera records](views.json) · [Inherited sources](references.json)
 
 The reassembled ZIP is a generated local copy. The nine original parts remain authoritative.

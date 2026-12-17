@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>METROPOLIS (1927) — Film-Derived Architectural Reconstruction</title>
+<style>
+  :root {
+    --bg: #07080b;
+    --panel: rgba(9, 10, 14, 0.85);
+    --panel-strong: rgba(12, 13, 18, 0.95);
+    --border: rgba(212, 216, 226, 0.22);
+    --border-hi: rgba(238, 240, 246, 0.52);
+    --ink: #eeeff3;
+    --ink-dim: #9ea4b2;
+    --ink-faint: #6b717f;
+    --accent: #e5c687;
+    --verified: #8cc5a2;
+    --prod-art: #d9b675;
+    --reconstructed: #8fa9c9;
+    --danger: #d96b52;
+    --font-display: "Futura", "Century Gothic", "Avant Garde", "Helvetica Neue", Arial, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-sans); font-size: 13px; line-height: 1.45;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+
+  #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  #gl-canvas, #overlay-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #overlay-canvas { pointer-events: none; }
+  #film-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 56%, rgba(0,0,0,0.58) 100%);
+  }
+
+  /* Silent-film intertitle transition */
+  #intertitle {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(5, 6, 8, 0.80); opacity: 0; transition: opacity 0.4s ease;
+  }
+  #intertitle.show { opacity: 1; }
+  .intertitle-frame {
+    border: 2px solid rgba(238, 240, 246, 0.68); padding: 24px 44px; max-width: 580px;
+    text-align: center; background: rgba(7, 8, 11, 0.94);
+    box-shadow: 0 0 0 6px rgba(7,8,11,0.92), 0 0 0 7px rgba(238,240,246,0.28);
+  }
+  .intertitle-kicker {
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.34em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 9px;
+  }
+  .intertitle-title {
+    font-family: var(--font-display); font-size: 24px; letter-spacing: 0.22em;
+    text-transform: uppercase; font-weight: 400; margin-bottom: 7px;
+  }
+  .intertitle-sub {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim);
+  }
+
+  /* HUD Chrome */
+  .hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .hud.cinema-hidden .hud-chrome { opacity: 0; pointer-events: none !important; }
+  .hud-chrome { pointer-events: auto; transition: opacity 0.25s ease; }
+
+  .topbar {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .brand-card {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 8px 13px; display: flex; align-items: center; gap: 12px;
+  }
+  .brand-emblem { width: 26px; height: 26px; flex-shrink: 0; }
+  .brand-title {
+    font-family: var(--font-display); font-size: 15px; letter-spacing: 0.28em;
+    text-transform: uppercase; font-weight: 600;
+  }
+  .brand-sub {
+    font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em;
+    color: var(--ink-dim); text-transform: uppercase;
+  }
+
+  .top-tools { pointer-events: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-group { display: flex; background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px); }
+  button.ui-btn {
+    appearance: none; background: transparent; color: var(--ink-dim);
+    border: none; border-right: 1px solid rgba(212,216,226,0.12);
+    padding: 7px 10px; font-family: var(--font-display); font-size: 10px;
+    letter-spacing: 0.13em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  button.ui-btn:last-child { border-right: none; }
+  button.ui-btn:hover { color: var(--ink); background: rgba(255,255,255,0.06); }
+  button.ui-btn.active { color: var(--bg); background: var(--ink); font-weight: 600; }
+  button.ui-btn.active-accent { color: #090a0d; background: var(--accent); font-weight: 600; }
+  button.ui-btn.active-danger { color: #fff; background: var(--danger); font-weight: 600; }
+
+  /* Left Stratigraphic Rail */
+  .strata-panel {
+    position: absolute; top: 68px; left: 12px; bottom: 88px; width: 252px;
+    background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .strata-panel.collapsed { width: 38px; }
+  .strata-panel.collapsed .strata-body, .strata-panel.collapsed .strata-head-title { display: none; }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.025); flex-shrink: 0;
+  }
+  .panel-title {
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ink);
+  }
+  .icon-btn {
+    background: transparent; border: 1px solid transparent; color: var(--ink-dim);
+    cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center;
+    font-size: 12px; font-family: var(--font-mono);
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--border); }
+
+  .strata-body {
+    flex: 1; overflow-y: auto; padding: 6px 0;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent;
+  }
+  .stratum-group { margin-bottom: 5px; }
+  .stratum-label {
+    padding: 5px 11px 3px; font-family: var(--font-mono); font-size: 9px;
+    letter-spacing: 0.13em; text-transform: uppercase; color: var(--accent);
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .stratum-group:first-child .stratum-label { border-top: none; }
+
+  .loc-item {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    text-align: left; background: transparent; border: none; border-left: 2px solid transparent;
+    color: var(--ink-dim); padding: 5.5px 11px; cursor: pointer; font-size: 11.8px;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .loc-item:hover { background: rgba(255,255,255,0.05); color: var(--ink); }
+  .loc-item.active {
+    background: rgba(229,198,135,0.13); color: var(--ink);
+    border-left-color: var(--accent); font-weight: 500;
+  }
+  .loc-elev { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-faint); margin-left: 6px; flex-shrink: 0; }
+  .loc-item.active .loc-elev { color: var(--accent); }
+
+  .cutaway-box {
+    border-top: 1px solid var(--border); padding: 9px 11px;
+    background: rgba(0,0,0,0.3); flex-shrink: 0;
+  }
+  .cutaway-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-dim);
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  input[type="range"].weimar-range { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; }
+
+  /* Right Architectural Dossier */
+  .dossier-panel {
+    position: absolute; top: 68px; right: 12px; width: 306px; max-height: calc(100vh - 170px);
+    background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .dossier-panel.collapsed { width: 38px; max-height: 38px; }
+  .dossier-panel.collapsed .dossier-body, .dossier-panel.collapsed .dossier-head-title { display: none; }
+  .dossier-body { padding: 11px 13px; overflow-y: auto; scrollbar-width: thin; }
+  .dossier-name {
+    font-family: var(--font-display); font-size: 15px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink); margin-bottom: 2px;
+  }
+  .dossier-german { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); margin-bottom: 8px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+  .badge {
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--border); color: var(--ink-dim);
+  }
+  .badge.verified { border-color: var(--verified); color: var(--verified); }
+  .badge.prod-art { border-color: var(--prod-art); color: var(--prod-art); }
+  .badge.reconstructed { border-color: var(--reconstructed); color: var(--reconstructed); }
+  .dossier-desc { font-size: 11.8px; color: #d5d9e3; line-height: 1.5; margin-bottom: 10px; }
+  .dossier-meta {
+    border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px;
+    display: grid; grid-template-columns: 84px 1fr; gap: 4px 8px; font-size: 11px;
+  }
+  .meta-k { font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); }
+  .meta-v { color: var(--ink-dim); }
+
+  /* Bottom Bar */
+  .bottombar {
+    position: absolute; bottom: 12px; left: 12px; right: 12px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .clock-module {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 7px 11px; display: flex; align-items: center; gap: 11px;
+  }
+  #ten-hour-clock { width: 46px; height: 46px; flex-shrink: 0; cursor: pointer; }
+  .clock-info { display: flex; flex-direction: column; gap: 4px; min-width: 174px; }
+  .clock-top { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-dim); }
+  .clock-time { font-size: 13px; color: var(--accent); font-weight: 600; }
+
+  .state-module { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .telemetry-module {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); padding: 8px 11px; font-family: var(--font-mono);
+    font-size: 9.5px; color: var(--ink-dim); display: flex; flex-direction: column; gap: 2.5px; min-width: 210px;
+  }
+  .tel-row { display: flex; justify-content: space-between; gap: 10px; }
+  .tel-val { color: var(--ink); }
+  .controls-hint { font-size: 8.8px; color: var(--ink-faint); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 4px; margin-top: 2px; }
+
+  #restore-hud-btn {
+    position: fixed; bottom: 14px; right: 14px; z-index: 20; display: none;
+    background: var(--panel-strong); border: 1px solid var(--border-hi); color: var(--ink);
+    padding: 7px 12px; font-family: var(--font-display); font-size: 10px;
+    letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+  }
+  .hud.cinema-hidden + #restore-hud-btn { display: block; }
+
+  /* Provenance Ledger Modal */
+  #ledger-modal {
+    position: fixed; inset: 0; z-index: 60; background: rgba(4,5,8,0.84);
+    backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #ledger-modal.open { display: flex; }
+  .ledger-card {
+    background: var(--panel-strong); border: 1px solid var(--border-hi);
+    max-width: 800px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .ledger-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--border); }
+  .ledger-head h2 { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 500; }
+  .ledger-content { padding: 16px 20px; overflow-y: auto; font-size: 12.2px; color: #d2d6e0; line-height: 1.58; }
+  .ledger-content h3 { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 14px 0 6px; }
+  .ledger-content h3:first-child { margin-top: 0; }
+  .ledger-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 11.2px; }
+  .ledger-table th, .ledger-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.09); vertical-align: top; }
+  .ledger-table th { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; color: var(--ink-dim); background: rgba(255,255,255,0.03); }
+  .honesty-callout { border-left: 3px solid var(--accent); background: rgba(229,198,135,0.08); padding: 10px 12px; margin-top: 10px; font-size: 11.8px; }
+
+  @media (max-width: 920px) { .strata-panel { width: 205px; } .dossier-panel { width: 255px; } .telemetry-module { display: none; } }
+  @media (max-width: 680px) { .strata-panel, .dossier-panel { display: none; } .brand-sub { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="overlay-canvas"></canvas>
+</div>
+<div id="film-vignette"></div>
+
+<div id="intertitle">
+  <div class="intertitle-frame">
+    <div class="intertitle-kicker" id="it-kicker">METROPOLIS · UFA 1927</div>
+    <div class="intertitle-title" id="it-title">NEUER TURM BABEL</div>
+    <div class="intertitle-sub" id="it-sub">ELEVATION +180M · STRATUM V</div>
+  </div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="topbar hud-chrome">
+    <div class="brand-card">
+      <!-- 5-Pointed Star New Tower of Babel Emblem -->
+      <svg class="brand-emblem" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="9" r="3.2" stroke="#e5c687" stroke-width="1.2"/>
+        <path d="M16 4L18.5 8.5L28 10L21 14L22.5 28H9.5L11 14L4 10L13.5 8.5L16 4Z" stroke="#eeeff3" stroke-width="1.15" fill="rgba(229,198,135,0.1)"/>
+        <line x1="16" y1="14" x2="16" y2="28" stroke="#e5c687" stroke-width="1"/>
+        <line x1="13" y1="14" x2="12" y2="28" stroke="#eeeff3" stroke-opacity="0.5" stroke-width="0.9"/>
+        <line x1="19" y1="14" x2="20" y2="28" stroke="#eeeff3" stroke-opacity="0.5" stroke-width="0.9"/>
+      </svg>
+      <div>
+        <div class="brand-title">Metropolis</div>
+        <div class="brand-sub">Lang · Hunte · Kettelhut · Vollbrecht (1927)</div>
+      </div>
+    </div>
+
+    <div class="top-tools">
+      <div class="btn-group" id="look-group" title="Cinematographic & Architectural Render Mode">
+        <button class="ui-btn active" data-look="0">Nitrate B&amp;W</button>
+        <button class="ui-btn" data-look="1">Tinted 1927</button>
+        <button class="ui-btn" data-look="2">Kettelhut Ink</button>
+        <button class="ui-btn" data-look="3">Stratigraphy</button>
+      </div>
+      <div class="btn-group">
+        <button class="ui-btn active" id="btn-labels" title="Toggle Architectural Callouts (L)">Labels</button>
+        <button class="ui-btn" id="btn-audio" title="Synthesized Industrial & Organ Ambience">Sound</button>
+        <button class="ui-btn" id="btn-ledger" title="Historical Evidence & Provenance Ledger">Ledger</button>
+        <button class="ui-btn" id="btn-cinema" title="Hide UI for Pure Cinema View (H)">Cinema</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="strata-panel hud-chrome" id="strata-panel">
+    <div class="panel-header">
+      <span class="panel-title strata-head-title">Vertical Stratigraphy</span>
+      <button class="icon-btn" id="toggle-strata" title="Collapse Panel">−</button>
+    </div>
+    <div class="strata-body" id="strata-list"></div>
+    <div class="cutaway-box strata-body" style="flex:0 0 auto; overflow:visible;">
+      <div class="cutaway-row">
+        <span>Subterranean Cutaway</span>
+        <span id="cutaway-readout" style="color:var(--accent)">0%</span>
+      </div>
+      <input type="range" id="cutaway-slider" class="weimar-range" min="0" max="100" value="0" />
+      <div class="cutaway-row" style="margin-top:6px; margin-bottom:0;">
+        <span style="font-size:9px; color:var(--ink-faint)">Surface Closed</span>
+        <span style="font-size:9px; color:var(--ink-faint)">Full Section</span>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="dossier-panel hud-chrome" id="dossier-panel">
+    <div class="panel-header">
+      <span class="panel-title dossier-head-title">Architectural Dossier</span>
+      <button class="icon-btn" id="toggle-dossier" title="Collapse Dossier">−</button>
+    </div>
+    <div class="dossier-body" id="dossier-body"></div>
+  </aside>
+
+  <div class="bottombar hud-chrome">
+    <div class="clock-module">
+      <svg id="ten-hour-clock" viewBox="0 0 64 64" title="Click to Pause / Resume 10-Hour Shift Cycle">
+        <circle cx="32" cy="32" r="29" fill="#090a0e" stroke="#9ea4b2" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(229,198,135,0.28)" stroke-width="0.8"/>
+        <g id="clock-ticks"></g>
+        <line id="clock-hand-hr" x1="32" y1="32" x2="32" y2="15" stroke="#eeeff3" stroke-width="2.2" stroke-linecap="round"/>
+        <line id="clock-hand-min" x1="32" y1="32" x2="32" y2="10" stroke="#e5c687" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="2.6" fill="#e5c687"/>
+      </svg>
+      <div class="clock-info">
+        <div class="clock-top">
+          <span>10-HOUR SHIFT DIAL</span>
+          <span class="clock-time" id="clock-readout">02:40</span>
+        </div>
+        <input type="range" id="time-slider" class="weimar-range" min="0" max="1000" value="240" />
+        <div class="clock-top" style="font-size:9px; color:var(--ink-faint)">
+          <span id="cycle-label">HIGH DAYLIGHT MIST</span>
+          <span id="play-indicator" style="cursor:pointer; color:var(--accent)">❚❚ PAUSED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-module">
+      <div class="btn-group" id="state-group">
+        <button class="ui-btn active-accent" data-state="normal">10-Hour Shift</button>
+        <button class="ui-btn" data-state="moloch">Moloch Overload</button>
+        <button class="ui-btn" data-state="flood">Heart Failure &amp; Flood</button>
+      </div>
+      <div class="btn-group" id="cam-group">
+        <button class="ui-btn active" data-cam="orbit">Orbit Camera</button>
+        <button class="ui-btn" data-cam="fly">Free Fly (WASD)</button>
+        <button class="ui-btn" id="btn-reset-cam">Reframe Shot</button>
+      </div>
+    </div>
+
+    <div class="telemetry-module">
+      <div class="tel-row"><span>ELEVATION</span><span class="tel-val" id="tel-elev">+94.0 m</span></div>
+      <div class="tel-row"><span>STRATUM</span><span class="tel-val" id="tel-stratum">IV · UPPER CITY</span></div>
+      <div class="tel-row"><span>COORDS (X,Z)</span><span class="tel-val" id="tel-coords">0, +192</span></div>
+      <div class="controls-hint">Drag: Orbit · R-Drag: Pan · Scroll: Zoom · 1–9: Shots · H: Cinema</div>
+    </div>
+  </div>
+</div>
+
+<button id="restore-hud-btn">Exit Cinema Mode (H)</button>
+
+<div id="ledger-modal">
+  <div class="ledger-card">
+    <div class="ledger-head">
+      <h2>Historical Provenance &amp; Reconstruction Ledger</h2>
+      <button class="icon-btn" id="close-ledger" style="font-size:16px">×</button>
+    </div>
+    <div class="ledger-content">
+      <h3>Methodological Standard</h3>
+      <p>
+        Fritz Lang's <em>Metropolis</em> (UFA, 1927; art direction by <strong>Otto Hunte</strong>, <strong>Erich Kettelhut</strong>, and <strong>Karl Vollbrecht</strong>; cinematography by <strong>Karl Freund</strong> and <strong>Günther Rittau</strong>; effects by <strong>Eugen Schüfftan</strong> and <strong>Ernst Kunstmann</strong>) was constructed from discrete miniature vistas, painted glass shots, and full-scale sets at Neubabelsberg and the Staaken Zeppelin Hangar. This single-file 3D reconstruction unifies the surviving film frames and Kettelhut's architectural drawings into one continuous five-stratum spatial model (1 unit = 1 meter).
+      </p>
+
+      <h3>Direct Frame-Derived Architectural Elements</h3>
+      <table class="ledger-table">
+        <thead>
+          <tr><th>Landmark / Infrastructure</th><th>Elevation</th><th>Specific Visual Evidence Reconstructed</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>New Tower of Babel</strong> (<em>Neuer Turm Babel</em>)</td>
+            <td>0m to +392m</td>
+            <td>Five-fold radial circular drum with sweeping curved buttresses flaring into the iconic <strong>five-pointed star cantilevered airfield deck</strong> (Kettelhut overhead gouache &amp; Act I daylight/night vistas), concentric 3-tier circular summit, 8 vertical summit antenna masts, parked aircraft, and cathedral-like vertical recessed fluted window bays.</td>
+            <td><span class="badge verified">Film + Art Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>The Cityscape Canyon &amp; Viaducts</strong></td>
+            <td>0m to +230m</td>
+            <td>Left chamfered hexagonal stepped-pyramid glass-grid tower &amp; dark battered foreground pylon; right vertical-grid towers with cantilevered horizontal banded decks &amp; glowing vertical Weimar signage; razor-slim wall-to-wall elevated train viaducts; iconic <strong>inverted-V splayed A-frame highway pier</strong>; sunken twin-tiered curving white-walled boulevard; ribbed concrete tunnel mouth; and <strong>skeletal X-braced steel truss overpass</strong> with bell-capped lattice towers.</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Nocturnal Searchlights &amp; Signage</strong></td>
+            <td>+18m to +390m</td>
+            <td>Wide diagonal rooftop searchlight cones raking inward across the New Tower of Babel from surrounding roofs; illuminated Art-Expressionist curved balconies; vertical illuminated neon facades &amp; bright canyon streetlamps.</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Club of the Sons &amp; Eternal Gardens</strong></td>
+            <td>+22m to +74m</td>
+            <td>Elevated white-stone classical athletic oval (Schüfftan mirror vista toward Babel), Kettelhut stalactite undercroft supporting the ribbed glass conservatory dome, tiered fountain, and heavy bronze entry portals.</td>
+            <td><span class="badge verified">Film + Art Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Gothic Cathedral &amp; Rotwang's House</strong></td>
+            <td>-36m to +102m</td>
+            <td>High-Gothic twin-spired cathedral with triple pointed portal, rose window, steep roof of the climax duel, and parvis pyre; Rotwang's crooked half-timbered medieval cottage wedged between towering concrete walls above the subterranean inverted-pentagram laboratory &amp; Maschinenmensch throne.</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>Machine Halls, Workers' City &amp; Catacombs</strong></td>
+            <td>-126m to -12m</td>
+            <td>M-Machine stepped Moloch staircase, reciprocating pistons, flywheels &amp; 10-hour dial; central Heart Machine dynamo directly beneath Babel; shift-change iron lift cages &amp; marching worker tunnels; geometric 12-block Workers' City encircling the Alarm Gong plaza (with rising flood); deepest candlelit Catacombs with altar crosses connected to Rotwang's lab.</td>
+            <td><span class="badge verified">Film-Verified</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="honesty-callout">
+        <strong>Critical Assessment:</strong> Every identifiable silhouette in the surviving film stills and Kettelhut drawings—especially the five-pointed star airfield crown of the New Tower of Babel, the splayed A-frame highway pier, the curving stepped boulevard, the lattice-truss overpass, the chamfered stepped-pyramid canyon tower, and the 5 vertical social strata—is faithfully modeled in true 3D space. Because UFA never drafted a single contiguous city masterplan, outer horizon blocks, exact inter-precinct bearings, and fine figurative stone sculpture (such as individual Seven Deadly Sins reliefs or botanical ornament) remain architectural abstractions within this single-file zero-dependency WebGL medium.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ============================================================================
+   SECTION A: DETERMINISTIC PRNG & LINEAR ALGEBRA
+   ============================================================================ */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(19270110);
+
+const Mat4 = {
+  create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+  perspective(out, fovy, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovy * 0.5), nf = 1 / (near - far);
+    out.fill(0);
+    out[0] = f / aspect; out[5] = f;
+    out[10] = (far + near) * nf; out[11] = -1; out[14] = (2 * far * near) * nf;
+    return out;
+  },
+  lookAt(out, eye, center, up) {
+    let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    len = Math.hypot(xx, xy, xz);
+    if (len < 1e-6) { xx=1; xy=0; xz=0; } else { xx/=len; xy/=len; xz/=len; }
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+    out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+    out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+    out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    out[15]=1;
+    return out;
+  },
+  multiply(out, a, b) {
+    const r = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let row = 0; row < 4; row++) {
+        r[c*4+row] = a[row]*b[c*4] + a[4+row]*b[c*4+1] + a[8+row]*b[c*4+2] + a[12+row]*b[c*4+3];
+      }
+    }
+    out.set(r); return out;
+  },
+  fromTRS(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+    const cx=Math.cos(rx), sxr=Math.sin(rx), cy=Math.cos(ry), syr=Math.sin(ry), cz=Math.cos(rz), szr=Math.sin(rz);
+    out[0]=(cy*cz + syr*sxr*szr)*sx; out[1]=(cx*szr)*sx; out[2]=(-syr*cz + cy*sxr*szr)*sx; out[3]=0;
+    out[4]=(-cy*szr + syr*sxr*cz)*sy; out[5]=(cx*cz)*sy; out[6]=(syr*szr + cy*sxr*cz)*sy; out[7]=0;
+    out[8]=(syr*cx)*sz; out[9]=(-sxr)*sz; out[10]=(cy*cx)*sz; out[11]=0;
+    out[12]=tx; out[13]=ty; out[14]=tz; out[15]=1;
+    return out;
+  },
+  project(worldPt, vp, w, h) {
+    const x=worldPt[0], y=worldPt[1], z=worldPt[2];
+    const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
+    const cz=vp[2]*x+vp[6]*y+vp[10]*z+vp[14], cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+    if (cw <= 0.1) return null;
+    const nx=cx/cw, ny=cy/cw, nz=cz/cw;
+    if (nz < -1 || nz > 1) return null;
+    return { x:(nx*0.5+0.5)*w, y:(1-(ny*0.5+0.5))*h, depth:cw };
+  }
+};
+
+/* ============================================================================
+   SECTION B: WEBGL ENGINE + SKY BACKDROP + UFA 1927 CINEMATOGRAPHY SHADERS
+   ============================================================================ */
+const glCanvas = document.getElementById("gl-canvas");
+const ovCanvas = document.getElementById("overlay-canvas");
+const ovCtx = ovCanvas.getContext("2d");
+
+const gl = glCanvas.getContext("webgl", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true })
+        || glCanvas.getContext("experimental-webgl", { antialias: true, preserveDrawingBuffer: true });
+if (!gl) {
+  document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#eee">WebGL is required.</div>';
+  throw new Error("WebGL unavailable");
+}
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error("Shader error:", gl.getShaderInfoLog(s));
+    throw new Error(gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+// --- 1. PROCEDURAL ATMOSPHERIC SKY BACKDROP SHADER (Luminous Silver-Mist Day / Velvety Night Halo) ---
+const SKY_VS = `
+precision highp float;
+attribute vec2 aQuad;
+varying vec2 vUV;
+void main() {
+  vUV = aQuad * 0.5 + 0.5;
+  gl_Position = vec4(aQuad, 0.9999, 1.0);
+}
+`;
+const SKY_FS = `
+precision highp float;
+varying vec2 vUV;
+uniform float uNightFactor;
+uniform float uCamElev;
+uniform int uLookMode;
+uniform float uTime;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.5);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
+             mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+}
+
+void main() {
+  float y = clamp(vUV.y, 0.0, 1.0);
+  // Subtle Weimar dramatic cloud wisps
+  float cl = noise(vUV * vec2(4.2, 3.0) + vec2(uTime * 0.008, 0.0)) * 0.65
+           + noise(vUV * vec2(9.5, 6.0) - vec2(uTime * 0.012, 0.0)) * 0.35;
+
+  // Subterranean dark earth void when camera is underground
+  float subMask = smoothstep(-24.0, 8.0, uCamElev);
+
+  // Daylight: luminous pale silver-gray overcast sky (never blows out architecture!)
+  vec3 dayBot = vec3(0.84, 0.83, 0.80);
+  vec3 dayTop = vec3(0.50, 0.53, 0.58);
+  vec3 daySky = mix(dayBot, dayTop, pow(y, 0.72)) + (cl - 0.5) * 0.08;
+
+  // Night: velvety charcoal upper sky + soft luminous city-haze halo below (matches 004952 & 020041!)
+  vec3 nightBot = vec3(0.16, 0.17, 0.21);
+  vec3 nightTop = vec3(0.02, 0.022, 0.03);
+  float centerGlow = exp(-pow((vUV.x - 0.5) * 2.1, 2.0)) * exp(-pow((vUV.y - 0.36) * 2.6, 2.0));
+  vec3 nightSky = mix(nightBot, nightTop, pow(y, 0.65)) + vec3(0.10, 0.11, 0.13) * centerGlow + (cl - 0.5) * 0.025;
+
+  vec3 sky = mix(daySky, nightSky, uNightFactor);
+  sky = mix(vec3(0.03, 0.033, 0.04), sky, subMask);
+
+  if (uLookMode == 0) {
+    float l = dot(sky, vec3(0.3, 0.58, 0.12));
+    sky = vec3(l * 0.98, l * 0.98, l * 0.96);
+  } else if (uLookMode == 1) {
+    float l = dot(sky, vec3(0.3, 0.58, 0.12));
+    vec3 tint = mix(vec3(1.04, 0.97, 0.84), vec3(0.70, 0.82, 1.0), uNightFactor);
+    sky = vec3(l) * tint;
+  } else if (uLookMode == 2) {
+    // Kettelhut warm olive-sepia archival paper (matches 015154!)
+    float l = dot(sky, vec3(0.3, 0.58, 0.12));
+    float paper = 0.94 + 0.06 * hash(gl_FragCoord.xy * 0.45);
+    sky = mix(vec3(0.12, 0.11, 0.09), vec3(0.74, 0.68, 0.56), clamp(l * 0.92, 0.0, 1.0)) * paper;
+  }
+
+  gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
+}
+`;
+
+// --- 2. MAIN ARCHITECTURAL SHADER (Authentic Day Dark-Recessed Windows vs. Night Halation) ---
+const ARCH_VS = `
+precision highp float;
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec3 aCol;
+attribute vec4 aMat; // x=matId, y=emissive/density, z=stratum(0..4), w=provenance(0..2)
+
+uniform mat4 uVP;
+uniform mat4 uModel;
+
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vCol;
+varying vec4 vMat;
+
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormal = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+  vCol = aCol;
+  vMat = aMat;
+  gl_Position = uVP * wp;
+}
+`;
+
+const ARCH_FS = `
+precision highp float;
+
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vCol;
+varying vec4 vMat;
+
+uniform vec3 uCamPos;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform vec3 uFogCol;
+uniform float uTime;
+uniform float uNightFactor;   // 0 = crisp daylight mist, 1 = nocturnal searchlights
+uniform float uBlackout;      // 0 = normal, 1 = Heart Machine failure blackout
+uniform float uMoloch;        // 0..1 Moloch overload
+uniform float uFlood;         // 0..1 flood/revolt
+uniform float uCutaway;       // 0..1 subterranean cutaway slice
+uniform int uLookMode;        // 0=Nitrate B&W, 1=Tinted 1927, 2=Kettelhut Ink, 3=Stratigraphy
+
+uniform vec4 uLightPos[8];
+uniform vec4 uLightCol[8];
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+void main() {
+  // Subterranean cutaway slicing
+  if (uCutaway > 0.01) {
+    float cutZ = mix(340.0, -86.0, uCutaway);
+    float cutX = mix(330.0, 128.0, uCutaway);
+    if (vWorldPos.y > -10.5 && vWorldPos.z > cutZ && abs(vWorldPos.x) < cutX) discard;
+    if (vMat.z > 2.5 && vWorldPos.y < 1.5 && vWorldPos.z > cutZ - 8.0 && abs(vWorldPos.x) < cutX) discard;
+  }
+
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  float dist = length(uCamPos - vWorldPos);
+  float matId = vMat.x;
+  float emBase = vMat.y;
+  float stratum = vMat.z;
+
+  vec3 albedo = vCol;
+  vec3 emissive = vec3(0.0);
+  float specPow = 16.0;
+  float specAmt = 0.08;
+
+  // World-space architectural coordinates along facade
+  float wallU = abs(N.x) > 0.65 ? vWorldPos.z : vWorldPos.x;
+  float wallV = vWorldPos.y;
+  float isWall = 1.0 - abs(N.y);
+  // Radial coordinate for Babel's circular drum
+  float radU = atan(vWorldPos.x, vWorldPos.z + 135.0) * 52.0;
+
+  // MAT 0: Architectural Concrete / Stone Ashlar (subtle courses & vertical fluting)
+  if (matId < 0.5) {
+    float course = smoothstep(0.03, 0.10, abs(fract(wallV * 0.25) - 0.5));
+    float joint  = smoothstep(0.02, 0.07, abs(fract(wallU * 0.14) - 0.5));
+    albedo *= 0.88 + 0.12 * course * joint;
+  }
+  // MAT 1: Classic Metropolis Fine Square-Grid Skyscraper Facade (matches 001246, 001404 right, 003512!)
+  else if (matId < 1.5) {
+    if (isWall > 0.5) {
+      float fx = 0.44, fy = 0.34;
+      float cu = fract(wallU * fx);
+      float cv = fract(wallV * fy);
+      float winU = smoothstep(0.17, 0.23, cu) * smoothstep(0.83, 0.77, cu);
+      float winV = smoothstep(0.19, 0.26, cv) * smoothstep(0.84, 0.77, cv);
+      float mull = 1.0 - 0.65 * smoothstep(0.45, 0.49, cu) * smoothstep(0.55, 0.51, cu);
+      float winMask = winU * winV * mull;
+      albedo = mix(albedo * 1.02, albedo * 0.13, winMask);
+      albedo *= 0.92 + 0.08 * sin(wallV * fy * 6.283);
+
+      vec2 wIdx = floor(vec2(wallU * fx, wallV * fy));
+      float wRand = hash21(wIdx + floor(vWorldPos.z * 0.04));
+      float nightOn = smoothstep(0.35, 0.88, uNightFactor);
+      float lit = step(0.56, wRand) * winMask * nightOn * (1.0 - uBlackout * 0.94);
+      float brightness = 0.40 + 0.70 * hash21(wIdx + 17.3);
+      emissive += vec3(1.0, 0.93, 0.78) * lit * brightness * max(emBase, 0.58);
+    } else {
+      albedo *= 0.84;
+    }
+    specPow = 18.0; specAmt = 0.10;
+  }
+  // MAT 2: Workers' City Tenement Concrete
+  else if (matId < 2.5) {
+    if (isWall > 0.5) {
+      float cu = fract(wallU * 0.48), cv = fract(wallV * 0.38);
+      float win = step(0.28, cu) * step(cu, 0.72) * step(0.28, cv) * step(cv, 0.72);
+      albedo = mix(albedo * 0.95, albedo * 0.16, win);
+      vec2 idx = floor(vec2(wallU * 0.48, wallV * 0.38));
+      float wlit = step(0.60, hash21(idx)) * win * (1.0 - uBlackout * 0.88);
+      emissive += vec3(0.90, 0.84, 0.68) * wlit * 0.48;
+    }
+  }
+  // MAT 3: Gothic Cathedral Sandstone & Tracery
+  else if (matId < 3.5) {
+    float rib = smoothstep(0.05, 0.13, abs(fract(wallU * 0.38) - 0.5));
+    float stone = 0.84 + 0.16 * sin(wallV * 2.1 + sin(wallU * 0.7));
+    albedo *= stone * (0.84 + 0.16 * rib);
+    if (emBase > 0.2) emissive += vec3(0.96, 0.76, 0.44) * emBase * (0.35 + 0.75*uNightFactor) * (1.0 - uBlackout * 0.6);
+  }
+  // MAT 4: Rotwang's Medieval Half-Timbered Cottage
+  else if (matId < 4.5) {
+    if (isWall > 0.5 && vWorldPos.y < 14.5) {
+      float beamV = step(0.85, fract(wallU * 0.38));
+      float beamH = step(0.85, fract(wallV * 0.28));
+      float diag  = step(0.90, fract((wallU + wallV) * 0.24));
+      albedo = mix(albedo, vec3(0.12, 0.09, 0.07), clamp(beamV + beamH + diag * 0.7, 0.0, 1.0));
+    } else {
+      albedo *= 0.80 + 0.20 * fract(wallV * 1.5);
+    }
+  }
+  // MAT 5: Industrial Riveted Steel, Lattice Trusses & Machinery
+  else if (matId < 5.5) {
+    float plate = smoothstep(0.03, 0.08, abs(fract(wallU * 0.5) - 0.5)) *
+                  smoothstep(0.03, 0.08, abs(fract(wallV * 0.5) - 0.5));
+    albedo *= 0.78 + 0.22 * plate;
+    specPow = 44.0; specAmt = 0.36;
+  }
+  // MAT 6: Emissive Beacons / Neon Signs / Moloch / Pentagram / Headlights
+  else if (matId < 6.5) {
+    float pulse = 0.90 + 0.10 * sin(uTime * 3.5 + vWorldPos.y * 0.2);
+    float nightBoost = (vWorldPos.y > -5.0 && emBase < 1.5) ? (0.28 + 0.98 * uNightFactor) : 1.0;
+    float blackoutScale = (vWorldPos.y > -10.0) ? (1.0 - uBlackout * 0.85) : 1.0;
+    emissive += albedo * max(emBase, 0.9) * 1.28 * pulse * nightBoost * blackoutScale;
+  }
+  // MAT 7: Conservatory Glass / Fountain & Flood Water
+  else if (matId < 7.5) {
+    float ripple = sin(vWorldPos.x * 0.7 + uTime * 2.4) * cos(vWorldPos.z * 0.7 - uTime * 2.1);
+    N = normalize(N + vec3(ripple * 0.06, 0.0, ripple * 0.06));
+    specPow = 64.0; specAmt = 0.65;
+    if (emBase > 0.1) emissive += albedo * emBase * 0.40 * (0.35 + 0.65*uNightFactor) * (1.0 - uBlackout * 0.85);
+  }
+  // MAT 8: Catacomb Rock & Subterranean Earth
+  else if (matId < 8.5) {
+    float grain = sin(vWorldPos.x * 0.45) * cos(vWorldPos.y * 0.55) * sin(vWorldPos.z * 0.45);
+    albedo *= 0.80 + 0.24 * grain;
+  }
+  // MAT 9: Stadium Classical Limestone
+  else if (matId < 9.5) {
+    albedo *= 0.90 + 0.10 * cos(wallU * 2.8);
+    specPow = 18.0; specAmt = 0.12;
+  }
+  // MAT 10: NEW TOWER OF BABEL — Tall Cathedral-Like Vertical Fluted Window Bays (matches 003512 & 004952!)
+  else if (matId < 10.5) {
+    if (isWall > 0.5) {
+      float slitU = fract(radU * 0.34);
+      float tierV = fract(wallV * 0.075);
+      float slit = smoothstep(0.20, 0.28, slitU) * smoothstep(0.80, 0.72, slitU);
+      float bay  = smoothstep(0.10, 0.16, tierV) * smoothstep(0.92, 0.86, tierV);
+      float fineFloor = smoothstep(0.14, 0.22, fract(wallV * 0.36));
+      float winMask = slit * bay * fineFloor;
+      albedo = mix(albedo * 1.02, albedo * 0.16, winMask);
+      vec2 bIdx = floor(vec2(radU * 0.34, wallV * 0.36));
+      float bLit = step(0.48, hash21(bIdx)) * winMask * smoothstep(0.32, 0.86, uNightFactor) * (1.0 - uBlackout * 0.92);
+      emissive += vec3(0.98, 0.92, 0.80) * bLit * 0.78;
+    } else {
+      float rDist = length(vWorldPos.xz - vec2(0.0, -135.0));
+      float ringLine = smoothstep(0.03, 0.09, abs(fract(rDist * 0.12) - 0.5));
+      albedo *= 0.86 + 0.14 * ringLine;
+    }
+    specPow = 20.0; specAmt = 0.12;
+  }
+  // MAT 11: Horizontal Glass-Grid & Banded Cantilever Skyscraper
+  else {
+    if (isWall > 0.5) {
+      float cu = fract(wallU * 0.32), cv = fract(wallV * 0.42);
+      float band = smoothstep(0.22, 0.30, cv) * smoothstep(0.84, 0.76, cv);
+      float pane = smoothstep(0.10, 0.16, cu) * smoothstep(0.90, 0.84, cu);
+      float winMask = band * pane;
+      albedo = mix(albedo * 1.02, albedo * 0.14, winMask);
+      vec2 idx = floor(vec2(wallU * 0.32, wallV * 0.42));
+      float lit = step(0.56, hash21(idx)) * winMask * smoothstep(0.35, 0.88, uNightFactor) * (1.0 - uBlackout * 0.92);
+      emissive += vec3(1.0, 0.92, 0.76) * lit * 0.82;
+    }
+  }
+
+  if (uLookMode == 3) {
+    vec3 st = vec3(0.74);
+    if (stratum < 0.5) st = vec3(0.88, 0.62, 0.42);
+    else if (stratum < 1.5) st = vec3(0.55, 0.68, 0.84);
+    else if (stratum < 2.5) st = vec3(0.86, 0.52, 0.46);
+    else if (stratum < 3.5) st = vec3(0.74, 0.82, 0.62);
+    else st = vec3(0.88, 0.86, 0.78);
+    albedo = mix(albedo, st * (0.55 + 0.45 * dot(albedo, vec3(0.333))), 0.56);
+  }
+
+  // --- CALIBRATED UFA CHIAROSCURO LIGHTING (Deep Velvet Shadows + Crisp Sunlit Edges!) ---
+  float aboveGround = smoothstep(-14.0, 2.0, vWorldPos.y);
+  float keyDot = max(dot(N, uSunDir), 0.0);
+  float keyTerm = pow(keyDot, 0.95) * aboveGround;
+
+  vec3 fillDir = normalize(vec3(-uSunDir.x, 0.28, -uSunDir.z));
+  float fillDot = max(dot(N, fillDir), 0.0) * mix(0.16, 0.12, uNightFactor) * aboveGround;
+
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambDay = mix(vec3(0.10, 0.105, 0.115), vec3(0.27, 0.28, 0.30), hemi);
+  vec3 ambNight = mix(vec3(0.035, 0.04, 0.05), vec3(0.085, 0.09, 0.115), hemi);
+  vec3 ambSub = mix(vec3(0.055, 0.06, 0.075), vec3(0.14, 0.15, 0.18), hemi) * (1.0 + uCutaway * 0.45);
+  vec3 ambient = mix(ambSub, mix(ambDay, ambNight, uNightFactor), aboveGround);
+
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), specPow) * specAmt * aboveGround;
+
+  vec3 litColor = albedo * (ambient + uSunCol * keyTerm + uSunCol * fillDot) + uSunCol * spec;
+
+  for (int i = 0; i < 8; i++) {
+    vec3 lVec = uLightPos[i].xyz - vWorldPos;
+    float lDist = length(lVec);
+    float rad = uLightPos[i].w;
+    if (lDist < rad && uLightCol[i].w > 0.001) {
+      vec3 L = lVec / max(lDist, 0.001);
+      float att = pow(1.0 - lDist / rad, 1.8) * uLightCol[i].w;
+      float ndl = max(dot(N, L), 0.16);
+      vec3 lh = normalize(L + V);
+      float lsp = pow(max(dot(N, lh), 0.0), specPow) * specAmt * 0.6;
+      litColor += (albedo * ndl + lsp) * uLightCol[i].rgb * att;
+    }
+  }
+
+  float canyonAO = smoothstep(-8.0, 95.0, vWorldPos.y);
+  litColor *= mix(mix(0.68, 0.94, uNightFactor), 1.02, canyonAO * aboveGround + (1.0 - aboveGround) * 0.92);
+  litColor += emissive;
+
+  // Atmospheric Perspective Mist (recedes Babel smoothly without washing out foreground!)
+  float fogStart = 85.0;
+  float fogDensity = mix(0.00155, 0.00145, uNightFactor);
+  float heightFalloff = exp(-max(vWorldPos.y - 30.0, 0.0) * 0.0022);
+  float fogAmt = 1.0 - exp(-max(dist - fogStart, 0.0) * fogDensity * (0.55 + 0.55 * heightFalloff));
+  fogAmt = clamp(fogAmt, 0.0, mix(0.62, 0.64, uNightFactor)) * mix(0.4, 1.0, aboveGround);
+  vec3 fogC = mix(vec3(0.035, 0.04, 0.05), uFogCol, aboveGround);
+  vec3 col = mix(litColor, fogC, fogAmt);
+
+  // Film Stock Grading (Reinhard-like gentle shoulder before contrast curve so highlights stay sculpted!)
+  col = col / (col + vec3(0.32)) * 1.24;
+
+  if (uLookMode == 0) {
+    float lum = clamp(dot(col, vec3(0.28, 0.59, 0.13)), 0.0, 1.0);
+    // Rich silver-nitrate contrast preserving darks & delicate highlights
+    lum = lum * lum * (3.0 - 2.0 * lum) * 0.48 + lum * 0.52;
+    col = mix(vec3(0.03, 0.032, 0.038), vec3(0.96, 0.95, 0.93), lum);
+  } else if (uLookMode == 1) {
+    float lum = clamp(dot(col, vec3(0.28, 0.59, 0.13)), 0.0, 1.0);
+    vec3 tintDay = vec3(1.04, 0.96, 0.82);
+    vec3 tintNight = vec3(0.66, 0.80, 1.02);
+    vec3 tintSub = (vWorldPos.y < -105.0) ? vec3(1.14, 0.82, 0.48) : vec3(0.74, 0.82, 0.92);
+    vec3 baseTint = mix(tintSub, mix(tintDay, tintNight, uNightFactor), aboveGround);
+    if (uMoloch > 0.2 && vWorldPos.y < -5.0) baseTint = mix(baseTint, vec3(1.18, 0.56, 0.34), uMoloch * 0.65);
+    col = mix(col * 0.34, vec3(lum) * baseTint, 0.76);
+  } else if (uLookMode == 2) {
+    // Kettelhut Sepia Charcoal & Warm Chalk Gouache (deep black ink shadows + warm parchment midtones!)
+    float lum = clamp(dot(col, vec3(0.30, 0.58, 0.12)), 0.0, 1.0);
+    lum = pow(lum, 1.18);
+    float edge = pow(1.0 - abs(dot(N, V)), 2.8) * 0.10;
+    float paper = 0.94 + 0.06 * hash21(gl_FragCoord.xy * 0.45);
+    col = mix(vec3(0.07, 0.065, 0.055), vec3(0.88, 0.83, 0.68), clamp(lum + edge, 0.0, 1.0)) * paper;
+  }
+
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+// --- 3. SOFT FRESNEL-FEATHERED VOLUMETRIC SHADER (Searchlights, Arcs, Steam, Pyre) ---
+const VOL_VS = `
+precision highp float;
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec4 aCol;
+uniform mat4 uVP;
+uniform mat4 uModel;
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec4 vCol;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormal = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+  vCol = aCol;
+  gl_Position = uVP * wp;
+}
+`;
+const VOL_FS = `
+precision highp float;
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec4 vCol;
+uniform vec3 uCamPos;
+uniform int uLookMode;
+uniform float uAlphaScale;
+uniform float uSoftEdge;
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  // Smooth volumetric radial feathering so searchlights have zero hard geometric edges!
+  float fresnel = mix(1.0, pow(abs(dot(N, V)), 1.55), uSoftEdge);
+  vec3 c = vCol.rgb;
+  if (uLookMode == 0) {
+    float l = dot(c, vec3(0.3, 0.58, 0.12));
+    c = vec3(l * 0.98, l * 0.98, l * 1.0);
+  } else if (uLookMode == 2) {
+    float l = dot(c, vec3(0.3, 0.58, 0.12));
+    c = vec3(l * 0.94, l * 0.88, l * 0.74);
+  }
+  gl_FragColor = vec4(c, vCol.a * uAlphaScale * fresnel);
+}
+`;
+
+const skyProg  = createProgram(SKY_VS, SKY_FS);
+const archProg = createProgram(ARCH_VS, ARCH_FS);
+const volProg  = createProgram(VOL_VS, VOL_FS);
+
+const skyLoc = {
+  aQuad: gl.getAttribLocation(skyProg, "aQuad"),
+  uNightFactor: gl.getUniformLocation(skyProg, "uNightFactor"),
+  uCamElev: gl.getUniformLocation(skyProg, "uCamElev"),
+  uLookMode: gl.getUniformLocation(skyProg, "uLookMode"),
+  uTime: gl.getUniformLocation(skyProg, "uTime")
+};
+const skyQuadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+const archLoc = {
+  aPos: gl.getAttribLocation(archProg, "aPos"),
+  aNorm: gl.getAttribLocation(archProg, "aNorm"),
+  aCol: gl.getAttribLocation(archProg, "aCol"),
+  aMat: gl.getAttribLocation(archProg, "aMat"),
+  uVP: gl.getUniformLocation(archProg, "uVP"),
+  uModel: gl.getUniformLocation(archProg, "uModel"),
+  uCamPos: gl.getUniformLocation(archProg, "uCamPos"),
+  uSunDir: gl.getUniformLocation(archProg, "uSunDir"),
+  uSunCol: gl.getUniformLocation(archProg, "uSunCol"),
+  uFogCol: gl.getUniformLocation(archProg, "uFogCol"),
+  uTime: gl.getUniformLocation(archProg, "uTime"),
+  uNightFactor: gl.getUniformLocation(archProg, "uNightFactor"),
+  uBlackout: gl.getUniformLocation(archProg, "uBlackout"),
+  uMoloch: gl.getUniformLocation(archProg, "uMoloch"),
+  uFlood: gl.getUniformLocation(archProg, "uFlood"),
+  uCutaway: gl.getUniformLocation(archProg, "uCutaway"),
+  uLookMode: gl.getUniformLocation(archProg, "uLookMode"),
+  uLightPos: gl.getUniformLocation(archProg, "uLightPos"),
+  uLightCol: gl.getUniformLocation(archProg, "uLightCol")
+};
+
+const volLoc = {
+  aPos: gl.getAttribLocation(volProg, "aPos"),
+  aNorm: gl.getAttribLocation(volProg, "aNorm"),
+  aCol: gl.getAttribLocation(volProg, "aCol"),
+  uVP: gl.getUniformLocation(volProg, "uVP"),
+  uModel: gl.getUniformLocation(volProg, "uModel"),
+  uCamPos: gl.getUniformLocation(volProg, "uCamPos"),
+  uLookMode: gl.getUniformLocation(volProg, "uLookMode"),
+  uAlphaScale: gl.getUniformLocation(volProg, "uAlphaScale"),
+  uSoftEdge: gl.getUniformLocation(volProg, "uSoftEdge")
+};
+
+/* ============================================================================
+   SECTION C: CHUNKED ARCHITECTURAL MESH BUILDER (With True Star-Wing, Lattice,
+              Curved Boulevard, Chamfered Prism & Arch Primitives)
+   ============================================================================ */
+class MeshBuilder {
+  constructor() { this.chunks = []; this._newChunk(); }
+  _newChunk() { this.cur = { pos:[], norm:[], col:[], mat:[], idx:[], count:0 }; this.chunks.push(this.cur); }
+  _ensure(n) { if (this.cur.count + n > 58000) this._newChunk(); }
+  addTri(p0, p1, p2, col, mat) {
+    this._ensure(3);
+    const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+    const vx=p2[0]-p0[0], vy=p2[1]-p0[1], vz=p2[2]-p0[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+    const c = this.cur, base = c.count, pts = [p0, p1, p2];
+    for (let i=0;i<3;i++) {
+      c.pos.push(pts[i][0],pts[i][1],pts[i][2]);
+      c.norm.push(nx,ny,nz); c.col.push(col[0],col[1],col[2]);
+      c.mat.push(mat[0],mat[1],mat[2],mat[3]);
+    }
+    c.idx.push(base, base+1, base+2); c.count += 3;
+  }
+  addQuad(p0, p1, p2, p3, col, mat) {
+    this._ensure(4);
+    const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+    const vx=p2[0]-p0[0], vy=p2[1]-p0[1], vz=p2[2]-p0[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+    const c = this.cur, base = c.count, pts = [p0, p1, p2, p3];
+    for (let i=0;i<4;i++) {
+      c.pos.push(pts[i][0],pts[i][1],pts[i][2]);
+      c.norm.push(nx,ny,nz); c.col.push(col[0],col[1],col[2]);
+      c.mat.push(mat[0],mat[1],mat[2],mat[3]);
+    }
+    c.idx.push(base, base+1, base+2, base, base+2, base+3); c.count += 4;
+  }
+  addBox(cx, cy, cz, w, h, d, col, mat, rotY = 0) {
+    const hw=w*0.5, hh=h*0.5, hd=d*0.5, cr=Math.cos(rotY), sr=Math.sin(rotY);
+    const pt = (x,y,z) => [cx + x*cr - z*sr, cy + y, cz + x*sr + z*cr];
+    const v000=pt(-hw,-hh,-hd), v100=pt(hw,-hh,-hd), v110=pt(hw,hh,-hd), v010=pt(-hw,hh,-hd);
+    const v001=pt(-hw,-hh, hd), v101=pt(hw,-hh, hd), v111=pt(hw,hh, hd), v011=pt(-hw,hh, hd);
+    this.addQuad(v001,v101,v111,v011,col,mat); this.addQuad(v100,v000,v010,v110,col,mat);
+    this.addQuad(v101,v100,v110,v111,col,mat); this.addQuad(v000,v001,v011,v010,col,mat);
+    this.addQuad(v011,v111,v110,v010,col,mat); this.addQuad(v000,v100,v101,v001,col,mat);
+  }
+  // Arbitrary 3D strut beam connecting point A to point B (for A-frame piers, steel X-trusses, diagonal viaducts!)
+  addBeam(p0, p1, w, h, col, mat) {
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], dz=p1[2]-p0[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return;
+    const fx=dx/len, fy=dy/len, fz=dz/len;
+    // Build orthonormal basis (right, up) perpendicular to F
+    let ux=0, uy=1, uz=0;
+    if (Math.abs(fy) > 0.94) { ux=1; uy=0; uz=0; }
+    let rx = uy*fz - uz*fy, ry = uz*fx - ux*fz, rz = ux*fy - uy*fx;
+    let rl = Math.hypot(rx, ry, rz) || 1; rx/=rl; ry/=rl; rz/=rl;
+    ux = fy*rz - fz*ry; uy = fz*rx - fx*rz; uz = fx*ry - fy*rx;
+    const hw = w*0.5, hh = h*0.5;
+    const o = (p, sx, sy) => [p[0]+rx*sx+ux*sy, p[1]+ry*sx+uy*sy, p[2]+rz*sx+uz*sy];
+    const a0=o(p0,-hw,-hh), a1=o(p0,hw,-hh), a2=o(p0,hw,hh), a3=o(p0,-hw,hh);
+    const b0=o(p1,-hw,-hh), b1=o(p1,hw,-hh), b2=o(p1,hw,hh), b3=o(p1,-hw,hh);
+    this.addQuad(a1,b1,b2,a2,col,mat);
+    this.addQuad(b0,a0,a3,b3,col,mat);
+    this.addQuad(a3,a2,b2,b3,col,mat);
+    this.addQuad(b0,b1,a1,a0,col,mat);
+    this.addQuad(a0,a1,a2,a3,col,mat);
+    this.addQuad(b1,b0,b3,b2,col,mat);
+  }
+  addTaperBox(cx, y0, cz, w0, d0, w1, d1, h, col, mat, rotY = 0) {
+    const hw0=w0*0.5, hd0=d0*0.5, hw1=w1*0.5, hd1=d1*0.5, cr=Math.cos(rotY), sr=Math.sin(rotY);
+    const pt = (x,y,z) => [cx + x*cr - z*sr, y, cz + x*sr + z*cr];
+    const b0=pt(-hw0,y0,-hd0), b1=pt(hw0,y0,-hd0), b2=pt(hw0,y0,hd0), b3=pt(-hw0,y0,hd0);
+    const t0=pt(-hw1,y0+h,-hd1), t1=pt(hw1,y0+h,-hd1), t2=pt(hw1,y0+h,hd1), t3=pt(-hw1,y0+h,hd1);
+    this.addQuad(b3,b2,t2,t3,col,mat); this.addQuad(b1,b0,t0,t1,col,mat);
+    this.addQuad(b2,b1,t1,t2,col,mat); this.addQuad(b0,b3,t3,t0,col,mat);
+    this.addQuad(t3,t2,t1,t0,col,mat); this.addQuad(b0,b1,b2,b3,col,mat);
+  }
+  addCylinder(cx, y0, cz, rBot, rTop, h, segs, col, mat, openEnds = false, phase = 0) {
+    const y1 = y0 + h;
+    for (let i = 0; i < segs; i++) {
+      const a0 = phase + (i / segs) * Math.PI * 2;
+      const a1 = phase + ((i + 1) / segs) * Math.PI * 2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const p0=[cx+c0*rBot,y0,cz+s0*rBot], p1=[cx+c1*rBot,y0,cz+s1*rBot];
+      const p2=[cx+c1*rTop,y1,cz+s1*rTop], p3=[cx+c0*rTop,y1,cz+s0*rTop];
+      this.addQuad(p1, p0, p3, p2, col, mat);
+      if (!openEnds) {
+        if (rTop > 0.01) this.addTri([cx,y1,cz], p2, p3, col, mat);
+        if (rBot > 0.01) this.addTri([cx,y0,cz], p0, p1, col, mat);
+      }
+    }
+  }
+  // Extruded arbitrary 2D polygon (for the 5-pointed star airfield deck & chamfered hexagons!)
+  addPolyExtrude(cx, y0, cz, pts2D, h, col, mat, scaleTop = 1.0) {
+    const n = pts2D.length, y1 = y0 + h;
+    for (let i = 0; i < n; i++) {
+      const a = pts2D[i], b = pts2D[(i + 1) % n];
+      const p0=[cx+a[0], y0, cz+a[1]], p1=[cx+b[0], y0, cz+b[1]];
+      const p2=[cx+b[0]*scaleTop, y1, cz+b[1]*scaleTop], p3=[cx+a[0]*scaleTop, y1, cz+a[1]*scaleTop];
+      this.addQuad(p1, p0, p3, p2, col, mat);
+      this.addTri([cx, y1, cz], p2, p3, col, mat);
+      this.addTri([cx, y0, cz], p0, p1, col, mat);
+    }
+  }
+  addDome(cx, y0, cz, rx, ry, rz, segs, rings, col, mat) {
+    for (let r = 0; r < rings; r++) {
+      const phi0=(r/rings)*Math.PI*0.5, phi1=((r+1)/rings)*Math.PI*0.5;
+      const cy0=Math.sin(phi0)*ry, cr0=Math.cos(phi0), cy1=Math.sin(phi1)*ry, cr1=Math.cos(phi1);
+      for (let i = 0; i < segs; i++) {
+        const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+        this.addQuad(
+          [cx+Math.cos(a1)*cr0*rx, y0+cy0, cz+Math.sin(a1)*cr0*rz],
+          [cx+Math.cos(a0)*cr0*rx, y0+cy0, cz+Math.sin(a0)*cr0*rz],
+          [cx+Math.cos(a0)*cr1*rx, y0+cy1, cz+Math.sin(a0)*cr1*rz],
+          [cx+Math.cos(a1)*cr1*rx, y0+cy1, cz+Math.sin(a1)*cr1*rz],
+          col, mat
+        );
+      }
+    }
+  }
+  addArchSpan(cx, yBase, cz, spanW, pierW, archH, crownH, thick, segs, col, mat, rotY = 0, pointed = false) {
+    const cr=Math.cos(rotY), sr=Math.sin(rotY);
+    const pt = (x,y,z) => [cx + x*cr - z*sr, yBase + y, cz + x*sr + z*cr];
+    const halfSpan = spanW*0.5, hz = thick*0.5, springH = archH*0.45, archRise = archH-springH, topY = archH+crownH;
+    const addLocalBox = (lx, ly, lw, lh) => {
+      const x0=lx-lw*0.5, x1=lx+lw*0.5, y0=ly, y1=ly+lh;
+      this.addQuad(pt(x0,y0,hz),pt(x1,y0,hz),pt(x1,y1,hz),pt(x0,y1,hz),col,mat);
+      this.addQuad(pt(x1,y0,-hz),pt(x0,y0,-hz),pt(x0,y1,-hz),pt(x1,y1,-hz),col,mat);
+      this.addQuad(pt(x1,y0,hz),pt(x1,y0,-hz),pt(x1,y1,-hz),pt(x1,y1,hz),col,mat);
+      this.addQuad(pt(x0,y0,-hz),pt(x0,y0,hz),pt(x0,y1,hz),pt(x0,y1,-hz),col,mat);
+      this.addQuad(pt(x0,y1,hz),pt(x1,y1,hz),pt(x1,y1,-hz),pt(x0,y1,-hz),col,mat);
+    };
+    addLocalBox(-(halfSpan+pierW*0.5), 0, pierW, topY);
+    addLocalBox( (halfSpan+pierW*0.5), 0, pierW, topY);
+    for (let i = 0; i < segs; i++) {
+      const t0=i/segs, t1=(i+1)/segs, a0=Math.PI*(1-t0), a1=Math.PI*(1-t1);
+      const x0=Math.cos(a0)*halfSpan, x1=Math.cos(a1)*halfSpan;
+      let y0, y1;
+      if (pointed) {
+        y0 = springH + Math.pow(1 - Math.abs(x0/halfSpan), 0.72) * archRise;
+        y1 = springH + Math.pow(1 - Math.abs(x1/halfSpan), 0.72) * archRise;
+      } else {
+        y0 = springH + Math.sin(a0)*archRise; y1 = springH + Math.sin(a1)*archRise;
+      }
+      this.addQuad(pt(x0,y0,hz), pt(x1,y1,hz), pt(x1,topY,hz), pt(x0,topY,hz), col, mat);
+      this.addQuad(pt(x1,y1,-hz), pt(x0,y0,-hz), pt(x0,topY,-hz), pt(x1,topY,-hz), col, mat);
+      this.addQuad(pt(x0,topY,hz), pt(x1,topY,hz), pt(x1,topY,-hz), pt(x0,topY,-hz), col, mat);
+      this.addQuad(pt(x0,y0,-hz), pt(x1,y1,-hz), pt(x1,y1,hz), pt(x0,y0,hz), col, mat);
+    }
+  }
+  addGableRoof(cx, yBase, cz, w, ridgeH, len, col, mat, rotY = 0) {
+    const cr=Math.cos(rotY), sr=Math.sin(rotY);
+    const pt = (x,y,z) => [cx + x*cr - z*sr, yBase + y, cz + x*sr + z*cr];
+    const hw=w*0.5, hl=len*0.5;
+    const fl=pt(-hw,0,hl), fr=pt(hw,0,hl), ft=pt(0,ridgeH,hl);
+    const bl=pt(-hw,0,-hl), br=pt(hw,0,-hl), bt=pt(0,ridgeH,-hl);
+    this.addQuad(fr,br,bt,ft,col,mat); this.addQuad(bl,fl,ft,bt,col,mat);
+    this.addTri(fl,fr,ft,col,mat); this.addTri(br,bl,bt,col,mat);
+  }
+  addStairs(cx, y0, cz, w, h, d, steps, col, mat, rotY = 0) {
+    const sh=h/steps, sd=d/steps, cr=Math.cos(rotY), sr=Math.sin(rotY);
+    for (let i = 0; i < steps; i++) {
+      const lz = -d*0.5 + (i+0.5)*sd, stepH = (i+1)*sh;
+      this.addBox(cx - lz*sr, y0 + stepH*0.5, cz + lz*cr, w, stepH, sd*1.05, col, mat, rotY);
+    }
+  }
+  upload() {
+    return this.chunks.map(c => {
+      const mk = (arr, tgt) => {
+        const b = gl.createBuffer(); gl.bindBuffer(tgt, b);
+        gl.bufferData(tgt, tgt===gl.ELEMENT_ARRAY_BUFFER ? new Uint16Array(arr) : new Float32Array(arr), gl.STATIC_DRAW);
+        return b;
+      };
+      return {
+        posBuf: mk(c.pos, gl.ARRAY_BUFFER), normBuf: mk(c.norm, gl.ARRAY_BUFFER),
+        colBuf: mk(c.col, gl.ARRAY_BUFFER), matBuf: mk(c.mat, gl.ARRAY_BUFFER),
+        idxBuf: mk(c.idx, gl.ELEMENT_ARRAY_BUFFER), indexCount: c.idx.length
+      };
+    });
+  }
+}
+
+function drawChunks(chunks, modelMat) {
+  gl.uniformMatrix4fv(archLoc.uModel, false, modelMat);
+  for (let i = 0; i < chunks.length; i++) {
+    const c = chunks[i];
+    if (!c.indexCount) continue;
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.posBuf);  gl.vertexAttribPointer(archLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.normBuf); gl.vertexAttribPointer(archLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.colBuf);  gl.vertexAttribPointer(archLoc.aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.matBuf);  gl.vertexAttribPointer(archLoc.aMat, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.idxBuf);
+    gl.drawElements(gl.TRIANGLES, c.indexCount, gl.UNSIGNED_SHORT, 0);
+  }
+}
+
+class VolBuilder {
+  constructor() { this.pos=[]; this.norm=[]; this.col=[]; }
+  addCone(len, r0, r1, segs, col0, col1) {
+    for (let i = 0; i < segs; i++) {
+      const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const n0=[c0,0,s0], n1=[c1,0,s1];
+      const p0=[c0*r0,0,s0*r0], p1=[c1*r0,0,s1*r0], p2=[c1*r1,len,s1*r1], p3=[c0*r1,len,s0*r1];
+      this._tri(p0,p1,p2, n0,n1,n1, col0,col0,col1);
+      this._tri(p0,p2,p3, n0,n1,n0, col0,col1,col1);
+    }
+  }
+  addRing(rIn, rOut, segs, col) {
+    const up = [0,1,0];
+    for (let i = 0; i < segs; i++) {
+      const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      this._tri([c0*rIn,0,s0*rIn],[c0*rOut,0,s0*rOut],[c1*rOut,0,s1*rOut], up,up,up, col,col,col);
+      this._tri([c0*rIn,0,s0*rIn],[c1*rOut,0,s1*rOut],[c1*rIn,0,s1*rIn], up,up,up, col,col,col);
+    }
+  }
+  _tri(a,b,c, na,nb,nc, ca,cb,cc) {
+    this.pos.push(...a, ...b, ...c);
+    this.norm.push(...na, ...nb, ...nc);
+    this.col.push(...ca, ...cb, ...cc);
+  }
+  upload() {
+    const mk = arr => { const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW); return b; };
+    return { posBuf:mk(this.pos), normBuf:mk(this.norm), colBuf:mk(this.col), vertCount:this.pos.length/3 };
+  }
+}
+
+/* ============================================================================
+   SECTION D: FILM-FAITHFUL FIVE-STRATUM METROPOLIS ARCHITECTURE
+   ============================================================================ */
+const worldBuilder = new MeshBuilder();
+
+// Calibrated Limestone / Concrete / Deep Charcoal Palette (Matches 1927 UFA Silver-Nitrate Stills!)
+const C_PALE       = [0.72, 0.72, 0.70];
+const C_CONCRETE   = [0.54, 0.55, 0.57];
+const C_CONC_MID   = [0.36, 0.37, 0.40];
+const C_CONC_DARK  = [0.16, 0.17, 0.20];
+const C_BABEL      = [0.76, 0.75, 0.72];
+const C_BABEL_RIB  = [0.58, 0.58, 0.56];
+const C_STEEL      = [0.20, 0.22, 0.26];
+const C_BRASS      = [0.70, 0.58, 0.36];
+const C_SANDSTONE  = [0.58, 0.54, 0.46];
+const C_GOTH_ROOF  = [0.19, 0.22, 0.25];
+const C_PLASTER    = [0.72, 0.68, 0.59];
+const C_THATCH     = [0.22, 0.16, 0.12];
+const C_MARBLE     = [0.80, 0.79, 0.75];
+const C_TRACK      = [0.44, 0.35, 0.29];
+const C_FOLIAGE    = [0.20, 0.31, 0.21];
+const C_GLASS      = [0.58, 0.70, 0.78];
+const C_WATER      = [0.20, 0.30, 0.38];
+const C_WORKERS    = [0.32, 0.33, 0.36];
+const C_ROCK       = [0.25, 0.22, 0.20];
+const C_WOOD       = [0.20, 0.14, 0.10];
+const C_GLOW_WARM  = [1.00, 0.90, 0.68];
+const C_GLOW_GOLD  = [1.00, 0.80, 0.42];
+const C_GLOW_MOLOCH= [1.00, 0.46, 0.20];
+const C_GLOW_ARC   = [0.74, 0.92, 1.00];
+
+const M = (id, em, str, prov = 0) => [id, em, str, prov];
+
+/* ----------------------------------------------------------------------------
+   1. THE TRUE NEW TOWER OF BABEL (NEUER TURM BABEL) — (0, 0, -135)
+      Directly reconstructed from Kettelhut's overhead gouache (015154),
+      aerial model (015059), daylight film vista (003512 / 001404), and
+      nocturnal searchlight vista (004952):
+      - Colossal circular 20-sided citadel drum with vertical cathedral slits
+      - 5 massive stepped radial buttresses (72° apart) curving outward into the
+        iconic FIVE-POINTED STAR CANTILEVERED AIRFIELD DECK!
+      - Concentric 3-tier circular stepped crown + 8 vertical summit masts!
+   ---------------------------------------------------------------------------- */
+function buildNewTowerOfBabel(b) {
+  const bx = 0, bz = -135;
+  const matBabel = M(10, 0.95, 4, 0);
+  const matRib   = M(0, 0.0, 4, 0);
+
+  // Monumental Broad Circular Plinth & Lower Cathedral-Bay Drum (Y = 0..176)
+  b.addCylinder(bx, 0, bz, 78, 66, 94, 20, C_BABEL, matBabel);
+  b.addCylinder(bx, 94, bz, 66, 56, 84, 20, C_BABEL, matBabel);
+  // Stepped Horizontal Mid-Collar Terraces (iconic stepped rings in 003512 & 004952!)
+  b.addCylinder(bx, 174, bz, 62, 57, 10, 20, C_BABEL_RIB, matRib);
+  b.addCylinder(bx, 184, bz, 55, 51, 9,  20, C_BABEL, matRib);
+  b.addCylinder(bx, 193, bz, 49, 46, 9,  20, C_BABEL_RIB, matRib);
+
+  // Upper Faceted Drum beneath the Star Wings (Y = 202..282)
+  b.addCylinder(bx, 202, bz, 45, 43, 80, 20, C_BABEL, matBabel);
+
+  // FIVE RADIAL STEPPED BUTTRESS FIN-SPINES (exact 5-fold symmetry of 003512, 004952, 015059 & 015154!)
+  // Oriented with point 0 facing North (-Z), so two bold star-wings flare symmetrically left/right
+  // and two forward-splayed buttress piers frame the grand central south-facing cathedral window bay!
+  const starAngleOffset = -Math.PI * 0.5;
+  for (let k = 0; k < 5; k++) {
+    const a = starAngleOffset + (k / 5) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const rotY = Math.atan2(ca, sa); // aligns box +Z along (ca, sa)
+
+    // 4 massive stepped buttress ribs climbing the lower drum (exact silhouette of 015059!)
+    const buttressSteps = [
+      { y:   0, h: 112, r: 76, w: 18, d: 24 },
+      { y:  95, h:  92, r: 64, w: 15, d: 20 },
+      { y: 165, h:  62, r: 53, w: 13, d: 16 },
+      { y: 205, h:  75, r: 46, w: 11, d: 13 }
+    ];
+    for (const s of buttressSteps) {
+      b.addTaperBox(bx + ca*s.r, s.y, bz + sa*s.r, s.w, s.d, s.w*0.78, s.d*0.78, s.h, C_BABEL_RIB, matRib, rotY);
+    }
+
+    // Sweeping Curved Corbel Bracket flaring outward under each of the 5 Star-Wings! (Matches 003512 & 004952!)
+    const corbelSegs = 6;
+    for (let c = 0; c < corbelSegs; c++) {
+      const t0 = c / corbelSegs, t1 = (c + 1) / corbelSegs;
+      const r0 = 42 + Math.pow(t0, 1.85) * 48;
+      const r1 = 42 + Math.pow(t1, 1.85) * 48;
+      const y0 = 232 + t0 * 50;
+      const y1 = 232 + t1 * 50;
+      const w0 = 26 * (1 - t0 * 0.72);
+      const w1 = 26 * (1 - t1 * 0.72);
+      // Perpendicular vector
+      const px = -sa, pz = ca;
+      const q0 = [bx + ca*r0 - px*w0*0.5, y0, bz + sa*r0 - pz*w0*0.5];
+      const q1 = [bx + ca*r0 + px*w0*0.5, y0, bz + sa*r0 + pz*w0*0.5];
+      const q2 = [bx + ca*r1 + px*w1*0.5, y1, bz + sa*r1 + pz*w1*0.5];
+      const q3 = [bx + ca*r1 - px*w1*0.5, y1, bz + sa*r1 - pz*w1*0.5];
+      // Underside sweeping curve + flanking side fins
+      b.addQuad(q1, q0, q3, q2, C_BABEL, matRib);
+      b.addQuad(q0, q3, [q3[0], 284, q3[2]], [q0[0], 284, q0[2]], C_BABEL_RIB, matRib);
+      b.addQuad(q2, q1, [q1[0], 284, q1[2]], [q2[0], 284, q2[2]], C_BABEL_RIB, matRib);
+    }
+
+    // Rooftop Hangar / Beacon housing parked on the Star Airfield Wing (matches Kettelhut 015154!)
+    const hr = 62;
+    b.addBox(bx + ca*hr, 290.5, bz + sa*hr, 10, 4.5, 5.5, C_CONC_MID, matRib, rotY);
+  }
+
+  // THE ICONIC 5-POINTED STAR CANTILEVERED AIRFIELD DECK (Y = 282..289)
+  // Exact star polygon matching 015154 & 015059!
+  const starPts = [];
+  const rOuter = 94, rInner = 52;
+  for (let i = 0; i < 10; i++) {
+    const a = starAngleOffset + (i / 10) * Math.PI * 2;
+    const rad = (i % 2 === 0) ? rOuter : rInner;
+    starPts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+  }
+  b.addPolyExtrude(bx, 282, bz, starPts, 6.5, C_PALE, matBabel, 0.985);
+  // Raised perimeter safety rim on the star airfield deck
+  for (let i = 0; i < 10; i++) {
+    const a = starPts[i], c = starPts[(i + 1) % 10];
+    b.addBeam([bx+a[0], 289.2, bz+a[1]], [bx+c[0], 289.2, bz+c[1]], 1.8, 1.8, C_CONC_MID, matRib);
+  }
+
+  // CONCENTRIC 3-TIER STEPPED CIRCULAR SUMMIT DRUM ("THE BRAIN-PAN" — matches 015059 & 015154!)
+  b.addCylinder(bx, 288.5, bz, 43, 41, 13, 24, C_BABEL, matBabel);
+  b.addCylinder(bx, 301.5, bz, 35, 33, 12, 24, C_BABEL_RIB, matBabel);
+  b.addCylinder(bx, 313.5, bz, 26, 25, 11, 24, C_PALE, matBabel);
+  // Joh Fredersen's Glowing Apex Office Ring inside summit drum
+  b.addCylinder(bx, 304, bz, 34.4, 34.0, 6.5, 24, C_GLOW_WARM, M(6, 0.85, 4, 0), true);
+  // Stepped circular landing crown cap
+  b.addCylinder(bx, 324.5, bz, 20, 19.5, 5.5, 20, C_PALE, matRib);
+
+  // 8 VERTICAL SUMMIT RADIO / ANTENNA MASTS (exact iconic silhouette on top of Babel in 015059 & 015154!)
+  const mastCoords = [
+    [0, 0, 56], [-11, -6, 38], [11, -6, 38], [-11, 6, 36], [11, 6, 36],
+    [0, -13, 34], [0, 13, 34], [-6, 0, 42]
+  ];
+  for (const [mx, mz, mh] of mastCoords) {
+    b.addCylinder(bx + mx, 330, bz + mz, 1.35, 0.35, mh, 6, C_CONC_DARK, matRib);
+  }
+  // Summit glowing beacon tips
+  b.addCylinder(bx, 384, bz, 1.6, 0.4, 6, 6, C_GLOW_WARM, M(6, 1.35, 4, 0));
+
+  // Thin High Radial Skybridges linking Babel to its surrounding skyscraper ring (matches 015059!)
+  for (const side of [-1, 1]) {
+    b.addBeam([bx + side*62, 128, bz + 12], [bx + side*122, 128, bz + 20], 4.5, 3.8, C_CONC_MID, matRib);
+    b.addBeam([bx + side*56, 178, bz - 16], [bx + side*118, 178, bz - 22], 4.0, 3.4, C_CONC_MID, matRib);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   2. THE FILM-EXACT CANYON, STACKED VIADUCTS, A-FRAME PIER, CURVED BOULEVARD,
+      STEEL LATTICE-TRUSS OVERPASS (001246), AND SURROUNDING SKYLINE
+      Reconstructed directly from stills 001404, 001311, 001344, 003512,
+      020041, 020144, 004952, and 001246!
+   ---------------------------------------------------------------------------- */
+function buildCanyonAndTransit(b) {
+  const matRoad = M(0, 0.0, 4, 0);
+  const matSteel= M(5, 0.0, 4, 0);
+  const matGrid = M(1, 0.85, 4, 0);
+  const matBand = M(11, 0.85, 4, 0);
+  const matGlow = M(6, 1.25, 4, 0);
+
+  // Surface Ground Datum Slab (Y = 0)
+  b.addBox(0, -4, 0, 740, 8, 720, C_CONC_DARK, M(0, 0, 3, 2));
+
+  // --- A. THE SUNKEN CURVING STEPPED WHITE-WALLED GRAND BOULEVARD (001344, 020041, 020144!) ---
+  // Curves dramatically from South (+Z = 210) sweeping slightly West then curving North-East toward Babel!
+  const blvdSegs = 22;
+  const blvdPt = t => {
+    const z = 220 - t * 290;
+    const x = Math.sin(t * 2.4 - 0.5) * 16 - 4;
+    return [x, z];
+  };
+  for (let i = 0; i < blvdSegs; i++) {
+    const t0 = i / blvdSegs, t1 = (i + 1) / blvdSegs;
+    const p0 = blvdPt(t0), p1 = blvdPt(t1);
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len; // perpendicular right
+    // Lower depressed central boulevard (Y = 0.6)
+    const addStrip = (offA, offB, y, col) => {
+      b.addQuad(
+        [p0[0]+nx*offA, y, p0[1]+nz*offA], [p0[0]+nx*offB, y, p0[1]+nz*offB],
+        [p1[0]+nx*offB, y, p1[1]+nz*offB], [p1[0]+nx*offA, y, p1[1]+nz*offA],
+        col, matRoad
+      );
+    };
+    const addWall = (off, y0, y1, col) => {
+      b.addQuad(
+        [p0[0]+nx*off, y0, p0[1]+nz*off], [p1[0]+nx*off, y0, p1[1]+nz*off],
+        [p1[0]+nx*off, y1, p1[1]+nz*off], [p0[0]+nx*off, y1, p0[1]+nz*off],
+        col, matRoad
+      );
+      b.addQuad(
+        [p1[0]+nx*off, y0, p1[1]+nz*off], [p0[0]+nx*off, y0, p0[1]+nz*off],
+        [p0[0]+nx*off, y1, p0[1]+nz*off], [p1[0]+nx*off, y1, p1[1]+nz*off],
+        col, matRoad
+      );
+    };
+    // Lower sunken highway deck (between -10 and +14)
+    addStrip(-10, 14, 0.8, C_CONC_MID);
+    // Iconic pale stepped concrete retaining wall on West side (-10 -> -24, Y = 11m!) (exact match to 001344 & 020144!)
+    addWall(-10, 0.8, 11.5, C_PALE);
+    addStrip(-26, -10, 11.5, C_PALE);
+    addWall(-26, 11.5, 13.4, C_PALE);
+    // East sidewalk & stepped parapet
+    addWall(14, 0.8, 4.5, C_PALE);
+    addStrip(14, 24, 4.5, C_CONCRETE);
+  }
+
+  // --- B. THE ICONIC INVERTED-V SPLAYED A-FRAME ELEVATED HIGHWAY BRIDGE (003512, 020041!) ---
+  // Slants diagonally across the Grand Canyon at Y = 42m, held up by that unmistakable tall slender V-pier!
+  const afStart = [-68, 44, 18], afEnd = [58, 39, 98];
+  b.addBeam(afStart, afEnd, 11.5, 2.8, C_CONC_MID, matRoad);
+  // Guardrails along A-frame deck
+  b.addBeam([-68, 46.2, 13], [58, 41.2, 93], 0.9, 1.8, C_PALE, matRoad);
+  b.addBeam([-68, 46.2, 23], [58, 41.2, 103], 0.9, 1.8, C_PALE, matRoad);
+  // The Iconic Tall Slender Splayed Inverted-V Concrete Pier (center around X=-6, Z=58!)
+  b.addBeam([-6, 40.5, 58], [-19, 0, 50], 3.4, 3.2, C_CONC_MID, matRoad);
+  b.addBeam([-6, 40.5, 58], [ 11, 0, 66], 3.4, 3.2, C_CONC_MID, matRoad);
+  b.addBeam([-12, 34, 54],  [  2, 34, 62], 2.4, 2.6, C_CONC_MID, matRoad); // cross-tie collar!
+
+  // --- C. RAZOR-SLIM WALL-TO-WALL ELEVATED HOCHBAHN TRAIN VIADUCTS (001404, 001311, 003512, 020041!) ---
+  // Upper foreground sleek girder viaduct crossing diagonally across the canyon (Y = 78m)
+  b.addBeam([-82, 78, 72], [74, 75, 52], 6.2, 3.4, C_CONC_DARK, matSteel);
+  // Mid-depth sleek girder viaduct further back toward Babel (Y = 86m)
+  b.addBeam([-88, 86, 4],  [82, 86, -8], 5.6, 3.0, C_CONC_MID, matSteel);
+  // Upper distant skybridge viaduct (Y = 104m)
+  b.addBeam([-76, 104, -44], [76, 104, -52], 4.8, 2.6, C_CONCRETE, matSteel);
+
+  // --- D. RIBBED CONCRETE TUNNEL MOUTH AT CANYON ENTRANCE (020041 bottom-left!) ---
+  b.addArchSpan(-44, 10, 118, 16, 4, 13, 4, 14, 10, C_CONCRETE, matRoad, 0.32, false);
+  // Foreground elevated ramp entering the tunnel mouth
+  b.addBeam([-44, 11.5, 118], [-10, 12.5, 165], 14, 2.4, C_CONC_MID, matRoad);
+
+  // --- E. SKELETAL X-BRACED STEEL LATTICE-TRUSS OVERPASS & CONCRETE VIADUCT (EXACT MATCH TO 001246!) ---
+  // Placed cleanly on the East-Northeast Transit Corridor (X = 76..182, Z = 10..68)
+  const tx0 = 76, tz0 = 56, tx1 = 178, tz1 = 10;
+  // Lower high-walled concrete elevated expressway running below the lattice truss (001246 bottom)
+  b.addBeam([82, 22, 68], [174, 20, 26], 9.5, 26, C_CONCRETE, matRoad);
+  b.addBeam([82, 36.2, 68], [174, 34.2, 26], 10.6, 1.8, C_PALE, matRoad);
+  // Upper skeletal steel track deck crossing above (Y = 56m)
+  b.addBeam([tx0, 56, tz0], [tx1, 58, tz1], 5.4, 2.8, C_STEEL, matSteel);
+  // 4 Slender X-Braced Lattice Steel A-Towers crowned with ribbed bell-shaped insulator turrets (exact detail from 001246!)
+  for (let i = 0; i < 4; i++) {
+    const t = 0.14 + i * 0.25;
+    const lx = tx0 + (tx1 - tx0) * t;
+    const lz = tz0 + (tz1 - tz0) * t;
+    const ly = 56 + t * 2;
+    // Twin splayed steel legs with X-bracing diagonals
+    const pTL = [lx - 1.8, ly, lz - 3.6], pTR = [lx + 1.8, ly, lz + 3.6];
+    const pBL = [lx - 4.2, 10, lz - 6.8], pBR = [lx + 4.2, 10, lz + 6.8];
+    b.addBeam(pTL, pBL, 0.9, 0.9, C_STEEL, matSteel);
+    b.addBeam(pTR, pBR, 0.9, 0.9, C_STEEL, matSteel);
+    // X-brace struts
+    b.addBeam([lx-2.6, 42, lz-4.6], [lx+3.2, 24, lz+5.4], 0.55, 0.55, C_STEEL, matSteel);
+    b.addBeam([lx+2.6, 42, lz+4.6], [lx-3.2, 24, lz-5.4], 0.55, 0.55, C_STEEL, matSteel);
+    b.addBeam([lx-3.2, 42, lz-5.4], [lx+3.2, 42, lz+5.4], 0.65, 0.65, C_STEEL, matSteel);
+    // Ribbed bell-shaped turret / insulator cap sitting atop each steel tower (exact 001246 silhouette!)
+    b.addCylinder(lx, ly + 1.4, lz, 2.6, 1.5, 4.4, 10, C_CONC_MID, matSteel);
+  }
+  // Monumental Background Uniform Square-Grid Concrete Wall behind the 001246 Overpass!
+  b.addBox(146, 78, -6, 98, 156, 36, C_CONCRETE, matGrid, -0.42);
+
+  // --- F. SPECIFIC NAMED FILM-FRAME CANYON SKYSCRAPERS (001404, 001311, 003512, 004952, 020041!) ---
+
+  // 1. LEFT-MIDGROUND CHAMFERED HEXAGONAL GLASS-GRID TOWER WITH STEPPED PYRAMIDAL CROWN (001404 & 001311 left!)
+  {
+    const hx = -64, hz = 54;
+    const hex = (r) => [[-r, -r*0.55], [0, -r], [r, -r*0.55], [r, r*0.55], [0, r], [-r, r*0.55]];
+    b.addPolyExtrude(hx, 0, hz, hex(28), 124, C_CONC_MID, matBand, 1.0);
+    // 5-tier stepped pyramidal ziggurat crown (exact silhouette in 001404 & 001311!)
+    for (let s = 0; s < 5; s++) {
+      b.addPolyExtrude(hx, 124 + s * 6.5, hz, hex(26 - s * 4.2), 6.5, C_CONCRETE, matRoad, 0.94);
+    }
+    // Dark battered monolithic buttress tower standing right in front of it (001404 & 001311 foreground left!)
+    b.addTaperBox(-48, 0, 86, 22, 26, 11, 14, 108, C_CONC_DARK, matRoad, 0.08);
+    // Tall dark foreground framing canyon wall on extreme left (creates deep frame contrast of 001404!)
+    b.addBox(-84, 92, 134, 42, 184, 52, C_CONC_DARK, matGrid);
+    // Nocturnal glowing spiral & figure neon strip on foreground left face (020041!)
+    b.addBox(-62.4, 72, 114, 0.8, 42, 3.2, C_GLOW_WARM, M(6, 1.15, 4, 0));
+  }
+
+  // 2. RIGHT FOREGROUND & MIDGROUND PALE GRID TOWERS + CANTILEVERED STRIPED BALCONY DECKS (001404, 001311, 003512!)
+  {
+    // Right extreme foreground paired-window skyscraper (001404 & 003512 right edge!)
+    b.addBox(64, 98, 122, 34, 196, 40, C_CONCRETE, matGrid);
+    b.addBox(64, 198, 122, 36, 4.5, 42, C_CONC_DARK, matRoad); // bold dark cornice cap
+    // Stepped adjoining right-hand facade with bold vertical illuminated Weimar sign ("UTANOH" in 001404/001344!)
+    b.addBox(48, 72, 92, 26, 144, 34, C_CONC_MID, matGrid);
+    b.addBox(34.6, 54, 92, 0.9, 32, 3.6, C_GLOW_WARM, M(6, 1.15, 4, 0));
+    // Iconic Horizontal Banded Cantilevered Balcony Decks projecting into the canyon (001311 bottom-right & 001344 top-left!)
+    for (let by = 48; by <= 84; by += 9.5) {
+      b.addBox(46, by, 44, 34, 4.6, 28, C_PALE, matBand);
+      b.addBox(46, by + 3.0, 44, 35.5, 1.4, 29.5, C_CONC_DARK, matRoad);
+    }
+    b.addBox(64, 88, 36, 36, 176, 38, C_PALE, matGrid);
+    // Curved Art-Expressionist illuminated corner balconies facing the nocturnal Babel vista (004952 lower-left!)
+    for (let cy = 38; cy <= 78; cy += 14) {
+      b.addCylinder(-54, cy, 18, 14, 14, 3.6, 14, C_PALE, matRoad);
+      b.addCylinder(-54, cy + 3.6, 18, 13.5, 13.5, 1.4, 14, C_GLOW_WARM, M(6, 0.9, 4, 0), true);
+    }
+  }
+
+  // 3. MIDGROUND PALE RECEDING SKYSCRAPER CLUSTERS FRAMING BABEL (001404, 001311, 003512, 004952!)
+  const filmMidTowers = [
+    // Pale sunlit towers directly in front-left and front-right of Babel's lower drum
+    { x: -46, z: -26, w: 30, d: 30, h: 162, c: C_PALE,     m: matGrid },
+    { x: -32, z: -58, w: 26, d: 26, h: 138, c: C_PALE,     m: matGrid },
+    { x:  48, z: -18, w: 32, d: 30, h: 176, c: C_PALE,     m: matGrid },
+    { x:  34, z: -56, w: 28, d: 28, h: 146, c: C_PALE,     m: matBand },
+    { x:  66, z: -64, w: 36, d: 34, h: 186, c: C_CONCRETE, m: matGrid },
+    { x: -72, z: -68, w: 38, d: 36, h: 194, c: C_CONCRETE, m: matGrid },
+    // Flanking foreground canyon walls extending south (kept clear of Cathedral Parvis at +108, +148!)
+    { x: -64, z: 184, w: 40, d: 42, h: 158, c: C_CONC_DARK, m: matGrid },
+    { x:  66, z: 222, w: 38, d: 38, h: 154, c: C_CONC_DARK, m: matGrid },
+    // Deep sheer concrete cliffs crushing Rotwang's Cottage (+82, -28)
+    { x: 118, z: -32, w: 36, d: 42, h: 204, c: C_CONC_MID, m: matGrid },
+    { x:  92, z: -76, w: 34, d: 32, h: 214, c: C_CONCRETE, m: matGrid },
+    // Backdrop monoliths behind the Gothic Cathedral (+108, +148)
+    { x: 164, z: 144, w: 44, d: 44, h: 194, c: C_CONCRETE, m: matGrid },
+    { x: 158, z: 198, w: 42, d: 40, h: 166, c: C_CONC_MID, m: matGrid },
+    // Backdrop monoliths behind Club of the Sons & Eternal Gardens (Schüfftan mirror skyline!)
+    { x: -164, z: -28, w: 46, d: 42, h: 224, c: C_CONCRETE, m: matGrid },
+    { x: -196, z:  42, w: 44, d: 46, h: 196, c: C_CONC_MID, m: matBand },
+    { x: -224, z: 118, w: 46, d: 46, h: 178, c: C_CONC_MID, m: matGrid },
+    { x: -148, z: 204, w: 44, d: 42, h: 160, c: C_CONCRETE, m: matGrid }
+  ];
+  for (const t of filmMidTowers) {
+    b.addBox(t.x, t.h * 0.5, t.z, t.w, t.h, t.d, t.c, t.m);
+    // Stepped Expressionist rooftop setback crown
+    b.addBox(t.x, t.h + 8, t.z, t.w * 0.72, 16, t.d * 0.72, C_PALE, t.m);
+    // Nocturnal glowing rooftop cornice/sign accent on select towers (matches 004952!)
+    if (Math.abs(t.x) < 75 && t.z > -70 && t.z < 100) {
+      b.addBox(t.x, t.h + 16.5, t.z, t.w * 0.58, 1.8, t.d * 0.58, C_GLOW_WARM, M(6, 0.95, 4, 0));
+    }
+  }
+
+  // 4. RADIAL STEPPED MASSING RING ENCIRCLING BABEL (matches Kettelhut aerial 015059 & 015154!)
+  const ringCount = 12;
+  for (let i = 0; i < ringCount; i++) {
+    const a = (i / ringCount) * Math.PI * 2 + 0.15;
+    // Leave open canyon sightline due South (+Z)!
+    const rx = Math.cos(a) * 168, rz = -135 + Math.sin(a) * 168;
+    if (rz > -20 && Math.abs(rx) < 95) continue;
+    const rh = 165 + (i % 3) * 28;
+    const rotY = -a;
+    b.addBox(rx, rh * 0.5, rz, 44, rh, 42, C_CONC_MID, M(1, 0.7, 4, 2), rotY);
+    b.addBox(rx, rh + 11, rz, 30, 22, 30, C_CONCRETE, M(1, 0.7, 4, 2), rotY);
+    b.addBox(rx, rh + 26, rz, 18, 10, 18, C_PALE, matRoad, rotY);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   3. CLUB OF THE SONS (STADIUM & ETERNAL GARDENS), YOSHIWARA, GOTHIC CATHEDRAL,
+      ROTWANG'S HOUSE & LAB, MACHINE HALLS, WORKERS' CITY, AND CATACOMBS
+   ---------------------------------------------------------------------------- */
+function buildClubOfTheSons(b) {
+  const matMarble = M(9, 0.0, 4, 0), matGlass = M(7, 0.55, 4, 0), matStone = M(0, 0.0, 4, 0);
+  b.addBox(-154, 11, 90, 96, 22, 152, C_PALE, matStone);
+  for (let az = 28; az <= 148; az += 24) {
+    b.addArchSpan(-106, 0, az, 16, 4, 17, 5, 6, 8, C_MARBLE, matMarble, Math.PI * 0.5, false);
+  }
+
+  // Stadium (-158, 22, +126)
+  const sx=-158, sy=22, sz=126, rxOut=32, rzOut=44, rxIn=21, rzIn=33, segs=28;
+  for (let i = 0; i < segs; i++) {
+    const a0=(i/segs)*Math.PI*2, a1=((i+1)/segs)*Math.PI*2;
+    const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+    b.addQuad([sx+c0*rxIn,sy+0.4,sz+s0*rzIn],[sx+c0*rxOut,sy+0.4,sz+s0*rzOut],[sx+c1*rxOut,sy+0.4,sz+s1*rzOut],[sx+c1*rxIn,sy+0.4,sz+s1*rzIn], C_TRACK, matMarble);
+    b.addTri([sx,sy+0.3,sz],[sx+c1*rxIn,sy+0.3,sz+s1*rzIn],[sx+c0*rxIn,sy+0.3,sz+s0*rzIn], C_FOLIAGE, matStone);
+    if (a0 < 0.25 || a0 > 1.05) {
+      for (let st = 0; st < 3; st++) {
+        const rA=rxOut+st*2.4, rB=rxOut+(st+1)*2.4, zA=rzOut+st*2.4, zB=rzOut+(st+1)*2.4, hS=sy+(st+1)*1.9;
+        b.addQuad([sx+c0*rA,hS,sz+s0*zA],[sx+c0*rB,hS,sz+s0*zB],[sx+c1*rB,hS,sz+s1*zB],[sx+c1*rA,hS,sz+s1*zA], C_MARBLE, matMarble);
+      }
+      if (i % 2 === 0) b.addCylinder(sx+c0*(rxOut+6.5), sy+5.5, sz+s0*(rzOut+6.5), 1.35, 1.2, 16.5, 8, C_MARBLE, matMarble);
+    }
+  }
+  b.addBox(sx-38, sy+23.5, sz, 3.6, 3.2, 86, C_MARBLE, matMarble);
+  b.addBox(sx, sy+23.5, sz+50, 74, 3.2, 3.6, C_MARBLE, matMarble);
+  for (const px of [sx-12, sx+12]) {
+    b.addTaperBox(px, sy, sz-47, 5.5, 5.5, 4.2, 4.2, 26, C_MARBLE, matMarble);
+    b.addCylinder(px, sy+26, sz-47, 1.6, 0.7, 5.5, 6, C_BRASS, M(5,0,4,0));
+  }
+
+  // Eternal Gardens (-138, 36, +46) with Kettelhut's stalactite undercroft & tiered fountain
+  const gx=-138, gy=36, gz=46;
+  for (let i = 0; i < 16; i++) {
+    const a=(i/16)*Math.PI*2;
+    b.addCylinder(gx+Math.cos(a)*20, 20, gz+Math.sin(a)*20, 1.1, 4.6, 16, 6, C_PALE, matStone);
+  }
+  b.addCylinder(gx, 32, gz, 24, 27, 4.5, 18, C_MARBLE, matMarble);
+  b.addDome(gx, gy+12, gz, 23, 21, 23, 18, 8, C_GLASS, matGlass);
+  for (let i = 0; i < 12; i++) {
+    const a=(i/12)*Math.PI*2;
+    b.addBox(gx+Math.cos(a)*22.8, gy+6, gz+Math.sin(a)*22.8, 1.6, 13, 2.2, C_MARBLE, matMarble, -a);
+  }
+  b.addArchSpan(gx+23, gy, gz, 9, 3.5, 11, 3, 4.5, 10, C_MARBLE, matMarble, Math.PI*0.5, false);
+  b.addBox(gx+23.2, gy+5.2, gz, 1.2, 10.4, 8.2, C_BRASS, M(5,0,4,0));
+  b.addStairs(gx+31, 22, gz, 12, 14, 14, 10, C_MARBLE, matMarble, -Math.PI*0.5);
+
+  b.addCylinder(gx, gy+0.5, gz, 9.5, 9.5, 1.4, 16, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+1.5, gz, 8.5, 8.5, 0.6, 16, C_WATER, M(7,0.35,4,0));
+  b.addCylinder(gx, gy+1.8, gz, 2.2, 1.5, 6.2, 10, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+7.2, gz, 5.4, 4.2, 1.4, 14, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+8.6, gz, 1.2, 0.6, 4.6, 8, C_MARBLE, matMarble);
+  b.addCylinder(gx, gy+12.6, gz, 2.8, 1.8, 1.0, 12, C_MARBLE, matMarble);
+  for (let i = 0; i < 10; i++) {
+    const a=(i/10)*Math.PI*2+0.2, tx=gx+Math.cos(a)*15.5, tz=gz+Math.sin(a)*15.5;
+    b.addCylinder(tx, gy+0.5, tz, 0.7, 0.5, 4.5, 6, C_WOOD, matStone);
+    b.addCylinder(tx, gy+4.5, tz, 2.6, 0.3, 8.5, 7, C_FOLIAGE, matStone);
+  }
+}
+
+function buildYoshiwara(b) {
+  const yx=136, yy=18, yz=86, matDark=M(0,0,4,1), matGlow=M(6,1.3,4,1);
+  b.addBox(yx, 9, yz, 50, 18, 50, C_CONC_DARK, matDark);
+  b.addStairs(yx-26, 0, yz, 20, 18, 16, 12, C_CONCRETE, matDark, Math.PI*0.5);
+  b.addBox(yx+4, yy+12, yz, 36, 24, 38, [0.22,0.19,0.21], M(1,0.75,4,1));
+  b.addTaperBox(yx+4, yy+24, yz, 42, 44, 34, 36, 4.5, C_STEEL, matDark);
+  b.addBox(yx+4, yy+35, yz, 26, 14, 28, [0.26,0.21,0.22], M(1,0.8,4,1));
+  b.addTaperBox(yx+4, yy+42, yz, 32, 34, 20, 22, 4.0, C_BRASS, M(5,0,4,1));
+  b.addDome(yx+4, yy+46, yz, 12, 9.5, 12, 12, 5, C_BRASS, M(5,0,4,1));
+  b.addArchSpan(yx-14, yy, yz, 13, 4, 15, 4, 5, 10, C_BRASS, M(5,0,4,1), Math.PI*0.5, true);
+  b.addBox(yx-11, yy+7.5, yz, 2, 14, 12, C_GLOW_GOLD, matGlow);
+  b.addBox(yx-16, yy+22, yz-14, 3.2, 36, 3.2, C_STEEL, matDark);
+  b.addBox(yx-17.8, yy+22, yz-14, 0.8, 32, 2.4, C_GLOW_GOLD, matGlow);
+  for (const dz of [-10, 10]) {
+    b.addCylinder(yx-18, yy, yz+dz, 0.9, 0.7, 9, 6, C_STEEL, matDark);
+    b.addCylinder(yx-18, yy+8.5, yz+dz, 1.9, 1.9, 3.2, 8, C_GLOW_GOLD, matGlow);
+  }
+}
+
+function buildCathedral(b) {
+  const cx=108, cz=148, matGoth=M(3,0,3,0), matRose=M(3,0.9,3,0), matRoof=M(0,0,3,0);
+  b.addBox(cx-32, 0.4, cz, 44, 0.8, 46, [0.50,0.48,0.45], matRoof);
+  b.addStairs(cx-21, 0.4, cz, 26, 3.6, 8, 6, C_SANDSTONE, matGoth, Math.PI*0.5);
+  b.addBox(cx+8, 17, cz, 52, 34, 22, C_SANDSTONE, matGoth);
+  b.addBox(cx+14, 17, cz, 16, 34, 38, C_SANDSTONE, matGoth);
+  b.addGableRoof(cx+8, 34, cz, 23, 18, 53, C_GOTH_ROOF, matRoof, Math.PI*0.5);
+  b.addGableRoof(cx+14, 34, cz, 17, 16, 39, C_GOTH_ROOF, matRoof, 0);
+  for (let bx = cx-10; bx <= cx+28; bx += 7.5) {
+    for (const side of [-1, 1]) {
+      b.addBox(bx, 13, cz+side*16.5, 2.4, 26, 3.2, C_SANDSTONE, matGoth);
+      b.addTaperBox(bx, 26, cz+side*16.5, 2.4, 2.4, 0.2, 0.2, 7.5, C_SANDSTONE, matGoth);
+      b.addBox(bx, 22.5, cz+side*13.5, 1.5, 2.2, 5.8, C_SANDSTONE, matGoth);
+    }
+  }
+  const fx = cx-18;
+  b.addArchSpan(fx, 3.6, cz, 9.5, 2.5, 14, 3, 5.5, 10, C_SANDSTONE, matGoth, Math.PI*0.5, true);
+  b.addArchSpan(fx, 3.6, cz-8.5, 5.2, 1.8, 10, 2.5, 4.5, 8, C_SANDSTONE, matGoth, Math.PI*0.5, true);
+  b.addArchSpan(fx, 3.6, cz+8.5, 5.2, 1.8, 10, 2.5, 4.5, 8, C_SANDSTONE, matGoth, Math.PI*0.5, true);
+  b.addBox(fx+1.8, 9.5, cz, 1.5, 11, 8.5, C_WOOD, matRoof);
+  b.addGableRoof(fx-1.2, 18.5, cz, 12, 9.5, 3, C_SANDSTONE, matGoth, Math.PI*0.5);
+  // True Circular 12-Spoke Gothic Rose Window on West Facade (facing -X!)
+  const ry = 29.8, rRad = 4.6, rx = fx - 1.9;
+  for (let i = 0; i < 12; i++) {
+    const a0 = (i/12)*Math.PI*2, a1 = ((i+1)/12)*Math.PI*2;
+    const p0 = [rx, ry + Math.sin(a0)*rRad, cz + Math.cos(a0)*rRad];
+    const p1 = [rx, ry + Math.sin(a1)*rRad, cz + Math.cos(a1)*rRad];
+    // Recessed stained-glass wedge
+    b.addTri([rx, ry, cz], p1, p0, C_GLOW_WARM, matRose);
+    // Carved stone wheel rim & radial tracery spoke
+    b.addBeam([rx-0.3, ry + Math.sin(a0)*(rRad+0.4), cz + Math.cos(a0)*(rRad+0.4)],
+              [rx-0.3, ry + Math.sin(a1)*(rRad+0.4), cz + Math.cos(a1)*(rRad+0.4)], 0.75, 0.75, C_SANDSTONE, matGoth);
+    b.addBeam([rx-0.3, ry, cz], [rx-0.3, ry + Math.sin(a0)*rRad, cz + Math.cos(a0)*rRad], 0.35, 0.35, C_SANDSTONE, matGoth);
+  }
+  for (const side of [-1, 1]) {
+    const tz = cz + side*11.5;
+    b.addBox(fx+1.5, 29, tz, 11, 58, 11, C_SANDSTONE, matGoth);
+    b.addBox(fx+1.5, 65, tz, 8.8, 14, 8.8, C_SANDSTONE, matGoth);
+    b.addCylinder(fx+1.5, 72, tz, 4.8, 0.35, 28, 8, C_SANDSTONE, matGoth);
+    for (const dx of [-4.2, 4.2]) for (const dz of [-4.2, 4.2]) {
+      b.addTaperBox(fx+1.5+dx, 58, tz+dz, 2.0, 2.0, 0.15, 0.15, 11, C_SANDSTONE, matGoth);
+    }
+  }
+  b.addBox(cx+14, 54, cz, 9.5, 18, 9.5, C_SANDSTONE, matGoth);
+  b.addCylinder(cx+14, 63, cz, 5.0, 0.4, 24, 8, C_GOTH_ROOF, matRoof);
+  b.addCylinder(cx+14, 52, cz, 2.4, 1.2, 3.4, 8, C_BRASS, M(5,0,3,0));
+  b.addCylinder(cx-34, 0.8, cz, 4.4, 2.8, 2.6, 8, C_WOOD, matRoof);
+  b.addCylinder(cx-34, 0.8, cz, 0.35, 0.30, 8.2, 6, C_WOOD, matRoof);
+}
+
+function buildRotwangsHouseAndLab(b) {
+  const rx=82, rz=-28, matCot=M(4,0,3,0), matLab=M(5,0,2,0), matGlow=M(6,1.4,2,0);
+  b.addBox(rx, 0.5, rz, 28, 1.0, 26, C_CONC_DARK, M(0,0,3,0));
+  b.addBox(rx, 2.2, rz, 14.5, 4.4, 12.5, C_ROCK, M(8,0,3,0), 0.14);
+  b.addBox(rx-0.3, 8.0, rz+0.2, 15.6, 7.6, 13.4, C_PLASTER, matCot, 0.14);
+  b.addGableRoof(rx-0.3, 11.8, rz+0.2, 17.5, 11.5, 14.8, C_THATCH, matCot, 0.14);
+  b.addBox(rx+8.0, 4.8, rz-2.5, 7.2, 9.6, 8.4, C_PLASTER, matCot, 0.22);
+  b.addGableRoof(rx+8.0, 9.6, rz-2.5, 8.4, 6.8, 9.6, C_THATCH, matCot, 0.22);
+  b.addTaperBox(rx-3.5, 17.5, rz-2.0, 2.4, 2.4, 1.8, 1.8, 6.5, C_ROCK, M(8,0,3,0), 0.14);
+  b.addBox(rx-7.4, 4.4, rz+1.0, 1.2, 5.2, 3.0, C_WOOD, M(0,0,3,0), 0.14);
+  b.addBox(rx-7.8, 8.5, rz-2.6, 0.8, 2.2, 2.0, C_GLOW_WARM, M(6,1.0,3,0), 0.14);
+  b.addBox(rx-7.8, 8.5, rz+3.2, 0.8, 2.2, 2.0, C_GLOW_WARM, M(6,1.0,3,0), 0.14);
+
+  // Subterranean Pentagram Laboratory (-36..-10)
+  const ly = -36;
+  b.addBox(rx, ly-1.0, rz, 28, 2.0, 24, C_CONC_DARK, matLab);
+  b.addBox(rx, ly+13, rz-12, 28, 26, 2.0, [0.22,0.22,0.25], matLab);
+  b.addBox(rx-14, ly+13, rz, 2.0, 26, 24, [0.20,0.20,0.23], matLab);
+  b.addBox(rx+14, ly+13, rz, 2.0, 26, 24, [0.20,0.20,0.23], matLab);
+  b.addBox(rx, ly+26, rz, 28, 2.0, 24, C_CONC_DARK, matLab);
+
+  b.addStairs(rx, ly, rz-2.5, 10, 3.2, 5.5, 5, C_STEEL, matLab, Math.PI);
+  b.addBox(rx, ly+1.6, rz-7.0, 11, 3.2, 5.0, C_STEEL, matLab);
+  b.addBox(rx, ly+6.8, rz-8.2, 3.8, 7.6, 1.0, C_STEEL, matLab);
+  b.addBox(rx-1.8, ly+4.8, rz-6.8, 0.6, 2.8, 2.6, C_BRASS, matLab);
+  b.addBox(rx+1.8, ly+4.8, rz-6.8, 0.6, 2.8, 2.6, C_BRASS, matLab);
+  b.addCylinder(rx, ly+3.4, rz-6.8, 1.05, 0.95, 2.2, 8, C_BRASS, matLab);
+  b.addTaperBox(rx, ly+5.4, rz-7.1, 1.8, 1.2, 2.2, 1.3, 2.3, C_PALE, matLab);
+  b.addCylinder(rx, ly+7.8, rz-7.1, 0.72, 0.62, 1.45, 8, C_PALE, matLab);
+
+  // Giant Inverted Pentagram on North Lab Wall
+  const px=rx, py=ly+13.5, pz=rz-10.6, pRad=7.4, starPts=[];
+  for (let i=0;i<5;i++) { const a=-Math.PI*0.5+(i*2*Math.PI)/5; starPts.push([px+Math.cos(a)*pRad, py+Math.sin(a)*pRad]); }
+  const ord=[0,2,4,1,3,0];
+  for (let i=0;i<5;i++) {
+    const a=starPts[ord[i]], c=starPts[ord[i+1]];
+    b.addBeam([a[0],a[1],pz], [c[0],c[1],pz], 0.45, 0.45, C_GLOW_WARM, matGlow);
+  }
+  for (const sx of [-9.5, 9.5]) {
+    b.addCylinder(rx+sx, ly, rz-4, 1.4, 1.0, 14, 8, C_STEEL, matLab);
+    b.addCylinder(rx+sx, ly+13.5, rz-4, 1.8, 1.8, 2.2, 8, C_GLOW_ARC, matGlow);
+  }
+  b.addBox(rx-10, ly+2.5, rz+4, 4.5, 5.0, 9.0, C_STEEL, matLab);
+  for (let i=0;i<4;i++) b.addCylinder(rx-10, ly+5.0, rz+0.5+i*2.2, 0.85, 0.65, 3.2, 8, C_GLASS, M(7,0.8,2,0));
+  b.addBox(rx+10, ly+4.0, rz+4, 3.8, 8.0, 8.5, C_STEEL, matLab);
+  b.addBox(rx+8.0, ly+5.0, rz+4, 0.6, 3.0, 5.5, C_GLOW_ARC, matGlow);
+
+  for (let s=0;s<18;s++) {
+    const t=s/18;
+    b.addBox(rx-t*26, -36-t*88, rz+Math.sin(t*Math.PI)*8, 6.5, 5.5, 6.5, C_ROCK, M(8,0,0,0));
+  }
+}
+
+function buildMachineHalls(b) {
+  const matSteel=M(5,0,2,0), matConc=M(0,0,2,0), matGlow=M(6,1.3,2,0);
+  b.addBox(-20, -45.5, -24, 195, 3.0, 155, C_CONC_DARK, matConc);
+  for (let px=-96; px<=56; px+=38) {
+    for (let pz=-92; pz<=34; pz+=40) {
+      if (Math.hypot(px, pz+74) < 30 || Math.hypot(px+56, pz+22) < 28) continue;
+      b.addBox(px, -28, pz, 7.5, 32, 7.5, C_CONC_DARK, matConc);
+    }
+  }
+  for (let pz=-92; pz<=34; pz+=24) b.addBox(-20, -13, pz, 190, 3.0, 3.2, C_STEEL, matSteel);
+
+  // M-Machine ("Moloch") at (-56, -44, -22)
+  const mx=-56, my=-44, mz=-22;
+  b.addBox(mx, my+14, mz-16, 46, 28, 12, C_STEEL, matSteel);
+  for (const sx of [-19, 19]) {
+    b.addBox(mx+sx, my+15, mz-10, 10, 30, 14, C_CONC_DARK, matSteel);
+    b.addCylinder(mx+sx, my+24, mz-10, 3.2, 2.8, 12, 10, C_STEEL, matSteel);
+  }
+  for (let tier=1;tier<=3;tier++) b.addBox(mx, my+tier*7.2, mz-7.5, 42, 1.0, 5.2, C_STEEL, matSteel);
+  b.addStairs(mx, my, mz-3.5, 11, 12, 12, 14, C_CONC_DARK, matConc, Math.PI);
+  b.addArchSpan(mx, my+11, mz-10.5, 11, 3.5, 10, 4, 4.5, 8, C_STEEL, matSteel, 0, false);
+  b.addBox(mx, my+16, mz-13.5, 9.5, 9.5, 2.0, C_GLOW_MOLOCH, M(6,1.6,2,0));
+  b.addTaperBox(mx, my+23.5, mz-10, 18, 6, 24, 6, 4.5, C_STEEL, matSteel);
+  b.addCylinder(mx-6.5, my+21.5, mz-9.2, 1.7, 1.7, 1.2, 8, C_GLOW_MOLOCH, matGlow);
+  b.addCylinder(mx+6.5, my+21.5, mz-9.2, 1.7, 1.7, 1.2, 8, C_GLOW_MOLOCH, matGlow);
+  const dx=mx+12, dz=mz+10;
+  b.addBox(dx, my+4.8, dz, 8.8, 9.6, 2.2, C_STEEL, matSteel);
+  for (let i=0;i<10;i++) {
+    const a=(i/10)*Math.PI*2;
+    b.addBox(dx+Math.sin(a)*3.4, my+5.2+Math.cos(a)*3.4, dz+1.25, 0.7, 0.7, 0.5, C_GLOW_WARM, matGlow);
+  }
+
+  // Heart Machine directly beneath Babel at (0, -48, -74)
+  const hx=0, hy=-48, hz=-74;
+  b.addCylinder(hx, hy-2.0, hz, 28, 28, 2.0, 20, C_CONC_DARK, matConc);
+  b.addCylinder(hx, hy, hz, 12, 11, 4.0, 16, C_STEEL, matSteel);
+  b.addCylinder(hx, hy+4.0, hz, 6.8, 6.2, 22, 16, C_STEEL, matSteel);
+  for (let cy=hy+6.5; cy<=hy+23; cy+=3.3) b.addCylinder(hx, cy, hz, 7.6, 7.6, 1.2, 16, C_BRASS, matSteel);
+  b.addCylinder(hx, hy+26, hz, 5.2, 4.8, 24, 12, C_STEEL, matSteel);
+  for (let i=0;i<4;i++) {
+    const a=(i/4)*Math.PI*2+Math.PI*0.25, px=hx+Math.cos(a)*16.5, pz=hz+Math.sin(a)*16.5;
+    b.addCylinder(px, hy, pz, 2.2, 1.4, 24, 8, C_STEEL, matSteel);
+    for (let iy=hy+14; iy<=hy+22; iy+=2.6) b.addCylinder(px, iy, pz, 2.6, 2.6, 0.9, 10, C_GLOW_ARC, matGlow);
+  }
+  for (let i=0;i<16;i++) {
+    const a=(i/16)*Math.PI*2;
+    b.addBox(hx+Math.cos(a)*21, hy+11, hz+Math.sin(a)*21, 8.8, 1.0, 3.6, C_STEEL, matSteel, -a);
+  }
+  b.addBox(hx, hy+5.5, hz+18, 14, 11, 5.5, C_STEEL, matSteel);
+  b.addBox(hx, hy+12.2, hz+17, 10, 2.4, 2.2, C_BRASS, matSteel);
+  b.addBox(hx, hy+13.8, hz+16.5, 6.5, 1.0, 0.8, C_GLOW_ARC, matGlow);
+
+  // Shift-Change Elevator Shafts & Tunnels at (0, -98..0, +36)
+  for (const ex of [-11, 11]) {
+    for (const sx of [-4.2, 4.2]) for (const sz of [-4.2, 4.2]) b.addBox(ex+sx, -68, 36+sz, 0.7, 62, 0.7, C_STEEL, matSteel);
+    for (let sy=-94; sy<=-40; sy+=9) {
+      b.addBox(ex, sy, 36-4.2, 8.8, 0.6, 0.6, C_STEEL, matSteel);
+      b.addBox(ex, sy, 36+4.2, 8.8, 0.6, 0.6, C_STEEL, matSteel);
+    }
+  }
+  for (let tz=8; tz<=32; tz+=12) b.addArchSpan(0, -44, tz, 14, 3.5, 11, 3, 5, 10, C_CONC_DARK, matConc, 0, false);
+}
+
+function buildWorkersCity(b) {
+  const wx=0, wy=-98, wz=20, matTen=M(2,0.55,1,0), matConc=M(0,0,1,0), matSteel=M(5,0,1,0);
+  b.addBox(wx, wy-2.0, wz, 190, 4.0, 180, [0.24,0.25,0.28], matConc);
+  b.addBox(wx, wy+22, wz-88, 190, 46, 6, C_ROCK, M(8,0,1,0));
+  b.addBox(wx-94, wy+22, wz, 6, 46, 180, C_ROCK, M(8,0,1,0));
+  b.addBox(wx+94, wy+22, wz, 6, 46, 180, C_ROCK, M(8,0,1,0));
+  b.addCylinder(wx, wy+0.1, wz, 28, 28, 0.6, 20, [0.34,0.35,0.38], matConc);
+  b.addCylinder(wx, wy+0.4, wz, 11, 10, 1.0, 16, [0.42,0.43,0.46], matConc);
+  // Central Alarm Gong Gantry
+  b.addTaperBox(wx-4.5, wy+1.2, wz, 1.8, 2.2, 0.9, 1.2, 13.5, C_STEEL, matSteel);
+  b.addTaperBox(wx+4.5, wy+1.2, wz, 1.8, 2.2, 0.9, 1.2, 13.5, C_STEEL, matSteel);
+  b.addBox(wx, wy+14.8, wz, 11.5, 1.4, 2.0, C_STEEL, matSteel);
+  b.addBox(wx, wy+8.5, wz, 0.9, 7.6, 7.6, C_BRASS, matSteel);
+
+  const blocks = [
+    { x:-46,z:20,w:24,d:28,h:28 }, { x:46,z:20,w:24,d:28,h:28 },
+    { x:-42,z:-20,w:26,d:24,h:30 }, { x:42,z:-20,w:26,d:24,h:30 },
+    { x:-42,z:58,w:26,d:24,h:26 }, { x:42,z:58,w:26,d:24,h:26 },
+    { x:0,z:-38,w:34,d:22,h:32 }, { x:0,z:72,w:34,d:22,h:26 },
+    { x:-74,z:-10,w:20,d:34,h:32 }, { x:-74,z:46,w:20,d:34,h:30 },
+    { x:74,z:-10,w:20,d:34,h:32 }, { x:74,z:46,w:20,d:34,h:30 }
+  ];
+  for (const tb of blocks) {
+    b.addBox(tb.x, wy+tb.h*0.5, tb.z, tb.w, tb.h, tb.d, C_WORKERS, matTen);
+    b.addBox(tb.x, wy+tb.h+0.6, tb.z, tb.w+0.8, 1.2, tb.d+0.8, C_CONC_DARK, matConc);
+  }
+  for (const sx of [-24, 24]) b.addBox(sx, wy+38, wz, 5.5, 4.5, 130, C_STEEL, matSteel);
+}
+
+function buildCatacombs(b) {
+  const kx=48, ky=-126, kz=-24, matRock=M(8,0,0,0), matWood=M(0,0,0,0), matGlow=M(6,1.6,0,0);
+  b.addBox(kx, ky-1.5, kz, 76, 3.0, 64, C_ROCK, matRock);
+  b.addBox(kx, ky+9, kz-30, 76, 20, 5, [0.22,0.19,0.17], matRock);
+  b.addBox(kx-36, ky+9, kz, 5, 20, 64, [0.22,0.19,0.17], matRock);
+  b.addBox(kx+36, ky+9, kz, 5, 20, 64, [0.22,0.19,0.17], matRock);
+  for (let az=kz-20; az<=kz+18; az+=13) b.addArchSpan(kx, ky, az, 36, 7, 13.5, 3.5, 4.5, 10, C_ROCK, matRock, 0, false);
+  const ax=kx, az=kz-16;
+  b.addStairs(ax, ky, az+5.5, 12, 2.8, 5, 5, C_ROCK, matRock, Math.PI);
+  b.addBox(ax, ky+1.4, az, 13, 2.8, 6.5, C_ROCK, matRock);
+  b.addBox(ax, ky+7.2, az-1.5, 0.9, 9.2, 0.9, C_WOOD, matWood);
+  b.addBox(ax, ky+9.2, az-1.5, 5.2, 0.85, 0.85, C_WOOD, matWood);
+  const crosses = [[-9,-12,4.5],[-6,-15,5.2],[6,-15,5.0],[9,-12,4.4],[-13,-7,4.0],[-10,-3,3.8],[10,-3,4.1],[13,-8,3.9],[-7,-18,4.8],[7,-18,4.9],[-3.5,-17,5.5],[3.5,-17,5.5]];
+  for (const [dx,dz,ch] of crosses) {
+    b.addBox(kx+dx, ky+ch*0.5, kz+dz, 0.45, ch, 0.45, C_WOOD, matWood);
+    b.addBox(kx+dx, ky+ch*0.72, kz+dz, ch*0.48, 0.42, 0.42, C_WOOD, matWood);
+  }
+  for (let i=0;i<18;i++) {
+    const a=(i/18)*Math.PI*1.4-Math.PI*0.7, rad=5.5+(i%3)*1.8;
+    const cx=ax+Math.sin(a)*rad, cz=az+3.5+Math.cos(a)*2.5;
+    b.addCylinder(cx, ky+0.1, cz, 0.22, 0.20, 1.2+(i%3)*0.4, 5, C_PLASTER, matWood);
+    b.addCylinder(cx, ky+1.3+(i%3)*0.4, cz, 0.28, 0.05, 0.65, 5, C_GLOW_GOLD, matGlow);
+  }
+}
+
+buildNewTowerOfBabel(worldBuilder);
+buildCanyonAndTransit(worldBuilder);
+buildClubOfTheSons(worldBuilder);
+buildYoshiwara(worldBuilder);
+buildCathedral(worldBuilder);
+buildRotwangsHouseAndLab(worldBuilder);
+buildMachineHalls(worldBuilder);
+buildWorkersCity(worldBuilder);
+buildCatacombs(worldBuilder);
+const staticCityChunks = worldBuilder.upload();
+
+/* ============================================================================
+   SECTION E: ANIMATED LIVING SYSTEMS (TRAFFIC, HOCHBAHN, BIPLANES, MACHINERY)
+   ============================================================================ */
+function makeDyn(fn) { const mb = new MeshBuilder(); fn(mb); return mb.upload(); }
+
+// 1920s Streamlined Touring Car (dark glossy body with bright headlights at night!)
+const carMesh = makeDyn(b => {
+  b.addBox(0, 0.75, 0, 2.0, 0.85, 4.6, [0.16,0.17,0.20], M(5,0,4,0));
+  b.addBox(0, 1.38, -0.35, 1.75, 0.75, 2.1, [0.24,0.26,0.30], M(5,0,4,0));
+  b.addBox(-0.62, 0.85, 2.35, 0.36, 0.32, 0.18, C_GLOW_WARM, M(6,1.2,4,0));
+  b.addBox( 0.62, 0.85, 2.35, 0.36, 0.32, 0.18, C_GLOW_WARM, M(6,1.2,4,0));
+  b.addBox(-0.62, 0.80, -2.35, 0.32, 0.26, 0.18, [1.0,0.3,0.2], M(6,0.9,4,0));
+  b.addBox( 0.62, 0.80, -2.35, 0.32, 0.26, 0.18, [1.0,0.3,0.2], M(6,0.9,4,0));
+});
+
+// Sleek 4-Car Streamlined Hochbahn Electric Train (matches 001311!)
+const trainMesh = makeDyn(b => {
+  for (let c = -1.5; c <= 1.5; c += 1.0) {
+    const cz = c * 14.5;
+    b.addTaperBox(0, 0.5, cz, 3.4, 13.0, 2.8, 12.2, 3.2, C_CONC_DARK, M(5,0,4,0));
+    b.addBox(-1.68, 2.1, cz, 0.15, 1.15, 10.6, C_GLOW_WARM, M(6,1.15,4,0));
+    b.addBox( 1.68, 2.1, cz, 0.15, 1.15, 10.6, C_GLOW_WARM, M(6,1.15,4,0));
+  }
+  b.addBox(0, 1.8, 28.5, 1.5, 1.0, 0.4, C_GLOW_WARM, M(6,1.6,4,0));
+});
+
+// 1925 Twin-Wing Biplane (matches 001311 & 003512!)
+const biplaneMesh = makeDyn(b => {
+  b.addTaperBox(0, -0.45, 0, 1.2, 8.8, 0.7, 7.2, 1.3, C_CONC_DARK, M(5,0,4,0));
+  b.addBox(0, -0.05, 1.1, 11.4, 0.24, 1.8, C_CONC_MID, M(5,0,4,0));
+  b.addBox(0,  1.55, 1.3, 12.2, 0.24, 1.8, C_CONC_MID, M(5,0,4,0));
+  for (const sx of [-4.2, -1.6, 1.6, 4.2]) b.addBox(sx, 0.75, 1.2, 0.16, 1.6, 0.22, C_STEEL, M(5,0,4,0));
+  b.addBox(0, 0.3, -4.0, 3.6, 0.2, 1.0, C_CONC_MID, M(5,0,4,0));
+  b.addBox(0, 1.05, -4.0, 0.2, 1.5, 1.1, C_CONC_MID, M(5,0,4,0));
+  b.addBox(0, 0.3, 4.5, 0.7, 0.7, 0.3, C_GLOW_WARM, M(6,1.1,4,0));
+});
+
+const pistonMesh = makeDyn(b => {
+  b.addCylinder(0, 0, 0, 1.4, 1.4, 14, 10, C_PALE, M(5,0,2,0));
+  b.addBox(0, 14, 0, 4.2, 2.4, 4.2, C_STEEL, M(5,0,2,0));
+});
+const flywheelMesh = makeDyn(b => {
+  for (let i=0;i<12;i++) {
+    const a=(i/12)*Math.PI*2;
+    b.addBox(Math.cos(a)*5.2, Math.sin(a)*5.2, 0, 3.0, 1.2, 1.4, C_STEEL, M(5,0,2,0));
+  }
+  for (let i=0;i<3;i++) {
+    const a=(i/3)*Math.PI, c=Math.cos(a), s=Math.sin(a);
+    b.addBeam([-c*5.2,-s*5.2,0],[c*5.2,s*5.2,0], 0.7, 0.7, C_BRASS, M(5,0,2,0));
+  }
+  b.addBox(0,0,0, 2.4,2.4,2.2, C_BRASS, M(5,0,2,0));
+});
+const heartRotorMesh = makeDyn(b => {
+  for (let i=0;i<8;i++) {
+    const a=(i/8)*Math.PI*2;
+    b.addBox(Math.cos(a)*8.2, 11, Math.sin(a)*8.2, 1.4, 18, 2.2, C_BRASS, M(5,0,2,0), -a);
+    b.addBox(Math.cos(a)*8.9, 11, Math.sin(a)*8.9, 0.5, 16, 0.9, C_GLOW_ARC, M(6,1.5,2,0), -a);
+  }
+});
+const liftCageMesh = makeDyn(b => {
+  b.addBox(0,0.4,0, 7.6,0.8,7.6, C_STEEL, M(5,0,2,0));
+  b.addBox(0,7.2,0, 7.6,0.8,7.6, C_STEEL, M(5,0,2,0));
+  for (const sx of [-3.6,3.6]) for (const sz of [-3.6,3.6]) b.addBox(sx,3.8,sz, 0.45,6.8,0.45, C_STEEL, M(5,0,2,0));
+  b.addBox(0,6.6,0, 1.2,0.5,1.2, C_GLOW_WARM, M(6,1.2,2,0));
+  for (let ix=-2.1;ix<=2.1;ix+=1.4) for (let iz=-2.1;iz<=2.1;iz+=1.4) {
+    b.addBox(ix,2.1,iz, 0.72,2.4,0.55, [0.13,0.14,0.17], M(0,0,2,0));
+    b.addBox(ix,3.65,iz, 0.52,0.52,0.52, [0.44,0.41,0.38], M(0,0,2,0));
+  }
+});
+const workerRankMesh = makeDyn(b => {
+  for (let i=-2;i<=2;i++) {
+    b.addBox(i*1.15,1.3,0, 0.68,2.4,0.52, [0.13,0.14,0.17], M(0,0,2,0));
+    b.addBox(i*1.15,2.8,0.12, 0.48,0.48,0.48, [0.44,0.41,0.38], M(0,0,2,0));
+  }
+});
+const floodMesh = makeDyn(b => { b.addBox(0,0,0, 182,1.0,172, [0.16,0.25,0.34], M(7,0.2,1,0)); });
+
+// Soft Volumetric Meshes (Fresnel-feathered searchlights, induction rings, steam, pyre fire)
+const searchlightVol = (() => {
+  const vb = new VolBuilder();
+  vb.addCone(380, 3.2, 46, 18, [0.98, 0.97, 0.92, 0.36], [0.88, 0.90, 0.96, 0.0]);
+  return vb.upload();
+})();
+const inductionRingVol = (() => {
+  const vb = new VolBuilder();
+  vb.addRing(3.0, 3.8, 24, [0.72, 0.94, 1.0, 0.80]);
+  return vb.upload();
+})();
+const steamPuffVol = (() => {
+  const vb = new VolBuilder();
+  vb.addCone(18, 1.8, 6.2, 12, [0.92, 0.93, 0.95, 0.24], [0.9, 0.92, 0.95, 0.0]);
+  return vb.upload();
+})();
+const fireVol = (() => {
+  const vb = new VolBuilder();
+  vb.addCone(12, 3.4, 0.4, 12, [1.0, 0.56, 0.16, 0.62], [1.0, 0.92, 0.45, 0.0]);
+  return vb.upload();
+})();
+
+// --- CURVED BOULEVARD & ELEVATED HIGHWAY TRAFFIC ---
+const blvdCars = [];
+// Lower curving boulevard (4 dense lanes, matches 001344 & 020041!)
+for (const lane of [{ off:-5.5, y:1.1, dir:1, spd:0.065 }, { off:-1.5, y:1.1, dir:1, spd:0.08 }, { off:4.5, y:1.1, dir:-1, spd:0.075 }, { off:9.0, y:1.1, dir:-1, spd:0.06 }]) {
+  for (let i=0;i<16;i++) blvdCars.push({ t: (i/16) + rand()*0.03, off: lane.off, y: lane.y, dir: lane.dir, spd: lane.spd });
+}
+// Upper stepped pale ramp on West side (Y = 11.8, matches 001344!)
+for (const lane of [{ off:-21.5, y:11.8, dir:1, spd:0.07 }, { off:-15.0, y:11.8, dir:-1, spd:0.075 }]) {
+  for (let i=0;i<14;i++) blvdCars.push({ t: (i/14) + rand()*0.03, off: lane.off, y: lane.y, dir: lane.dir, spd: lane.spd });
+}
+
+// Cars along the Diagonal A-Frame Bridge ([-68,44,18] -> [58,39,98])
+const aframeCars = [];
+for (const side of [-2.4, 2.4]) {
+  for (let i=0;i<12;i++) aframeCars.push({ t: i/12 + rand()*0.04, side, dir: side>0 ? 1 : -1, spd: 0.095 });
+}
+
+// Elevated Hochbahn Trains gliding across the razor-slim wall-to-wall viaducts (001311!)
+const viaductTrains = [
+  { p0:[-84,79.8,72], p1:[76,76.8,52], dir: 1, spd:0.11, ph:0.25 },
+  { p0:[-90,87.6, 4], p1:[84,87.6,-8], dir:-1, spd:0.09, ph:0.62 },
+  { p0:[ 76,57.8,56], p1:[178,59.8,10],dir: 1, spd:0.12, ph:0.15 } // Steel lattice-truss overpass train (001246)!
+];
+
+// Aerial Biplanes circling between towers & above the viaducts
+const biplanes = [
+  { rx: 86,  rz: 112, cx: 0, cy: 132, cz: -28, spd:  0.22, ph: 0.3 },
+  { rx: 132, rz: 145, cx: 0, cy: 196, cz: -55, spd: -0.17, ph: 1.5 },
+  { rx: 78,  rz:  92, cx: 0, cy: 262, cz:-135, spd:  0.25, ph: 2.9 },
+  { rx: 162, rz: 132, cx: 0, cy: 158, cz:  35, spd:  0.16, ph: 4.2 },
+  { rx: 108, rz: 116, cx: 0, cy: 312, cz:-135, spd: -0.21, ph: 0.9 }
+];
+
+// Sweeping Rooftop Searchlights RAKING INWARD ACROSS THE NEW TOWER OF BABEL (Exact match to 004952!)
+const searchlights = [
+  // Left & right foreground/midground rooftops shining diagonally UPWARD & INWARD onto Babel's star-wings!
+  { x: -115, y: 152, z:  -30, target:[ 15, 295, -135], sweepAmp: 0.24, spd: 0.38 },
+  { x:  115, y: 158, z:  -24, target:[-18, 298, -135], sweepAmp: 0.24, spd: 0.34 },
+  { x:  -92, y: 126, z:   15, target:[ 35, 340, -135], sweepAmp: 0.30, spd: 0.44 },
+  { x:   96, y: 134, z:   18, target:[-32, 345, -135], sweepAmp: 0.30, spd: 0.41 },
+  // Background upward crossing beams framing the summit masts
+  { x: -135, y: 170, z: -150, target:[ 55, 390, -120], sweepAmp: 0.35, spd: 0.28 },
+  { x:  135, y: 170, z: -150, target:[-55, 390, -120], sweepAmp: 0.35, spd: 0.31 }
+];
+
+/* ============================================================================
+   SECTION F: 15 FILM-DERIVED COMPOSITIONS (Direct Matches to Reference Plates!)
+   ============================================================================ */
+const LOCATIONS = [
+  {
+    id: "cityscape_day",
+    stratum: "V · PINNACLE & SKYLINE",
+    name: "The Cityscape (Day Vista)",
+    german: "Blick auf den Neuen Turm Babel",
+    elev: "+86m – +392m",
+    pin: [0, 310, -135],
+    cam: { eye: [2, 92, 206], target: [-2, 182, -135], cutaway: 0, shiftTime: 2.4 },
+    provenance: "verified",
+    provLabel: "Film + Art Verified",
+    designer: "Erich Kettelhut, Otto Hunte",
+    technique: "UFA miniature canyon + pale atmospheric perspective mist (Act I establishing shot)",
+    desc: "Direct reconstruction of the iconic daylight establishing vista: framed in dark foreground silhouette by the left chamfered hexagonal stepped-pyramid tower and right vertical-grid skyscrapers, spanned by razor-slim elevated train viaducts and the splayed inverted-V highway pier, with the massive five-pointed-star New Tower of Babel looming through luminous silver mist."
+  },
+  {
+    id: "babel_night",
+    stratum: "V · PINNACLE & SKYLINE",
+    name: "Babel Nocturnal Searchlights",
+    german: "Neuer Turm Babel bei Nacht",
+    elev: "+108m – +392m",
+    pin: [0, 320, -135],
+    cam: { eye: [-20, 104, 122], target: [0, 232, -135], cutaway: 0, shiftTime: 8.4 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Erich Kettelhut, Günther Rittau",
+    technique: "Nocturnal miniature with inward-raking rooftop searchlights & illuminated balconies",
+    desc: "Low-angle nocturnal composition looking up past illuminated curved balconies and glowing rooftop signage toward the dark-ribbed New Tower of Babel, its five cantilevered star-wings dramatically raked by crossing silver-nitrate searchlight shafts projected from surrounding roofs."
+  },
+  {
+    id: "babel_aerial",
+    stratum: "V · PINNACLE & SKYLINE",
+    name: "Babel Five-Pointed Star Crown",
+    german: "Flugplatz-Sternkrone Babel",
+    elev: "+285m – +392m",
+    pin: [0, 360, -135],
+    cam: { eye: [22, 468, 62], target: [0, 278, -135], cutaway: 0, shiftTime: 2.6 },
+    provenance: "verified",
+    provLabel: "Production Art Verified",
+    designer: "Erich Kettelhut (1925 Gouache)",
+    technique: "Overhead architectural perspective of the 5-pointed cantilevered airfield deck",
+    desc: "High bird's-eye angle recreating Kettelhut's celebrated overhead drawing of the New Tower of Babel: the massive five-pointed star cantilevered landing deck with aircraft hangars, concentric three-tier circular summit rotunda, eight vertical antenna masts, and deep radial canyons dropping into mist below."
+  },
+  {
+    id: "traffic_canyon",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "A-Frame Pier & Sunken Boulevard",
+    german: "Die Verkehrsadern",
+    elev: "+1m – +92m",
+    pin: [-6, 44, 58],
+    cam: { eye: [-6, 62, 136], target: [-4, 22, 34], cutaway: 0, shiftTime: 8.2 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Erich Kettelhut, Ernst Kunstmann",
+    technique: "Stop-motion miniature (300 model cars, twin-tiered curved white boulevard & V-pier)",
+    desc: "Looking down into the pulsing canyon floor: the twin-tiered curving white-walled boulevard crowded with 1920s automobiles, the ribbed concrete tunnel mouth on the left, the unmistakable slender inverted-V A-frame highway pier straddling traffic, and razor-slim train viaducts slicing overhead."
+  },
+  {
+    id: "truss_overpass",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Steel Lattice-Truss Overpass",
+    german: "Stahlfachwerk-Hochbahn",
+    elev: "+22m – +64m",
+    pin: [126, 62, 34],
+    cam: { eye: [106, 52, 92], target: [134, 42, 24], cutaway: 0, shiftTime: 2.4 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Erich Kettelhut",
+    technique: "Skeletal X-braced steel viaduct & bell-capped lattice towers against concrete grid",
+    desc: "Direct reconstruction of the industrial transit crossing: a skeletal X-braced steel lattice-truss elevated railway carried on slender splayed towers topped with ribbed bell-shaped insulator turrets, spanning diagonally above a high-walled concrete motorway before a colossal square-grid skyscraper wall."
+  },
+  {
+    id: "stadium",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Club of the Sons Stadium",
+    german: "Stadion im Klub der Söhne",
+    elev: "+22m – +48m",
+    pin: [-158, 42, 126],
+    cam: { eye: [-204, 56, 186], target: [-112, 62, 18], cutaway: 0, shiftTime: 2.2 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Eugen Schüfftan",
+    technique: "Neubabelsberg athletic track composited into skyline via Schüfftan mirror process",
+    desc: "Elevated on a white-stone plinth above the western traffic canyons, the open-air classical-Weimar athletic oval hosts the sons of Metropolis's masters—framing the towering skyscrapers and five-winged New Tower of Babel beyond its fluted colonnade."
+  },
+  {
+    id: "eternal_gardens",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "The Eternal Gardens",
+    german: "Die Ewigen Gärten",
+    elev: "+36m – +72m",
+    pin: [-138, 60, 46],
+    cam: { eye: [-88, 56, 82], target: [-138, 44, 46], cutaway: 0, shiftTime: 2.2 },
+    provenance: "verified",
+    provLabel: "Film + Art Verified",
+    designer: "Otto Hunte, Erich Kettelhut",
+    technique: "Neubabelsberg glass conservatory & Kettelhut stalactite undercroft support",
+    desc: "Supported beneath by Kettelhut's sculptural stalactite vaults, this ribbed glass conservatory encloses a terraced pleasure garden, baroque-Expressionist tiered fountain, cypress arbors, and the heavy bronze portals through which Maria leads the workers' children."
+  },
+  {
+    id: "yoshiwara",
+    stratum: "IV · UPPER CITY & TRANSIT",
+    name: "Yoshiwara Quarter",
+    german: "Vergnügungsviertel Yoshiwara",
+    elev: "+18m – +64m",
+    pin: [136, 54, 86],
+    cam: { eye: [76, 42, 118], target: [136, 36, 86], cutaway: 0, shiftTime: 8.5 },
+    provenance: "prod-art",
+    provLabel: "Film + Production Art",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Nocturnal expressionist pleasure house & illuminated vertical marquee",
+    desc: "The decadent eastern nightlife house named after Tokyo's historic pleasure quarter, with flared Orientalist-Expressionist eaves, warm lantern pylons, and glowing vertical marquee where False Maria performs her ecstatic dance."
+  },
+  {
+    id: "cathedral",
+    stratum: "III · HISTORICAL ENCLAVES",
+    name: "The Gothic Cathedral",
+    german: "Der Dom & Domplatz",
+    elev: "0m – +102m",
+    pin: [108, 72, 148],
+    cam: { eye: [32, 34, 166], target: [108, 38, 148], cutaway: 0, shiftTime: 2.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Full-scale Neubabelsberg sandstone portal, rose window & steep roof climax set",
+    desc: "An ancient high-Gothic German cathedral wedged at street datum beneath towering modern monoliths. Its recessed triple portal, rose window, twin pierced spires, and steep nave roof witness the parvis pyre, Freder's rooftop duel with Rotwang, and the final reconciliation."
+  },
+  {
+    id: "rotwang_house",
+    stratum: "III · HISTORICAL ENCLAVES",
+    name: "Rotwang's House",
+    german: "Rotwangs Haus",
+    elev: "0m – +22m",
+    pin: [82, 24, -28],
+    cam: { eye: [36, 18, 8], target: [82, 8, -28], cutaway: 0, shiftTime: 2.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Crooked half-timbered medieval cottage trapped between 200m concrete skyscraper cliffs",
+    desc: "'A house the centuries had forgotten'—a crooked late-medieval half-timbered witch's cottage squeezed into a shadowed pocket directly beneath towering concrete monoliths, concealing Rotwang's subterranean laboratory and secret passage to the Catacombs."
+  },
+  {
+    id: "rotwang_lab",
+    stratum: "II · MACHINE HALLS & LAB",
+    name: "Rotwang's Pentagram Lab",
+    german: "Maschinenmensch-Labor",
+    elev: "-36m – -10m",
+    pin: [82, -22, -28],
+    cam: { eye: [82, -24, -2], target: [82, -26, -34], cutaway: 58, shiftTime: 8.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Walter Schulze-Mittendorff",
+    technique: "Multiple-exposure luminous induction rings & plastic-wood Maschinenmensch throne",
+    desc: "Directly beneath Rotwang's cottage: the metallic throne of the Maschinenmensch set before a towering glowing inverted pentagram, flanked by Tesla induction pylons and bubbling retorts as luminous electric rings glide vertically around the robot."
+  },
+  {
+    id: "m_machine",
+    stratum: "II · MACHINE HALLS & LAB",
+    name: "M-Machine Hall (Moloch)",
+    german: "M-Maschine / Moloch",
+    elev: "-44m – -12m",
+    pin: [-56, -24, -22],
+    cam: { eye: [-36, -28, 12], target: [-56, -29, -28], cutaway: 0, shiftTime: 8.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Erich Kettelhut, Karl Vollbrecht",
+    technique: "Colossal Staaken Zeppelin-hangar industrial facade & Moloch double exposure",
+    desc: "Three-tiered powerhouse featuring reciprocating vertical pistons, giant flywheels, foreground 10-hour dial control station, and the steep central staircase rising into a blazing furnace maw—which Freder hallucinates as the devouring deity Moloch."
+  },
+  {
+    id: "heart_machine",
+    stratum: "II · MACHINE HALLS & LAB",
+    name: "The Heart Machine",
+    german: "Die Herzmaschine",
+    elev: "-48m – -18m",
+    pin: [0, -28, -74],
+    cam: { eye: [24, -28, -30], target: [0, -34, -74], cutaway: 85, shiftTime: 8.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Central circular dynamo chamber & high-voltage electrical arc photography",
+    desc: "Anchored directly beneath the New Tower of Babel, Grot's colossal dynamo-turbine powers the skyline above and regulates the subterranean water sluices below. Trigger 'Heart Failure & Flood' to witness its catastrophic overload, citywide blackout, and underground inundation."
+  },
+  {
+    id: "workers_city",
+    stratum: "I · WORKERS' CITY & CATACOMBS",
+    name: "The Workers' City",
+    german: "Die Arbeiterstadt",
+    elev: "-98m – -58m",
+    pin: [0, -82, 20],
+    cam: { eye: [42, -74, 78], target: [0, -88, 18], cutaway: 82, shiftTime: 8.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Erich Kettelhut, Otto Hunte",
+    technique: "Underground cavern miniature & Staaken water-tank flood sequence",
+    desc: "Twelve stark, unornamented concrete tenement blocks with tiny uniform square windows encircling a central subterranean plaza dominated by the great Alarm Gong gantry where Maria rallies the workers' children as floodwaters surge."
+  },
+  {
+    id: "catacombs",
+    stratum: "I · WORKERS' CITY & CATACOMBS",
+    name: "The Catacombs",
+    german: "Die Katakomben",
+    elev: "-126m – -108m",
+    pin: [48, -118, -24],
+    cam: { eye: [48, -118, 10], target: [48, -120, -38], cutaway: 92, shiftTime: 8.5 },
+    provenance: "verified",
+    provLabel: "Film-Verified",
+    designer: "Otto Hunte, Karl Vollbrecht",
+    technique: "Rock-cut subterranean cavern illuminated by live flickering wax candles",
+    desc: "Deepest ancient rock-cut vaults beneath the Workers' City—reached both by underground stairs and via the secret shaft from Rotwang's house—where Maria preaches the parable of the Tower of Babel amid rough-hewn wooden crosses and candlelight."
+  },
+  {
+    id: "full_section",
+    stratum: "ARCHITECTURAL SECTION",
+    name: "Full Stratigraphic Cutaway",
+    german: "Vertikalschnitt der Gesamtstadt",
+    elev: "-126m – +392m",
+    pin: [0, 385, -135],
+    cam: { eye: [16, 46, 315], target: [0, 38, -55], cutaway: 92, shiftTime: 2.5 },
+    provenance: "reconstructed",
+    provLabel: "Spatial Synthesis",
+    designer: "Unified 5-Stratum Atlas",
+    technique: "Continuous 1:1 vertical section from Babel Star Crown (+392m) to Catacombs (-126m)",
+    desc: "Simultaneous cross-section of Fritz Lang's entire vertical class hierarchy: the five-pointed-star New Tower of Babel above; viaduct canyons, Club of the Sons, Cathedral, and Rotwang's house on the surface datum; M-Machine, Heart Machine, and shift lifts below; and Workers' City & Catacombs in the lowest depths."
+  }
+];
+
+/* ============================================================================
+   SECTION G: STATE, CAMERA CONTROLS, & SYNTHESIZED AUDIO
+   ============================================================================ */
+const state = {
+  lookMode: 0,
+  simMode: "normal",
+  camMode: "orbit",
+  showLabels: true,
+  cutaway: 0.0,
+  targetCutaway: 0.0,
+  shiftTime: 2.4,         // Default to iconic Daylight Mist establishing vista (001404 / 003512)!
+  timeRunning: false,
+  activeLocIdx: 0,
+  blackout: 0.0,
+  molochAmt: 0.0,
+  floodAmt: 0.0,
+  floodLevel: -101.0
+};
+
+const cam = {
+  eye: LOCATIONS[0].cam.eye.slice(),
+  target: LOCATIONS[0].cam.target.slice(),
+  goalEye: LOCATIONS[0].cam.eye.slice(),
+  goalTarget: LOCATIONS[0].cam.target.slice(),
+  lerping: false, yaw: 0, pitch: 0, dist: 320,
+  keys: Object.create(null)
+};
+
+function syncOrbitFromEyeTarget() {
+  const dx=cam.eye[0]-cam.target[0], dy=cam.eye[1]-cam.target[1], dz=cam.eye[2]-cam.target[2];
+  cam.dist = Math.max(8, Math.hypot(dx, dy, dz));
+  cam.yaw = Math.atan2(dx, dz);
+  cam.pitch = Math.asin(Math.max(-0.98, Math.min(0.98, dy / cam.dist)));
+}
+syncOrbitFromEyeTarget();
+
+let intertitleTimer = null;
+function showIntertitle(loc) {
+  const el = document.getElementById("intertitle");
+  document.getElementById("it-kicker").textContent = loc.stratum;
+  document.getElementById("it-title").textContent = loc.german.toUpperCase();
+  document.getElementById("it-sub").textContent = `${loc.name.toUpperCase()} · ${loc.elev}`;
+  el.classList.add("show");
+  clearTimeout(intertitleTimer);
+  intertitleTimer = setTimeout(() => el.classList.remove("show"), 1300);
+}
+
+function goToLocation(idx, flashTitle = true) {
+  const loc = LOCATIONS[idx];
+  if (!loc) return;
+  state.activeLocIdx = idx;
+  cam.goalEye = loc.cam.eye.slice();
+  cam.goalTarget = loc.cam.target.slice();
+  cam.lerping = true;
+
+  state.targetCutaway = loc.cam.cutaway / 100;
+  document.getElementById("cutaway-slider").value = loc.cam.cutaway;
+  document.getElementById("cutaway-readout").textContent = `${loc.cam.cutaway}%`;
+
+  if (typeof loc.cam.shiftTime === "number") {
+    state.shiftTime = loc.cam.shiftTime;
+    document.getElementById("time-slider").value = Math.floor(state.shiftTime * 100);
+  }
+  document.querySelectorAll(".loc-item").forEach((b, i) => b.classList.toggle("active", i === idx));
+  renderDossier(loc);
+  if (flashTitle) showIntertitle(loc);
+}
+
+let dragging = false, dragBtn = 0, lastX = 0, lastY = 0;
+glCanvas.addEventListener("contextmenu", e => e.preventDefault());
+glCanvas.addEventListener("mousedown", e => {
+  dragging = true; dragBtn = e.button; lastX = e.clientX; lastY = e.clientY;
+  cam.lerping = false; syncOrbitFromEyeTarget();
+});
+window.addEventListener("mouseup", () => { dragging = false; });
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (state.camMode === "fly") {
+    const fx=cam.target[0]-cam.eye[0], fy=cam.target[1]-cam.eye[1], fz=cam.target[2]-cam.eye[2];
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    const fyaw = Math.atan2(fx, fz) - dx * 0.0045;
+    const fpitch = Math.max(-1.45, Math.min(1.45, Math.asin(Math.max(-0.98, Math.min(0.98, fy/fl))) - dy*0.0045));
+    cam.target[0] = cam.eye[0] + Math.sin(fyaw)*Math.cos(fpitch)*fl;
+    cam.target[1] = cam.eye[1] + Math.sin(fpitch)*fl;
+    cam.target[2] = cam.eye[2] + Math.cos(fyaw)*Math.cos(fpitch)*fl;
+    return;
+  }
+  if (dragBtn === 2 || e.shiftKey) {
+    const sc = cam.dist * 0.0014, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    const tx = -dx*sc*rx, tz = -dx*sc*rz, ty = dy*sc;
+    cam.target[0]+=tx; cam.target[1]+=ty; cam.target[2]+=tz;
+    cam.eye[0]+=tx; cam.eye[1]+=ty; cam.eye[2]+=tz;
+  } else {
+    cam.yaw -= dx * 0.0055;
+    cam.pitch = Math.max(-1.42, Math.min(1.42, cam.pitch + dy * 0.0055));
+    cam.eye[0] = cam.target[0] + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+    cam.eye[1] = cam.target[1] + Math.sin(cam.pitch)*cam.dist;
+    cam.eye[2] = cam.target[2] + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  }
+});
+glCanvas.addEventListener("wheel", e => {
+  e.preventDefault(); cam.lerping = false; syncOrbitFromEyeTarget();
+  cam.dist = Math.max(10, Math.min(720, cam.dist * Math.exp(e.deltaY * 0.0011)));
+  cam.eye[0] = cam.target[0] + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  cam.eye[1] = cam.target[1] + Math.sin(cam.pitch)*cam.dist;
+  cam.eye[2] = cam.target[2] + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+}, { passive: false });
+
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  cam.keys[k] = true;
+  if (k === "h") toggleCinemaMode();
+  if (k === "l") toggleLabels();
+  if (k >= "1" && k <= "9") { const idx = parseInt(k, 10) - 1; if (idx < LOCATIONS.length) goToLocation(idx, true); }
+  if (k === "0") goToLocation(LOCATIONS.length - 1, true);
+});
+window.addEventListener("keyup", e => { cam.keys[e.key.toLowerCase()] = false; });
+
+// Optional Synthesized Web Audio
+let audioCtx = null, audioOn = false, audioMaster = null, pistonOsc = null, organGain = null, gongTimer = 0;
+function toggleAudio() {
+  const btn = document.getElementById("btn-audio");
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    audioCtx = new AC(); audioMaster = audioCtx.createGain(); audioMaster.gain.value = 0; audioMaster.connect(audioCtx.destination);
+    pistonOsc = audioCtx.createOscillator(); pistonOsc.type = "sawtooth"; pistonOsc.frequency.value = 46;
+    const pF = audioCtx.createBiquadFilter(); pF.type = "lowpass"; pF.frequency.value = 115;
+    const pG = audioCtx.createGain(); pG.gain.value = 0.28;
+    pistonOsc.connect(pF); pF.connect(pG); pG.connect(audioMaster); pistonOsc.start();
+    organGain = audioCtx.createGain(); organGain.gain.value = 0.07;
+    const oF = audioCtx.createBiquadFilter(); oF.type = "lowpass"; oF.frequency.value = 420;
+    organGain.connect(oF); oF.connect(audioMaster);
+    [146.83, 220.0, 261.63, 311.13].forEach(f => { const o = audioCtx.createOscillator(); o.type="triangle"; o.frequency.value=f; o.connect(organGain); o.start(); });
+  }
+  audioOn = !audioOn;
+  if (audioOn && audioCtx.state === "suspended") audioCtx.resume();
+  audioMaster.gain.setTargetAtTime(audioOn ? 0.35 : 0.0, audioCtx.currentTime, 0.25);
+  btn.classList.toggle("active-accent", audioOn);
+}
+function updateAudio(dt, time) {
+  if (!audioOn || !audioCtx) return;
+  const depthFactor = Math.max(0, Math.min(1, (-cam.eye[1] + 20) / 100));
+  const pulse = 44 + Math.sin(time * (state.simMode === "moloch" ? 7.5 : 3.2)) * (state.simMode === "moloch" ? 9 : 3);
+  pistonOsc.frequency.setTargetAtTime(pulse, audioCtx.currentTime, 0.05);
+  organGain.gain.setTargetAtTime(0.05 + (1 - depthFactor) * 0.06, audioCtx.currentTime, 0.15);
+  if (state.simMode === "flood") {
+    gongTimer -= dt;
+    if (gongTimer <= 0) {
+      gongTimer = 3.2;
+      const g = audioCtx.createOscillator(), gg = audioCtx.createGain();
+      g.type = "sine"; g.frequency.setValueAtTime(164, audioCtx.currentTime);
+      g.frequency.exponentialRampToValueAtTime(148, audioCtx.currentTime + 2.4);
+      gg.gain.setValueAtTime(0.24, audioCtx.currentTime);
+      gg.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.6);
+      g.connect(gg); gg.connect(audioMaster); g.start(); g.stop(audioCtx.currentTime + 2.7);
+    }
+  }
+}
+
+/* ============================================================================
+   SECTION H: HUD POPULATION & WIRING
+   ============================================================================ */
+function buildStrataList() {
+  const container = document.getElementById("strata-list");
+  let lastStratum = "", groupEl = null;
+  LOCATIONS.forEach((loc, idx) => {
+    if (loc.stratum !== lastStratum) {
+      lastStratum = loc.stratum;
+      groupEl = document.createElement("div"); groupEl.className = "stratum-group";
+      const lbl = document.createElement("div"); lbl.className = "stratum-label";
+      lbl.textContent = loc.stratum; groupEl.appendChild(lbl); container.appendChild(groupEl);
+    }
+    const btn = document.createElement("button");
+    btn.className = "loc-item" + (idx === 0 ? " active" : "");
+    btn.innerHTML = `<span>${loc.name}</span><span class="loc-elev">${loc.elev.split(" ")[0]}</span>`;
+    btn.addEventListener("click", () => goToLocation(idx, true));
+    groupEl.appendChild(btn);
+  });
+}
+
+function renderDossier(loc) {
+  const badgeClass = loc.provenance === "verified" ? "verified" : loc.provenance === "prod-art" ? "prod-art" : "reconstructed";
+  document.getElementById("dossier-body").innerHTML = `
+    <div class="dossier-name">${loc.name}</div>
+    <div class="dossier-german">${loc.german}</div>
+    <div class="badge-row">
+      <span class="badge ${badgeClass}">${loc.provLabel}</span>
+      <span class="badge">${loc.elev}</span>
+    </div>
+    <p class="dossier-desc">${loc.desc}</p>
+    <div class="dossier-meta">
+      <span class="meta-k">Stratum</span><span class="meta-v">${loc.stratum}</span>
+      <span class="meta-k">Designers</span><span class="meta-v">${loc.designer}</span>
+      <span class="meta-k">UFA Craft</span><span class="meta-v">${loc.technique}</span>
+    </div>
+  `;
+}
+
+(function buildTenHourDial() {
+  const g = document.getElementById("clock-ticks");
+  for (let i=0;i<10;i++) {
+    const a=(i/10)*Math.PI*2-Math.PI*0.5;
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", 32+Math.cos(a)*20.5); line.setAttribute("y1", 32+Math.sin(a)*20.5);
+    line.setAttribute("x2", 32+Math.cos(a)*25.5); line.setAttribute("y2", 32+Math.sin(a)*25.5);
+    line.setAttribute("stroke", i===0||i===5 ? "#e5c687" : "#9ea4b2");
+    line.setAttribute("stroke-width", i===0||i===5 ? "1.8" : "1.1");
+    g.appendChild(line);
+  }
+})();
+
+document.querySelectorAll("#look-group .ui-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.lookMode = parseInt(btn.dataset.look, 10);
+    document.querySelectorAll("#look-group .ui-btn").forEach(b => b.classList.toggle("active", b === btn));
+  });
+});
+document.querySelectorAll("#state-group .ui-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.simMode = btn.dataset.state;
+    document.querySelectorAll("#state-group .ui-btn").forEach(b => b.classList.remove("active-accent", "active-danger"));
+    btn.classList.add(state.simMode === "normal" ? "active-accent" : "active-danger");
+  });
+});
+document.querySelectorAll("#cam-group .ui-btn[data-cam]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.camMode = btn.dataset.cam;
+    document.querySelectorAll("#cam-group .ui-btn[data-cam]").forEach(b => b.classList.toggle("active", b === btn));
+  });
+});
+document.getElementById("btn-reset-cam").addEventListener("click", () => goToLocation(state.activeLocIdx, false));
+function toggleLabels() {
+  state.showLabels = !state.showLabels;
+  document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+}
+document.getElementById("btn-labels").addEventListener("click", toggleLabels);
+document.getElementById("btn-audio").addEventListener("click", toggleAudio);
+function toggleCinemaMode() { document.getElementById("hud").classList.toggle("cinema-hidden"); }
+document.getElementById("btn-cinema").addEventListener("click", toggleCinemaMode);
+document.getElementById("restore-hud-btn").addEventListener("click", toggleCinemaMode);
+document.getElementById("btn-ledger").addEventListener("click", () => document.getElementById("ledger-modal").classList.add("open"));
+document.getElementById("close-ledger").addEventListener("click", () => document.getElementById("ledger-modal").classList.remove("open"));
+document.getElementById("ledger-modal").addEventListener("click", e => { if (e.target.id === "ledger-modal") e.target.classList.remove("open"); });
+document.getElementById("toggle-strata").addEventListener("click", () => {
+  const p = document.getElementById("strata-panel"); p.classList.toggle("collapsed");
+  document.getElementById("toggle-strata").textContent = p.classList.contains("collapsed") ? "+" : "−";
+});
+document.getElementById("toggle-dossier").addEventListener("click", () => {
+  const p = document.getElementById("dossier-panel"); p.classList.toggle("collapsed");
+  document.getElementById("toggle-dossier").textContent = p.classList.contains("collapsed") ? "+" : "−";
+});
+document.getElementById("cutaway-slider").addEventListener("input", e => {
+  const v = parseInt(e.target.value, 10); state.targetCutaway = v / 100;
+  document.getElementById("cutaway-readout").textContent = `${v}%`;
+});
+document.getElementById("time-slider").addEventListener("input", e => {
+  state.shiftTime = parseInt(e.target.value, 10) / 100; state.timeRunning = false;
+  document.getElementById("play-indicator").textContent = "❚❚ PAUSED";
+});
+function toggleClockPlay() {
+  state.timeRunning = !state.timeRunning;
+  document.getElementById("play-indicator").textContent = state.timeRunning ? "▶ RUNNING" : "❚❚ PAUSED";
+}
+document.getElementById("ten-hour-clock").addEventListener("click", toggleClockPlay);
+document.getElementById("play-indicator").addEventListener("click", toggleClockPlay);
+
+buildStrataList();
+renderDossier(LOCATIONS[0]);
+
+/* ============================================================================
+   SECTION I: RENDERING LOOP (Sky Pass -> Architectural Pass -> Volumetric Pass)
+   ============================================================================ */
+const projMat = Mat4.create(), viewMat = Mat4.create(), vpMat = Mat4.create(), idMat = Mat4.create(), tmpMat = Mat4.create();
+let width = 1, height = 1, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth; height = window.innerHeight;
+  glCanvas.width = Math.floor(width * dpr); glCanvas.height = Math.floor(height * dpr);
+  ovCanvas.width = Math.floor(width * dpr); ovCanvas.height = Math.floor(height * dpr);
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+
+const lightPosArr = new Float32Array(32), lightColArr = new Float32Array(32);
+function setLight(idx, x, y, z, rad, r, g, b, intensity) {
+  const o = idx * 4;
+  lightPosArr[o]=x; lightPosArr[o+1]=y; lightPosArr[o+2]=z; lightPosArr[o+3]=rad;
+  lightColArr[o]=r; lightColArr[o+1]=g; lightColArr[o+2]=b; lightColArr[o+3]=intensity;
+}
+
+function drawVol(mesh, modelMat, alphaScale, softEdge = 1.0) {
+  gl.uniformMatrix4fv(volLoc.uModel, false, modelMat);
+  gl.uniform1f(volLoc.uAlphaScale, alphaScale);
+  gl.uniform1f(volLoc.uSoftEdge, softEdge);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);  gl.vertexAttribPointer(volLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf); gl.vertexAttribPointer(volLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.colBuf);  gl.vertexAttribPointer(volLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.vertCount);
+}
+
+// Compute matrix pointing local +Y along a 3D beam from origin to target!
+function makeBeamMatrix(out, ox, oy, oz, tx, ty, tz) {
+  let dx = tx - ox, dy = ty - oy, dz = tz - oz;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  dx /= len; dy /= len; dz /= len;
+  let rx = -dz, ry = 0, rz = dx;
+  let rl = Math.hypot(rx, rz);
+  if (rl < 1e-4) { rx = 1; rz = 0; } else { rx /= rl; rz /= rl; }
+  const fx = dy * rz - dz * ry, fy = dz * rx - dx * rz, fz = dx * ry - dy * rx;
+  out[0]=rx; out[1]=ry; out[2]=rz; out[3]=0;
+  out[4]=dx; out[5]=dy; out[6]=dz; out[7]=0;
+  out[8]=fx; out[9]=fy; out[10]=fz; out[11]=0;
+  out[12]=ox; out[13]=oy; out[14]=oz; out[15]=1;
+  return out;
+}
+
+function drawOverlay2D(time) {
+  ovCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ovCtx.clearRect(0, 0, width, height);
+
+  if (state.lookMode === 0 || state.lookMode === 1) {
+    ovCtx.strokeStyle = "rgba(235, 238, 242, 0.04)";
+    ovCtx.lineWidth = 1;
+    const sx = ((Math.sin(time * 13.7) * 0.5 + 0.5) * width) | 0;
+    if ((Math.floor(time * 8) % 6) === 0) { ovCtx.beginPath(); ovCtx.moveTo(sx, 0); ovCtx.lineTo(sx, height); ovCtx.stroke(); }
+  }
+
+  if (!state.showLabels || document.getElementById("hud").classList.contains("cinema-hidden")) return;
+  ovCtx.font = '600 9.5px "Futura", "Century Gothic", Arial, sans-serif';
+  ovCtx.textBaseline = "middle";
+
+  const seenPins = new Set();
+  for (let i = 0; i < LOCATIONS.length - 1; i++) {
+    const loc = LOCATIONS[i];
+    const key = loc.pin.join(",");
+    if (seenPins.has(key)) continue; seenPins.add(key);
+    if (loc.pin[1] < -5 && state.cutaway < 0.25 && cam.eye[1] > 10) continue;
+    const p = Mat4.project(loc.pin, vpMat, width, height);
+    if (!p || p.x < 265 || p.x > width - 318 || p.y < 72 || p.y > height - 94 || p.depth > 560) continue;
+    const isAct = (i === state.activeLocIdx);
+    const alpha = isAct ? 0.96 : Math.max(0.28, 0.85 - p.depth / 560);
+    ovCtx.save(); ovCtx.globalAlpha = alpha;
+    ovCtx.strokeStyle = isAct ? "#e5c687" : "rgba(232,235,242,0.68)";
+    ovCtx.lineWidth = isAct ? 1.4 : 1.0;
+    ovCtx.beginPath(); ovCtx.arc(p.x, p.y, isAct ? 4.0 : 2.5, 0, Math.PI * 2); ovCtx.stroke();
+    const lx = p.x + 13, ly = p.y - 13;
+    ovCtx.beginPath(); ovCtx.moveTo(p.x + 3, p.y - 3); ovCtx.lineTo(lx, ly); ovCtx.lineTo(lx + 9, ly); ovCtx.stroke();
+    const txt = loc.name.toUpperCase();
+    const tw = ovCtx.measureText(txt).width;
+    ovCtx.fillStyle = "rgba(7, 8, 12, 0.76)";
+    ovCtx.fillRect(lx + 11, ly - 8, tw + 10, 16);
+    ovCtx.strokeStyle = isAct ? "rgba(229,198,135,0.65)" : "rgba(212,216,226,0.24)";
+    ovCtx.strokeRect(lx + 11, ly - 8, tw + 10, 16);
+    ovCtx.fillStyle = isAct ? "#e5c687" : "#eceef3";
+    ovCtx.fillText(txt, lx + 16, ly + 0.5);
+    ovCtx.restore();
+  }
+}
+
+let lastNow = performance.now(), elapsed = 0;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastNow) * 0.001);
+  lastNow = now;
+  elapsed += dt;
+
+  if (state.timeRunning) {
+    state.shiftTime = (state.shiftTime + dt * 0.075) % 10.0;
+    document.getElementById("time-slider").value = Math.floor(state.shiftTime * 100);
+  }
+  const hr = Math.floor(state.shiftTime), min = Math.floor((state.shiftTime - hr) * 60);
+  document.getElementById("clock-readout").textContent = `${String(hr).padStart(2,"0")}:${String(min).padStart(2,"0")}`;
+  const hrAng = (state.shiftTime / 10) * Math.PI * 2 - Math.PI * 0.5;
+  const minAng = ((state.shiftTime % 1) * Math.PI * 2) - Math.PI * 0.5;
+  document.getElementById("clock-hand-hr").setAttribute("x2", 32 + Math.cos(hrAng) * 14);
+  document.getElementById("clock-hand-hr").setAttribute("y2", 32 + Math.sin(hrAng) * 14);
+  document.getElementById("clock-hand-min").setAttribute("x2", 32 + Math.cos(minAng) * 20);
+  document.getElementById("clock-hand-min").setAttribute("y2", 32 + Math.sin(minAng) * 20);
+
+  const dayWave = Math.sin((state.shiftTime / 10.0) * Math.PI * 2);
+  const nightFactor = Math.max(0, Math.min(1, 0.50 - dayWave * 0.65));
+  document.getElementById("cycle-label").textContent =
+    nightFactor > 0.70 ? "NOCTURNAL SEARCHLIGHTS" :
+    nightFactor > 0.35 ? "EXPRESSIONIST TWILIGHT" : "HIGH DAYLIGHT MIST";
+
+  // Crisis states
+  state.molochAmt  += ((state.simMode === "moloch" ? 1 : 0) - state.molochAmt) * Math.min(1, dt * 2.5);
+  state.floodAmt   += ((state.simMode === "flood"  ? 1 : 0) - state.floodAmt)  * Math.min(1, dt * 1.4);
+  state.blackout   += ((state.simMode === "flood"  ? 0.95 : 0) - state.blackout) * Math.min(1, dt * 1.8);
+  state.floodLevel += ((state.simMode === "flood"  ? -85.5 : -101.0) - state.floodLevel) * Math.min(1, dt * 0.85);
+  state.cutaway    += (state.targetCutaway - state.cutaway) * Math.min(1, dt * 5.0);
+
+  // Camera interpolation & WASD
+  if (cam.lerping) {
+    const k = Math.min(1, dt * 7.5);
+    let maxDiff = 0;
+    for (let i=0;i<3;i++) {
+      cam.eye[i] += (cam.goalEye[i] - cam.eye[i]) * k;
+      cam.target[i] += (cam.goalTarget[i] - cam.target[i]) * k;
+      maxDiff = Math.max(maxDiff, Math.abs(cam.goalEye[i]-cam.eye[i]), Math.abs(cam.goalTarget[i]-cam.target[i]));
+    }
+    if (maxDiff < 0.15) { cam.lerping = false; syncOrbitFromEyeTarget(); }
+  }
+  if (cam.keys["w"]||cam.keys["s"]||cam.keys["a"]||cam.keys["d"]||cam.keys["q"]||cam.keys["e"]) {
+    cam.lerping = false;
+    const fx=cam.target[0]-cam.eye[0], fy=cam.target[1]-cam.eye[1], fz=cam.target[2]-cam.eye[2];
+    const fl=Math.hypot(fx,fy,fz)||1, nx=fx/fl, ny=fy/fl, nz=fz/fl;
+    const rx=-nz, rz=nx, rl=Math.hypot(rx,rz)||1;
+    const spd=(cam.keys["shift"]?140:62)*dt;
+    let mx=0,my=0,mz=0;
+    if(cam.keys["w"]){mx+=nx*spd;my+=ny*spd;mz+=nz*spd;}
+    if(cam.keys["s"]){mx-=nx*spd;my-=ny*spd;mz-=nz*spd;}
+    if(cam.keys["d"]){mx+=(rx/rl)*spd;mz+=(rz/rl)*spd;}
+    if(cam.keys["a"]){mx-=(rx/rl)*spd;mz-=(rz/rl)*spd;}
+    if(cam.keys["e"])my+=spd; if(cam.keys["q"])my-=spd;
+    cam.eye[0]+=mx; cam.eye[1]+=my; cam.eye[2]+=mz;
+    cam.target[0]+=mx; cam.target[1]+=my; cam.target[2]+=mz;
+    syncOrbitFromEyeTarget();
+  }
+
+  const elev = cam.eye[1];
+  document.getElementById("tel-elev").textContent = `${elev>=0?"+":""}${elev.toFixed(1)} m`;
+  document.getElementById("tel-coords").textContent = `${Math.round(cam.eye[0])}, ${Math.round(cam.eye[2])}`;
+  document.getElementById("tel-stratum").textContent =
+    elev > 175 ? "V · PINNACLE & AIR" : elev > 20 ? "IV · UPPER CITY" :
+    elev > -10 ? "III · HISTORICAL DATUM" : elev > -58 ? "II · MACHINE HALLS" :
+    elev > -106 ? "I · WORKERS' CITY" : "0 · THE CATACOMBS";
+
+  updateAudio(dt, elapsed);
+
+  // Clear depth & draw atmospheric sky backdrop first!
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  gl.useProgram(skyProg);
+  gl.enableVertexAttribArray(skyLoc.aQuad);
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+  gl.vertexAttribPointer(skyLoc.aQuad, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform1f(skyLoc.uNightFactor, nightFactor);
+  gl.uniform1f(skyLoc.uCamElev, cam.eye[1]);
+  gl.uniform1i(skyLoc.uLookMode, state.lookMode);
+  gl.uniform1f(skyLoc.uTime, elapsed);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.disableVertexAttribArray(skyLoc.aQuad);
+  gl.depthMask(true);
+  gl.enable(gl.DEPTH_TEST);
+
+  // Raking UFA Cross-Key Sun/Moon Light (strong left-high side lighting for sculptural shadow contrast!)
+  const sunDir = [0.74, 0.50 - nightFactor * 0.14, 0.36];
+  const sL = Math.hypot(...sunDir); sunDir[0]/=sL; sunDir[1]/=sL; sunDir[2]/=sL;
+  const sunCol = [
+    0.18 + (1 - nightFactor) * 0.62,
+    0.20 + (1 - nightFactor) * 0.60,
+    0.26 + (1 - nightFactor) * 0.56
+  ];
+  const fogCol = [
+    0.09 + (1 - nightFactor) * 0.68,
+    0.10 + (1 - nightFactor) * 0.67,
+    0.13 + (1 - nightFactor) * 0.64
+  ];
+
+  // Configure 8 Local Point Lights (including luminous nocturnal canyon boulevard streetlamps from 020041!)
+  const heartPulse = state.simMode === "flood" ? (0.6 + 1.8*Math.abs(Math.sin(elapsed*22))) : (1.1 + 0.18*Math.sin(elapsed*4.5));
+  const molochPulse = 1.0 + state.molochAmt * (1.4 + 0.6*Math.sin(elapsed*9.0));
+  const candleFlicker = 1.25 + 0.22*Math.sin(elapsed*11.3) + 0.14*Math.cos(elapsed*17.1);
+
+  setLight(0,   0, -32, -74, 82, 0.68, 0.88, 1.0, heartPulse * 1.45);
+  setLight(1, -56, -26, -32, 74, 1.0, 0.48 - state.molochAmt*0.2, 0.18, molochPulse * 1.35);
+  setLight(2,  82, -22, -32, 46, 0.72, 0.92, 1.0, 1.35 + 0.25*Math.sin(elapsed*6.0));
+  setLight(3,  48,-118, -36, 56, 1.0, 0.74, 0.36, candleFlicker * 1.65);
+  setLight(4,   0, -84,  20, 95,
+    state.simMode==="flood"?1.0:0.82, state.simMode==="flood"?0.42:0.84, state.simMode==="flood"?0.28:0.88,
+    state.simMode==="flood"?(1.1+0.5*Math.sin(elapsed*6)):0.95);
+  // 5: Nocturnal Sunken Boulevard Streetlamp Canyon Glow (matches bright lower boulevard haze in 020041!)
+  setLight(5,  -4,  18,  62, 118, 1.0, 0.94, 0.80, (0.04 + 1.55 * nightFactor) * (1 - state.blackout * 0.88));
+  // 6: Cathedral Parvis Pyre OR Nocturnal Babel Facade Uplight
+  if (state.simMode === "flood") {
+    setLight(6, 74, 8, 148, 56, 1.0, 0.52, 0.16, 1.6 + 0.45 * Math.sin(elapsed * 14.0));
+  } else {
+    // Dramatic nocturnal searchlight illumination on Babel's upper star-wings (matches 004952!)
+    setLight(6, 0, 265, -82, 160, 0.96, 0.95, 0.90, 0.85 * nightFactor * (1 - state.blackout * 0.9));
+  }
+  setLight(7, 118, 34, 86, 62, 1.0, 0.78, 0.38, (0.3 + 0.9*nightFactor) * (1 - state.blackout * 0.85));
+
+  // Matrices & Architectural Pass
+  Mat4.perspective(projMat, (44 * Math.PI) / 180, width / height, 1.0, 1800.0);
+  Mat4.lookAt(viewMat, cam.eye, cam.target, [0, 1, 0]);
+  Mat4.multiply(vpMat, projMat, viewMat);
+
+  gl.useProgram(archProg);
+  gl.enableVertexAttribArray(archLoc.aPos);
+  gl.enableVertexAttribArray(archLoc.aNorm);
+  gl.enableVertexAttribArray(archLoc.aCol);
+  gl.enableVertexAttribArray(archLoc.aMat);
+
+  gl.uniformMatrix4fv(archLoc.uVP, false, vpMat);
+  gl.uniform3fv(archLoc.uCamPos, cam.eye);
+  gl.uniform3fv(archLoc.uSunDir, sunDir);
+  gl.uniform3fv(archLoc.uSunCol, sunCol);
+  gl.uniform3fv(archLoc.uFogCol, fogCol);
+  gl.uniform1f(archLoc.uTime, elapsed);
+  gl.uniform1f(archLoc.uNightFactor, nightFactor);
+  gl.uniform1f(archLoc.uBlackout, state.blackout);
+  gl.uniform1f(archLoc.uMoloch, state.molochAmt);
+  gl.uniform1f(archLoc.uFlood, state.floodAmt);
+  gl.uniform1f(archLoc.uCutaway, state.cutaway);
+  gl.uniform1i(archLoc.uLookMode, state.lookMode);
+  gl.uniform4fv(archLoc.uLightPos, lightPosArr);
+  gl.uniform4fv(archLoc.uLightCol, lightColArr);
+
+  drawChunks(staticCityChunks, idMat);
+
+  // --- DYNAMIC LIVING TRAFFIC & MACHINERY ---
+  const spdScale = 1.0 - state.blackout * 0.75;
+
+  // 1. Curved Boulevard & Stepped Ramp Cars (001344 / 020041)
+  for (let i = 0; i < blvdCars.length; i++) {
+    const c = blvdCars[i];
+    c.t = (c.t + c.dir * c.spd * spdScale * dt + 1) % 1;
+    const z = 220 - c.t * 290;
+    const x = Math.sin(c.t * 2.4 - 0.5) * 16 - 4;
+    const dz = -290, dx = Math.cos(c.t * 2.4 - 0.5) * 16 * 2.4;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    const yaw = Math.atan2(dx * c.dir, dz * c.dir);
+    Mat4.fromTRS(tmpMat, x + nx * c.off, c.y, z + nz * c.off, 0, yaw, 0, 1, 1, 1);
+    drawChunks(carMesh, tmpMat);
+  }
+
+  // 2. Diagonal A-Frame Bridge Cars (003512 / 020041)
+  const afDx = 58 - (-68), afDy = 39 - 44, afDz = 98 - 18;
+  const afLen = Math.hypot(afDx, afDz);
+  const afNx = -afDz / afLen, afNz = afDx / afLen;
+  for (let i = 0; i < aframeCars.length; i++) {
+    const c = aframeCars[i];
+    c.t = (c.t + c.dir * c.spd * spdScale * dt + 1) % 1;
+    const x = -68 + afDx * c.t + afNx * c.side;
+    const y = 45.6 + afDy * c.t;
+    const z = 18 + afDz * c.t + afNz * c.side;
+    const yaw = Math.atan2(afDx * c.dir, afDz * c.dir);
+    Mat4.fromTRS(tmpMat, x, y, z, 0, yaw, 0, 1, 1, 1);
+    drawChunks(carMesh, tmpMat);
+  }
+
+  // 3. Sleek 4-Car Streamlined Hochbahn Trains on Razor-Slim Viaducts & Steel Lattice Overpass (001311 & 001246)
+  for (let i = 0; i < viaductTrains.length; i++) {
+    const tr = viaductTrains[i];
+    const t = ((elapsed * tr.spd * spdScale + tr.ph) % 1.0);
+    const u = tr.dir > 0 ? t : (1 - t);
+    const x = tr.p0[0] + (tr.p1[0] - tr.p0[0]) * u;
+    const y = tr.p0[1] + (tr.p1[1] - tr.p0[1]) * u;
+    const z = tr.p0[2] + (tr.p1[2] - tr.p0[2]) * u;
+    const yaw = Math.atan2((tr.p1[0]-tr.p0[0])*tr.dir, (tr.p1[2]-tr.p0[2])*tr.dir);
+    Mat4.fromTRS(tmpMat, x, y, z, 0, yaw, 0, 1, 1, 1);
+    drawChunks(trainMesh, tmpMat);
+  }
+
+  // 4. Aerial Biplanes + Parked Biplanes on Babel's 5-Pointed Star Airfield Deck!
+  for (let i = 0; i < biplanes.length; i++) {
+    const bp = biplanes[i], a = elapsed * bp.spd + bp.ph;
+    const x = bp.cx + Math.cos(a)*bp.rx, z = bp.cz + Math.sin(a)*bp.rz;
+    const yaw = Math.atan2(-Math.sin(a)*bp.rx*bp.spd, Math.cos(a)*bp.rz*bp.spd);
+    Mat4.fromTRS(tmpMat, x, bp.cy + Math.sin(elapsed*0.9+i)*3.0, z, 0, yaw, bp.spd>0?-0.22:0.22, 1, 1, 1);
+    drawChunks(biplaneMesh, tmpMat);
+  }
+  // Parked biplanes resting on the star airfield tips (matches Kettelhut 015154!)
+  for (const ang of [-Math.PI*0.5 + Math.PI*0.4, -Math.PI*0.5 + Math.PI*0.8, -Math.PI*0.5 + Math.PI*1.6]) {
+    Mat4.fromTRS(tmpMat, Math.cos(ang)*75, 290.0, -135 + Math.sin(ang)*75, 0, -ang + 0.5, 0, 0.85, 0.85, 0.85);
+    drawChunks(biplaneMesh, tmpMat);
+  }
+
+  // 5. Subterranean Machinery, Lifts, Workers, & Flood
+  const machRate = state.simMode === "moloch" ? 4.8 : (state.simMode === "flood" ? 0.2 : 2.1);
+  for (let i=0;i<6;i++) {
+    const px = -72 + i*6.4; if (Math.abs(px + 56) < 6) continue;
+    Mat4.fromTRS(tmpMat, px, -39 + Math.sin(elapsed*machRate + i*1.1)*4.2, -29.5, 0,0,0, 1,1,1);
+    drawChunks(pistonMesh, tmpMat);
+  }
+  for (const fx of [-74, -38]) {
+    Mat4.fromTRS(tmpMat, fx, -33, -23.5, 0, 0, elapsed*machRate*0.85, 1,1,1);
+    drawChunks(flywheelMesh, tmpMat);
+  }
+  Mat4.fromTRS(tmpMat, 0, -44, -74, 0, elapsed*(state.simMode==="flood"?9.5:1.65), 0, 1,1,1);
+  drawChunks(heartRotorMesh, tmpMat);
+
+  const liftCycle = Math.sin(elapsed * 0.42) * 0.5 + 0.5;
+  Mat4.fromTRS(tmpMat, -11, -96 + liftCycle*52, 36, 0,0,0, 1,1,1); drawChunks(liftCageMesh, tmpMat);
+  Mat4.fromTRS(tmpMat,  11, -44 - liftCycle*52, 36, 0,0,0, 1,1,1); drawChunks(liftCageMesh, tmpMat);
+  for (let r=0;r<6;r++) {
+    const zIn = 2 + ((elapsed*3.2 + r*5.2)%31), zOut = 33 - ((elapsed*3.2 + r*5.2)%31);
+    Mat4.fromTRS(tmpMat, -3.2, -44, zIn, 0,0,0, 1,1,1); drawChunks(workerRankMesh, tmpMat);
+    Mat4.fromTRS(tmpMat,  3.2, -44, zOut, 0,Math.PI,0, 1,1,1); drawChunks(workerRankMesh, tmpMat);
+  }
+  if (state.floodLevel > -99.5) {
+    Mat4.fromTRS(tmpMat, 0, state.floodLevel, 20, 0,0,0, 1,1,1);
+    drawChunks(floodMesh, tmpMat);
+  }
+
+  // --- ADDITIVE VOLUMETRIC PASS (Soft Fresnel-Feathered Searchlights raking Babel!) ---
+  gl.disableVertexAttribArray(archLoc.aMat);
+  gl.useProgram(volProg);
+  gl.enableVertexAttribArray(volLoc.aPos);
+  gl.enableVertexAttribArray(volLoc.aNorm);
+  gl.enableVertexAttribArray(volLoc.aCol);
+  gl.uniformMatrix4fv(volLoc.uVP, false, vpMat);
+  gl.uniform3fv(volLoc.uCamPos, cam.eye);
+  gl.uniform1i(volLoc.uLookMode, state.lookMode);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.depthMask(false);
+  gl.disable(gl.CULL_FACE);
+
+  // Sweeping Rooftop Searchlights raking across New Tower of Babel (004952!)
+  const beamStr = Math.pow(nightFactor, 1.35) * (1.0 - state.blackout * 0.92);
+  if (beamStr > 0.05) {
+    for (let i = 0; i < searchlights.length; i++) {
+      const sl = searchlights[i];
+      const sw = Math.sin(elapsed * sl.spd + i * 1.4) * sl.sweepAmp * 110;
+      makeBeamMatrix(tmpMat, sl.x, sl.y, sl.z, sl.target[0] + sw, sl.target[1] + Math.cos(elapsed*sl.spd*0.7+i)*24, sl.target[2]);
+      drawVol(searchlightVol, tmpMat, beamStr * 0.95, 1.0);
+    }
+  }
+
+  // Rotwang's Lab Luminous Induction Rings
+  for (let i=0;i<3;i++) {
+    Mat4.fromTRS(tmpMat, 82, -33 + ((elapsed*3.8 + i*3.2)%9.6), -35.0, 0, elapsed*1.4, 0, 1,1,1);
+    drawVol(inductionRingVol, tmpMat, 0.85, 0.0);
+  }
+  // Heart Machine High-Voltage Plasma Rings
+  const arcN = state.simMode === "flood" ? 4 : 2;
+  for (let i=0;i<arcN;i++) {
+    const ay = -42 + ((elapsed*(state.simMode==="flood"?18:5) + i*5.2)%21);
+    const sc = state.simMode === "flood" ? 2.6 + Math.sin(elapsed*20+i)*0.6 : 2.3;
+    Mat4.fromTRS(tmpMat, 0, ay, -74, 0, elapsed*2.5, 0, sc, 1, sc);
+    drawVol(inductionRingVol, tmpMat, state.simMode==="flood"?1.15:0.45, 0.0);
+  }
+  // M-Machine Steam & Eternal Gardens Fountain Jet
+  const stSc = 0.55 + state.molochAmt * 0.95;
+  for (let i=0;i<4;i++) {
+    Mat4.fromTRS(tmpMat, -64 + i*5.5, -28 + ((elapsed*6.5 + i*4.5)%16), -31, 0,0,0, stSc, 0.7, stSc);
+    drawVol(steamPuffVol, tmpMat, 0.65, 1.0);
+  }
+  Mat4.fromTRS(tmpMat, -138, 49.5, 46, 0, elapsed, 0, 0.42, 0.55 + 0.08*Math.sin(elapsed*4), 0.42);
+  drawVol(steamPuffVol, tmpMat, 0.55, 1.0);
+
+  if (state.floodAmt > 0.05) {
+    const fSc = 0.7 + state.floodAmt * (0.7 + 0.2*Math.sin(elapsed*16));
+    Mat4.fromTRS(tmpMat, 74, 2.5, 148, 0, elapsed*2.1, 0, fSc, fSc*1.25, fSc);
+    drawVol(fireVol, tmpMat, state.floodAmt, 0.8);
+  }
+
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.CULL_FACE);
+
+  drawOverlay2D(elapsed);
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
