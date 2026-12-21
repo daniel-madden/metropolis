@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>METROPOLIS (1927) — v4.0 Gate 6 · Living City &amp; Procedural Audio</title>
+<style>
+/*__METROPOLIS_CSS__*/
+</style>
+</head>
+<body>
+  <div id="greybox-view">
+    <canvas id="greybox-canvas"></canvas>
+    <div id="academy-matte">
+      <div id="matte-left" class="matte-bar matte-v"></div>
+      <div id="matte-right" class="matte-bar matte-v"></div>
+      <div id="matte-top" class="matte-bar matte-h"></div>
+      <div id="matte-bottom" class="matte-bar matte-h"></div>
+    </div>
+    <div id="greybox-hud"></div>
+  </div>
+
+  <div id="atlas-view" hidden>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-title">METROPOLIS</span>
+        <span class="brand-sub">1927 · v4.0 GATE 3 · 2D MASTER PLAN (PRESS M FOR 3D GREYBOX)</span>
+      </div>
+      <div class="top-controls">
+        <button id="btn-fit" class="btn" title="Fit entire master plan">Fit Plan</button>
+        <button id="btn-canyon" class="btn" title="Focus on Grand Canyon & GC-01 sightline">Focus GC-01</button>
+        <button id="btn-zoom-in" class="btn" title="Zoom in">+</button>
+        <button id="btn-zoom-out" class="btn" title="Zoom out">−</button>
+        <button id="btn-ledger" class="btn btn-accent" title="Historical Evidence & Provenance Ledger">Provenance Ledger</button>
+      </div>
+    </header>
+
+    <div id="workspace">
+      <aside id="sidebar-left" class="panel">
+        <section class="panel-section">
+          <div class="section-head">
+            <h2>Vertical Strata (1 unit = 1 m)</h2>
+            <button id="btn-all-strata" class="btn-mini">All</button>
+          </div>
+          <div id="strata-toggles" class="toggle-list"></div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Infrastructure Layers</h2>
+          <div id="layer-toggles" class="toggle-list"></div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Golden Cameras (1.33:1)</h2>
+          <div id="camera-list" class="camera-list"></div>
+        </section>
+      </aside>
+
+      <main id="canvas-stage">
+        <canvas id="atlas-canvas"></canvas>
+
+        <div id="coords-readout" class="hud-chip">X: 0.0 m · Z: 0.0 m</div>
+
+        <div id="scale-bar-wrap" class="hud-chip">
+          <div id="scale-bar-label">100 m</div>
+          <div id="scale-bar-line"></div>
+        </div>
+
+        <div id="sanity-badge" class="sanity-badge" title="Click to inspect full contract validation report">
+          <span class="sanity-dot"></span>
+          <span id="sanity-text">Validating contract…</span>
+        </div>
+      </main>
+
+      <aside id="sidebar-right" class="panel">
+        <section class="panel-section">
+          <h2>Architectural Dossier</h2>
+          <div id="dossier-body" class="dossier-body">
+            <p class="muted">Click any landmark parcel, Golden Camera, or lift shaft on the 2D Master Plan to inspect its metric coordinates, strata bounds, and film provenance.</p>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Contract Summary</h2>
+          <div id="contract-stats" class="stats-grid"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+  </div>
+
+  <div id="ledger-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Historical Provenance &amp; World Contract Ledger</h2>
+        <button id="close-ledger" class="btn-mini">✕</button>
+      </div>
+      <div id="ledger-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Build timestamp: __BUILD_TIMESTAMP__ -->
+<script>
+/*__METROPOLIS_JS__*/
+</script>
+</body>
+</html>

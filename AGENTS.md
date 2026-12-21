@@ -20,3 +20,18 @@ The current 3.2 build is a preservation baseline, NOT an accepted film-faithful 
 - Canonical world baseline: the recovered 3.0 world in world/archive-parts. Engine refactors must preserve world identity and original film-set geometry; intentional architectural changes need explicit diffs and rationale.
 - Do not equate room counts or graph connectivity with actual content preservation or physical clearance. Retain the known defect register and validate meaningful journeys.
 - The 3.1 Film Reconstruction and 3.1 Rebuilt branches are distinct; do not treat the reduced rebuilt map as canonical.
+
+## v4.0 Clean-Sheet Studio Rebuild Pipeline (Active)
+- **Read-Only Donors:** Do NOT modify, overwrite, or delete `candidates/codex-v3.3-grand-canyon.html`, `candidates/antigravity-v3.3-first-person.html`, or anything under `releases/`. Treat both v3.3 builds strictly as read-only reference donors.
+- **Modular Source → Single-File Deliverable:** Develop in modular department files under `src/` and compile via the zero-dependency `tools/build_v4.py` into a single, offline, zero-dependency `dist/metropolis-v4.html`.
+- **Single Source of Truth (`src/world-contract.js`):** Pure data (zero DOM, zero WebGL). Every landmark position, parcel footprint, stratum elevation/clearance, transit spline, lift shaft, skybridge link, interior portal hook, Golden Camera bookmark (`1.33:1`), and provenance dossier MUST live in `src/world-contract.js`. Zero hardcoded `(x, y, z)` magic coordinates in rendering, simulation, or UI modules.
+- **Strict Gated 2D → 2.5D → 3D Pipeline (One Gate at a Time):**
+  - Phase 0: Repo scaffolding (`src/`, `dist/`, `tools/build_v4.py`) and governance lock.
+  - Step 1: World Contract (`src/world-contract.js`).
+  - Step 2: 2D Master Plan & Spatial Atlas (`src/atlas-2d.js`) — pure 2D Canvas site plan + automated overlap/clearance/loop-closure sanity checks.
+  - Step 3: 2.5D Greybox & Stratigraphy Lock (`src/greybox.js`) — *locked until Gate 2 approval*.
+  - Step 4: 3D Modular Kits & Hero Assets (`src/kits-3d.js`, `src/hero-babel.js`) — *locked*.
+  - Step 5: Look-Dev & Film Emulation (`src/lookdev.js`) — *locked*.
+  - Step 6: World Simulation & Procedural Audio (`src/sim.js`, `src/audio.js`) — *locked*.
+  - Step 7: UI/UX Shell & Photo Mode (`src/ui-shell.js`) — *locked*.
+
