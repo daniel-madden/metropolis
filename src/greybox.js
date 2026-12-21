@@ -501,36 +501,117 @@
   gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
   const vertexCount = verts.length / 9;
 
+  // Register waist-high safety parapet railings around GC-01 balcony, Babel Star Deck, and all 9 skybridges
+  (function registerSafetyRailings() {
+    // 1. GC-01 Floor 100 Observation Balcony deck + 4 perimeter safety railings
+    const gcBal = C.skybridges.find((s) => s.id === "gc01_viewing_balcony");
+    const obsLift = C.liftShafts.find((l) => l.id === "south_obs_lift");
+    if (gcBal) {
+      const y = gcBal.a[1];
+      const minX = obsLift ? Math.min(obsLift.x - 3.6, gcBal.a[0]) : gcBal.a[0] - 2;
+      const maxX = Math.max(gcBal.b[0] + 2.0, 11.5);
+      const minZ = gcBal.a[2] - 3.4;
+      const maxZ = gcBal.a[2] + 3.4;
+      // Continuous walkable balcony deck connecting GC-01 spawn, gc01_balcony_lift, and south_obs_lift
+      walkFloors.push({
+        shape: "rect",
+        x: (minX + maxX) * 0.5,
+        z: (minZ + maxZ) * 0.5,
+        w: maxX - minX,
+        d: maxZ - minZ,
+        topY: y,
+      });
+      // Solid waist-high parapet railings around all 4 edges (y -> y + 2.2 m)
+      wallSolids.push({ shape: "rect", x: (minX + maxX) * 0.5, z: minZ, w: maxX - minX, d: 0.7, y0: y, y1: y + 2.2, id: "rail_gc01_n" });
+      wallSolids.push({ shape: "rect", x: (minX + maxX) * 0.5, z: maxZ, w: maxX - minX, d: 0.7, y0: y, y1: y + 2.2, id: "rail_gc01_s" });
+      wallSolids.push({ shape: "rect", x: maxX, z: (minZ + maxZ) * 0.5, w: 0.7, d: maxZ - minZ, y0: y, y1: y + 2.2, id: "rail_gc01_e" });
+      wallSolids.push({ shape: "rect", x: minX, z: (minZ + maxZ) * 0.5, w: 0.7, d: maxZ - minZ, y0: y, y1: y + 2.2, id: "rail_gc01_w" });
+    }
+
+    // 2. Babel +340 m Star Airfield Deck outer safety containment railing
+    const babel = C.parcels.find((p) => p.id === "babel_tower");
+    if (babel) {
+      wallSolids.push({
+        shape: "circleInside",
+        x: babel.x,
+        z: babel.z,
+        r: babel.starRadius - 2.0,
+        y0: babel.starDeckY,
+        y1: babel.starDeckY + 2.2,
+        id: "rail_babel_star_deck",
+      });
+    }
+
+    // 3. Side parapet railings on all 9 skybridges
+    for (const sb of C.skybridges) {
+      if (sb.id === "gc01_viewing_balcony") continue;
+      const dx = sb.b[0] - sb.a[0];
+      const dz = sb.b[2] - sb.a[2];
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = (-dz / len) * (sb.widthM * 0.5);
+      const nz = (dx / len) * (sb.widthM * 0.5);
+      for (const side of [-1, 1]) {
+        wallSolids.push({
+          shape: "segWall",
+          ax: sb.a[0] + nx * side,
+          az: sb.a[2] + nz * side,
+          bx: sb.b[0] + nx * side,
+          bz: sb.b[2] + nz * side,
+          thick: 0.45,
+          y0: Math.min(sb.a[1], sb.b[1]),
+          y1: Math.max(sb.a[1], sb.b[1]) + 2.2,
+          id: `rail_${sb.id}_${side > 0 ? "L" : "R"}`,
+        });
+      }
+    }
+  })();
+
   // ---------------------------------------------------------------------------
-  // COLLISION & FLOOR QUERY HELPERS
+  // COLLISION & SWEPT VERTICAL FLOOR QUERY HELPERS
   // ---------------------------------------------------------------------------
+  function sampleFloorTopAt(f, x, z) {
+    if (f.shape === "rect") {
+      if (Math.abs(x - f.x) <= f.w * 0.5 && Math.abs(z - f.z) <= f.d * 0.5) {
+        return f.topY;
+      }
+    } else if (f.shape === "circle") {
+      if (Math.hypot(x - f.x, z - f.z) <= f.r) {
+        return f.topY;
+      }
+    } else if (f.shape === "segment") {
+      const dx = f.b[0] - f.a[0];
+      const dz = f.b[2] - f.a[2];
+      const len2 = dx * dx + dz * dz;
+      if (len2 > 1e-4) {
+        const t = Math.max(0, Math.min(1, ((x - f.a[0]) * dx + (z - f.a[2]) * dz) / len2));
+        const px = f.a[0] + dx * t;
+        const pz = f.a[2] + dz * t;
+        if (Math.hypot(x - px, z - pz) <= f.halfW) {
+          return f.a[1] + (f.b[1] - f.a[1]) * t;
+        }
+      }
+    }
+    return -Infinity;
+  }
+
   function floorHeightAt(x, z, feetY) {
     let best = -Infinity;
     const stepMax = feetY + 0.75;
     for (const f of walkFloors) {
-      let y = -Infinity;
-      if (f.shape === "rect") {
-        if (Math.abs(x - f.x) <= f.w * 0.5 && Math.abs(z - f.z) <= f.d * 0.5) {
-          y = f.topY;
-        }
-      } else if (f.shape === "circle") {
-        if (Math.hypot(x - f.x, z - f.z) <= f.r) {
-          y = f.topY;
-        }
-      } else if (f.shape === "segment") {
-        const dx = f.b[0] - f.a[0];
-        const dz = f.b[2] - f.a[2];
-        const len2 = dx * dx + dz * dz;
-        if (len2 > 1e-4) {
-          const t = Math.max(0, Math.min(1, ((x - f.a[0]) * dx + (z - f.a[2]) * dz) / len2));
-          const px = f.a[0] + dx * t;
-          const pz = f.a[2] + dz * t;
-          if (Math.hypot(x - px, z - pz) <= f.halfW) {
-            y = f.a[1] + (f.b[1] - f.a[1]) * t;
-          }
-        }
-      }
-      if (y <= stepMax && y > best) {
+      const y = sampleFloorTopAt(f, x, z);
+      if (y <= stepMax && y > best) best = y;
+    }
+    return best;
+  }
+
+  // Swept vertical segment check (prevY -> nextY): prevents tunneling through any slab at any fall speed
+  function floorHeightSwept(x, z, prevY, nextY) {
+    let best = -Infinity;
+    const upper = Math.max(prevY, nextY) + 0.75;
+    const lower = Math.min(prevY, nextY) - 0.12;
+    for (const f of walkFloors) {
+      const y = sampleFloorTopAt(f, x, z);
+      if (y <= upper && y >= lower && y > best) {
         best = y;
       }
     }
@@ -539,7 +620,7 @@
 
   function resolveWalls(x, z, feetY) {
     const r = 0.45;
-    const bodyLow = feetY + 0.55;
+    const bodyLow = feetY + 0.35;
     const bodyHigh = feetY + C.scale.humanHeightM;
     let nx = x, nz = z;
     for (const s of wallSolids) {
@@ -554,6 +635,32 @@
           const uz = d > 1e-4 ? dz / d : 0;
           nx = s.x + ux * minD;
           nz = s.z + uz * minD;
+        }
+      } else if (s.shape === "circleInside") {
+        const dx = nx - s.x;
+        const dz = nz - s.z;
+        const d = Math.hypot(dx, dz);
+        const maxD = Math.max(1.0, s.r - r);
+        if (d > maxD && d < s.r + 12.0) {
+          nx = s.x + (dx / d) * maxD;
+          nz = s.z + (dz / d) * maxD;
+        }
+      } else if (s.shape === "segWall") {
+        const dx = s.bx - s.ax;
+        const dz = s.bz - s.az;
+        const l2 = dx * dx + dz * dz;
+        if (l2 > 1e-4) {
+          const t = Math.max(0, Math.min(1, ((nx - s.ax) * dx + (nz - s.az) * dz) / l2));
+          const px = s.ax + dx * t;
+          const pz = s.az + dz * t;
+          const ox = nx - px;
+          const oz = nz - pz;
+          const d = Math.hypot(ox, oz);
+          const minD = s.thick + r;
+          if (d < minD && d > 1e-4) {
+            nx = px + (ox / d) * minD;
+            nz = pz + (oz / d) * minD;
+          }
         }
       } else {
         const hw = s.w * 0.5;
@@ -1033,7 +1140,7 @@
       return;
     }
 
-    // Walking physics + collision
+    // Walking physics + swept vertical collision (zero floor tunneling)
     const [nx, nz] = resolveWalls(state.x + mx, state.z + mz, state.y);
     state.x = nx;
     state.z = nz;
@@ -1042,15 +1149,17 @@
       state.vy = 7.6;
       state.grounded = false;
     }
-    state.vy -= 18.0 * dt;
-    state.y += state.vy * dt;
+    const prevY = state.y;
+    state.vy = Math.max(-32.0, state.vy - 18.0 * dt);
+    const nextY = prevY + state.vy * dt;
 
-    const floorY = floorHeightAt(state.x, state.z, state.y);
-    if (floorY > -Infinity && state.y <= floorY) {
-      state.y = floorY;
+    const sweptFloor = floorHeightSwept(state.x, state.z, prevY, nextY);
+    if (sweptFloor > -Infinity && state.vy <= 0 && nextY <= sweptFloor) {
+      state.y = sweptFloor;
       state.vy = 0;
       state.grounded = true;
     } else {
+      state.y = nextY;
       state.grounded = false;
     }
 
@@ -1118,7 +1227,7 @@
     }
 
     const aspect = vpW / Math.max(vpH, 1);
-    const proj = mat4Perspective((state.vFovDeg * Math.PI) / 180, aspect, 0.4, 2200);
+    const proj = mat4Perspective((state.vFovDeg * Math.PI) / 180, aspect, 0.4, 3400);
     const view = mat4LookAt(eye, target);
     const vp = mat4Mul(proj, view);
 
@@ -1133,10 +1242,37 @@
       gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
     }
 
-    // Minimal top-left HUD readout
+    // Lazily register extended Ring 2 drivable ground & exterior block colliders once built
+    if (!state.ring2CollidersSynced && globalThis.METROPOLIS_FABRIC) {
+      const r2 = globalThis.METROPOLIS_FABRIC.getRing2Blocks();
+      if (r2.length > 0) {
+        state.ring2CollidersSynced = true;
+        const [fcx, fcz] = globalThis.METROPOLIS_FABRIC.center;
+        walkFloors.push({
+          shape: "circle",
+          x: fcx,
+          z: fcz,
+          r: globalThis.METROPOLIS_FABRIC.ring2MaxRadius,
+          topY: 0,
+        });
+        for (const blk of r2) {
+          wallSolids.push({
+            shape: "circle",
+            x: blk.x,
+            z: blk.z,
+            r: Math.max(blk.w, blk.d) * 0.48,
+            y0: 0,
+            y1: blk.h,
+            id: blk.id,
+          });
+        }
+      }
+    }
+
+    // Minimal dev HUD readout (only active when Step 7 UI shell is not loaded)
     const st = stratumForY(state.y);
     const hud = document.getElementById("greybox-hud");
-    if (hud) {
+    if (hud && !globalThis.METROPOLIS_UI) {
       const modeLbl = state.drivingCar
         ? `DRIVE (${Math.abs(state.drivingCar.speed * 3.6).toFixed(0)} km/h)`
         : state.ridingTrainIdx >= 0
@@ -1176,6 +1312,218 @@
     }
   }
 
+  function nearestParcel(x, y, z) {
+    let best = C.parcels[0];
+    let bestD = Infinity;
+    for (const p of C.parcels) {
+      const dy = y < p.baseY ? p.baseY - y : y > p.roofY ? y - p.roofY : 0;
+      const d = Math.hypot(x - p.x, z - p.z) + dy * 1.6;
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  function teleportToLandmark(parcelId) {
+    const p = C.parcels.find((x) => x.id === parcelId);
+    if (!p) return false;
+    state.drivingCar = null;
+    state.ridingTrainIdx = -1;
+    state.activeCameraId = null;
+    state.flyMode = false;
+
+    if (p.id === "babel_tower") {
+      // Land cleanly on Babel's walkable +340 m Star Airfield Deck
+      state.x = p.x + p.starRadius * 0.62;
+      state.y = p.starDeckY;
+      state.z = p.z + p.starRadius * 0.45;
+      state.yaw = Math.atan2(p.x - state.x, -(p.z - state.z));
+      state.pitch = 0.24;
+    } else if (p.stratum === "S1" || p.stratum === "S2") {
+      // Step onto the subterranean chamber floor facing center
+      state.x = p.x;
+      state.y = p.baseY;
+      state.z = p.z + (p.shape === "circle" ? p.r * 0.72 : p.d * 0.36);
+      state.yaw = 0;
+      state.pitch = 0.1;
+    } else if (p.style === "classical") {
+      // Open-air Club of the Sons terrace looking northeast to Babel
+      state.x = p.x - 16;
+      state.y = p.baseY;
+      state.z = p.z + 18;
+      state.yaw = 0.38;
+      state.pitch = 0.18;
+    } else {
+      // Exterior plaza/street vantage just outside the parcel facing its facade
+      const offZ = (p.d ? p.d * 0.5 : p.r) + 18;
+      state.x = p.x;
+      state.z = p.z + offZ;
+      const fy = floorHeightAt(state.x, state.z, Math.max(p.baseY, 0) + 1.0);
+      state.y = fy > -Infinity ? fy : Math.max(0, p.baseY);
+      state.yaw = 0;
+      state.pitch = 0.22;
+    }
+    state.vy = 0;
+    state.grounded = true;
+    setViewMode("3d");
+    syncAtlasPose();
+    renderFrame(0);
+    return true;
+  }
+
+  function capturePhoto(options = {}) {
+    const { caption = true, download = true } = options;
+    // Render a fresh frame at exact 1.33:1 aperture
+    const prevMatte = state.matteOn;
+    state.matteOn = true;
+    syncMatteOverlay();
+    renderFrame(0);
+
+    const outW = 1280;
+    const outH = 960;
+    const off = document.createElement("canvas");
+    off.width = outW;
+    off.height = outH;
+    const octx = off.getContext("2d");
+
+    // Extract active 4:3 aperture from WebGL canvas
+    const targetAspect = C.scale.academyAspect;
+    const curAspect = canvas.width / Math.max(canvas.height, 1);
+    let sx = 0, sy = 0, sw = canvas.width, sh = canvas.height;
+    if (curAspect > targetAspect) {
+      sw = Math.round(canvas.height * targetAspect);
+      sx = Math.floor((canvas.width - sw) * 0.5);
+    } else {
+      sh = Math.round(canvas.width / targetAspect);
+      sy = Math.floor((canvas.height - sh) * 0.5);
+    }
+
+    octx.fillStyle = "#08090c";
+    octx.fillRect(0, 0, outW, outH);
+    octx.drawImage(canvas, sx, sy, sw, sh, 0, 0, outW, outH);
+
+    const ld = globalThis.METROPOLIS_LOOKDEV?.getLookDevState();
+    const camTag = state.activeCameraId || nearestParcel(state.x, state.y, state.z).id;
+    const modeTag = (ld?.visualMode || "tinted").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+    if (caption) {
+      // Subtle Criterion/1927 archival border caption
+      octx.strokeStyle = "rgba(230, 198, 117, 0.55)";
+      octx.lineWidth = 2;
+      octx.strokeRect(18, 18, outW - 36, outH - 36);
+      octx.fillStyle = "rgba(8, 10, 14, 0.72)";
+      octx.fillRect(18, outH - 54, outW - 36, 36);
+      octx.fillStyle = "#e6c675";
+      octx.font = "600 13px Georgia, serif";
+      octx.textAlign = "left";
+      octx.textBaseline = "middle";
+      octx.fillText("METROPOLIS · MCMXXVII", 34, outH - 36);
+      octx.fillStyle = "#d8d3c5";
+      octx.font = "11px monospace";
+      octx.textAlign = "right";
+      const st = stratumForY(state.y);
+      octx.fillText(
+        `${camTag.toUpperCase()} · ${st.roman} ${st.name} · ${ld ? ld.visualMode : "v4.0"} · ${ld ? ld.timeOfDay : ""}`,
+        outW - 34,
+        outH - 36
+      );
+    }
+
+    const dataUrl = off.toDataURL("image/png");
+    const filename = `metropolis-v4-${camTag.toLowerCase()}-${modeTag}.png`;
+    if (download) {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    state.matteOn = prevMatte;
+    syncMatteOverlay();
+    return { dataUrl, filename, width: outW, height: outH };
+  }
+
+  function getPlayerPose() {
+    const st = stratumForY(state.y);
+    const nearP = nearestParcel(state.x, state.y, state.z);
+    const nearLift = !state.drivingCar ? nearestLift() : null;
+    const nearCar = !state.drivingCar && globalThis.METROPOLIS_SIM
+      ? globalThis.METROPOLIS_SIM.findNearestCar(state.x, state.y, state.z)
+      : null;
+    const nearTrain = !state.drivingCar && state.ridingTrainIdx < 0 && globalThis.METROPOLIS_SIM
+      ? globalThis.METROPOLIS_SIM.findNearestTrain(state.x, state.y, state.z)
+      : null;
+
+    let promptText = "";
+    if (state.drivingCar) {
+      promptText = `[E] Exit ${state.drivingCar.name} · [Tab] ${state.thirdPersonCar ? "1st" : "3rd"}-Person · [Shift] Brake`;
+    } else if (state.ridingTrainIdx >= 0) {
+      promptText = `[E] Disembark Train`;
+    } else if (nearCar) {
+      promptText = `[E] Drive ${nearCar.name}`;
+    } else if (nearLift) {
+      promptText = `[E] Up / [Q] Down · ${nearLift.lift.name} (${nearLift.lift.stops.map((s) => `${s}m`).join(" · ")})`;
+    } else if (nearTrain) {
+      promptText = `[E] Board ${nearTrain.train.name}`;
+    }
+
+    const modeLabel = state.drivingCar
+      ? `DRIVE · ${Math.abs(state.drivingCar.speed * 3.6).toFixed(0)} km/h`
+      : state.ridingTrainIdx >= 0
+        ? "TRANSIT"
+        : state.activeCameraId
+          ? state.activeCameraId
+          : state.flyMode
+            ? "FLY"
+            : "WALK";
+
+    return {
+      x: state.x,
+      y: state.y,
+      z: state.z,
+      yaw: state.yaw,
+      pitch: state.pitch,
+      stratumId: st.id,
+      stratumRoman: st.roman,
+      stratumName: st.name,
+      nearestLandmark: nearP ? { id: nearP.id, name: nearP.name, german: nearP.german } : null,
+      activeCameraId: state.activeCameraId,
+      modeLabel,
+      promptText,
+      viewMode: state.viewMode,
+      matteOn: state.matteOn,
+    };
+  }
+
+  function getTelemetry() {
+    const arch = globalThis.METROPOLIS_KITS?.getStats();
+    const sim = globalThis.METROPOLIS_SIM?.getStats();
+    const ld = globalThis.METROPOLIS_LOOKDEV?.getLookDevState();
+    const aud = globalThis.METROPOLIS_AUDIO?.getState();
+    const st = stratumForY(state.y);
+    const baseDC = arch ? arch.drawCalls : 1;
+    const extraDC = ld ? ld.extraDrawCalls : 0;
+    return {
+      fps: state.fps,
+      staticInstances: arch ? arch.totalInstances : 0,
+      dynamicInstances: sim ? sim.dynamicInstances : 0,
+      baseDrawCalls: baseDC,
+      extraDrawCalls: extraDC,
+      totalDrawCalls: baseDC + extraDC,
+      x: Number(state.x.toFixed(1)),
+      y: Number(state.y.toFixed(1)),
+      z: Number(state.z.toFixed(1)),
+      stratumId: st.id,
+      visualMode: ld ? ld.visualMode : "Greybox",
+      timeOfDay: ld ? ld.timeOfDay : "High Noon",
+      weather: ld ? ld.weather : "Clear",
+      muted: aud ? aud.muted : false,
+    };
+  }
+
   let lastTs = performance.now();
   let fpsAccum = 0;
   let fpsFrames = 0;
@@ -1199,6 +1547,48 @@
     }
     requestAnimationFrame(loop);
   }
+
+  // Expose strict worldAPI bridge for Step 7 UI Shell
+  globalThis.worldAPI = Object.assign(globalThis.worldAPI || {}, {
+    getContract: () => C,
+    getPlayerPose,
+    getTelemetry,
+    snapCamera(idx) {
+      state.drivingCar = null;
+      state.ridingTrainIdx = -1;
+      setViewMode("3d");
+      snapCamera(idx);
+      renderFrame(0);
+    },
+    teleportToLandmark,
+    toggleAtlas(forceMode) {
+      const next = forceMode || (state.viewMode === "3d" ? "2d" : "3d");
+      setViewMode(next);
+      return state.viewMode;
+    },
+    setMatte(on) {
+      state.matteOn = Boolean(on);
+      syncMatteOverlay();
+      renderFrame(0);
+    },
+    capturePhoto,
+    cycleVisualMode: () => {
+      const r = globalThis.METROPOLIS_LOOKDEV?.cycleVisualMode();
+      renderFrame(0);
+      return r;
+    },
+    cycleTimeOfDay: () => {
+      const r = globalThis.METROPOLIS_LOOKDEV?.cycleTimeOfDay();
+      renderFrame(0);
+      return r;
+    },
+    cycleWeather: () => {
+      const r = globalThis.METROPOLIS_LOOKDEV?.cycleWeather();
+      renderFrame(0);
+      return r;
+    },
+    toggleAudioMuted: () => globalThis.METROPOLIS_AUDIO?.toggleMute(),
+  });
 
   // Expose programmatic API for Gate 3–6 automated verification
   globalThis.METROPOLIS_GREYBOX = {

@@ -28,11 +28,13 @@ JS_MODULES = [
     "world-contract.js",
     "atlas-2d.js",
     "hero-babel.js",
+    "city-fabric.js",
     "kits-3d.js",
     "sim.js",
     "audio.js",
     "lookdev.js",
     "greybox.js",
+    "ui-shell.js",
 ]
 
 

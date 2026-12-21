@@ -137,7 +137,7 @@
   const NUM_KINDS = 5;
   const FLOATS_PER_INST = 12; // pos(3) + scale(3) + rot(2: yaw, pitch) + col(4: r,g,b,cavity)
 
-  const CAPACITIES = [40000, 4000, 2000, 64, 512];
+  const CAPACITIES = [90000, 8000, 4000, 64, 512];
   const cursors = new Uint32Array(NUM_KINDS);
   const pools = CAPACITIES.map((cap) => new Float32Array(cap * FLOATS_PER_INST));
 
@@ -647,6 +647,10 @@
       } else {
         buildArtDecoTower(p);
       }
+    }
+
+    if (root.METROPOLIS_FABRIC?.buildFabric) {
+      root.METROPOLIS_FABRIC.buildFabric(api);
     }
 
     buildTimeMs = Number((performance.now() - t0).toFixed(2));

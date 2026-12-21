@@ -1207,6 +1207,16 @@
       strata: ["S3", "S4", "S5"],
     },
     {
+      id: "gc01_balcony_lift",
+      name: "GC-01 Observation Deck Express Lift",
+      x: 6,
+      z: 190,
+      yMin: 0,
+      yMax: 320,
+      stops: [0, 115.2, 160, 320],
+      strata: ["S3", "S4", "S5"],
+    },
+    {
       id: "central_arcade_lift",
       name: "Central Arcade Express Lift",
       x: 27,

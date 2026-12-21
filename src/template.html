@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>METROPOLIS (1927) — v4.0 Gate 6 · Living City &amp; Procedural Audio</title>
+<title>METROPOLIS (1927) — v4.0 · Film-Derived Architectural Reconstruction</title>
 <style>
 /*__METROPOLIS_CSS__*/
 </style>
@@ -17,79 +17,153 @@
       <div id="matte-top" class="matte-bar matte-h"></div>
       <div id="matte-bottom" class="matte-bar matte-h"></div>
     </div>
-    <div id="greybox-hud"></div>
+    <div id="greybox-hud" hidden></div>
+
+    <!-- Step 7: Uncluttered Criterion / 1927 Player HUD -->
+    <div id="player-hud">
+      <div class="hud-badge-left">
+        <div class="hud-wordmark">METROPOLIS <span class="hud-year">MCMXXVII</span></div>
+        <div id="hud-stratum" class="hud-stratum">V · Pinnacle &amp; Skyline</div>
+        <div id="hud-landmark" class="hud-landmark">New Tower of Babel</div>
+      </div>
+
+      <div class="hud-quick-right">
+        <button id="q-mode" class="q-btn" title="Cycle Film Mode (G)">Tinted 1927</button>
+        <button id="q-time" class="q-btn" title="Cycle Time of Day (T)">High Noon</button>
+        <button id="q-weather" class="q-btn" title="Cycle Weather (Y)">Clear</button>
+        <button id="q-audio" class="q-btn" title="Mute / Unmute Audio (U)">Audio</button>
+        <button id="q-atlas" class="q-btn" title="2D Spatial Atlas (M)">Atlas</button>
+        <button id="q-photo" class="q-btn" title="1.33:1 Photo Mode (P)">Photo</button>
+        <button id="q-menu" class="q-btn q-accent" title="Menu &amp; Dossiers (Esc)">Menu</button>
+      </div>
+
+      <div id="hud-prompt" class="hud-prompt" hidden></div>
+    </div>
+
+    <!-- Toggleable Dev Telemetry (F3 / H — Hidden by Default) -->
+    <div id="telemetry-panel" class="telemetry-panel" hidden></div>
+
+    <!-- Dedicated 1.33:1 Photo / Postcard Mode Bar (P) -->
+    <div id="photo-bar" class="photo-bar" hidden>
+      <span class="photo-tag">1.33:1 PHOTO MODE</span>
+      <button id="photo-capture-btn" class="q-btn q-accent">Capture PNG</button>
+      <button id="photo-caption-btn" class="q-btn">Caption: ON</button>
+      <button id="photo-mode-btn" class="q-btn">Mode (G)</button>
+      <button id="photo-time-btn" class="q-btn">Time (T)</button>
+      <button id="photo-weather-btn" class="q-btn">Weather (Y)</button>
+      <button id="photo-exit-btn" class="q-btn">Exit (P)</button>
+    </div>
+    <div id="photo-toast" class="photo-toast" hidden></div>
   </div>
 
+  <!-- Integrated Step 2/6 2D Spatial Atlas (M) -->
   <div id="atlas-view" hidden>
-  <div id="app">
-    <header id="topbar">
-      <div class="brand">
-        <span class="brand-title">METROPOLIS</span>
-        <span class="brand-sub">1927 · v4.0 GATE 3 · 2D MASTER PLAN (PRESS M FOR 3D GREYBOX)</span>
-      </div>
-      <div class="top-controls">
-        <button id="btn-fit" class="btn" title="Fit entire master plan">Fit Plan</button>
-        <button id="btn-canyon" class="btn" title="Focus on Grand Canyon & GC-01 sightline">Focus GC-01</button>
-        <button id="btn-zoom-in" class="btn" title="Zoom in">+</button>
-        <button id="btn-zoom-out" class="btn" title="Zoom out">−</button>
-        <button id="btn-ledger" class="btn btn-accent" title="Historical Evidence & Provenance Ledger">Provenance Ledger</button>
-      </div>
-    </header>
-
-    <div id="workspace">
-      <aside id="sidebar-left" class="panel">
-        <section class="panel-section">
-          <div class="section-head">
-            <h2>Vertical Strata (1 unit = 1 m)</h2>
-            <button id="btn-all-strata" class="btn-mini">All</button>
-          </div>
-          <div id="strata-toggles" class="toggle-list"></div>
-        </section>
-
-        <section class="panel-section">
-          <h2>Infrastructure Layers</h2>
-          <div id="layer-toggles" class="toggle-list"></div>
-        </section>
-
-        <section class="panel-section">
-          <h2>Golden Cameras (1.33:1)</h2>
-          <div id="camera-list" class="camera-list"></div>
-        </section>
-      </aside>
-
-      <main id="canvas-stage">
-        <canvas id="atlas-canvas"></canvas>
-
-        <div id="coords-readout" class="hud-chip">X: 0.0 m · Z: 0.0 m</div>
-
-        <div id="scale-bar-wrap" class="hud-chip">
-          <div id="scale-bar-label">100 m</div>
-          <div id="scale-bar-line"></div>
+    <div id="app">
+      <header id="topbar">
+        <div class="brand">
+          <span class="brand-title">METROPOLIS</span>
+          <span class="brand-sub">MCMXXVII · 2D SPATIAL ATLAS &amp; MASTER PLAN</span>
         </div>
-
-        <div id="sanity-badge" class="sanity-badge" title="Click to inspect full contract validation report">
-          <span class="sanity-dot"></span>
-          <span id="sanity-text">Validating contract…</span>
+        <div class="top-controls">
+          <button id="btn-return-3d" class="btn btn-accent" title="Return to 3D World (M)">Return to 3D (M)</button>
+          <button id="btn-fit" class="btn" title="Fit entire master plan">Fit Plan</button>
+          <button id="btn-canyon" class="btn" title="Focus on Grand Canyon & GC-01 sightline">Focus GC-01</button>
+          <button id="btn-zoom-in" class="btn" title="Zoom in">+</button>
+          <button id="btn-zoom-out" class="btn" title="Zoom out">−</button>
+          <button id="btn-ledger" class="btn" title="Historical Evidence & Provenance Ledger">Provenance Ledger</button>
         </div>
-      </main>
+      </header>
 
-      <aside id="sidebar-right" class="panel">
-        <section class="panel-section">
-          <h2>Architectural Dossier</h2>
-          <div id="dossier-body" class="dossier-body">
-            <p class="muted">Click any landmark parcel, Golden Camera, or lift shaft on the 2D Master Plan to inspect its metric coordinates, strata bounds, and film provenance.</p>
+      <div id="workspace">
+        <aside id="sidebar-left" class="panel">
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>Vertical Strata (1 unit = 1 m)</h2>
+              <button id="btn-all-strata" class="btn-mini">All</button>
+            </div>
+            <div id="strata-toggles" class="toggle-list"></div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Infrastructure Layers</h2>
+            <div id="layer-toggles" class="toggle-list"></div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Golden Cameras (1.33:1)</h2>
+            <div id="camera-list" class="camera-list"></div>
+          </section>
+        </aside>
+
+        <main id="canvas-stage">
+          <canvas id="atlas-canvas"></canvas>
+          <div id="coords-readout" class="hud-chip">X: 0.0 m · Z: 0.0 m</div>
+          <div id="scale-bar-wrap" class="hud-chip">
+            <div id="scale-bar-label">100 m</div>
+            <div id="scale-bar-line"></div>
           </div>
-        </section>
+          <div id="sanity-badge" class="sanity-badge" title="Click to inspect full contract validation report">
+            <span class="sanity-dot"></span>
+            <span id="sanity-text">Validating contract…</span>
+          </div>
+        </main>
 
-        <section class="panel-section">
-          <h2>Contract Summary</h2>
-          <div id="contract-stats" class="stats-grid"></div>
-        </section>
-      </aside>
+        <aside id="sidebar-right" class="panel">
+          <section class="panel-section">
+            <h2>Architectural Dossier</h2>
+            <div id="dossier-body" class="dossier-body">
+              <p class="muted">Click any landmark parcel, Golden Camera, or lift shaft on the 2D Master Plan to inspect its metric coordinates, strata bounds, and film provenance.</p>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Contract Summary</h2>
+            <div id="contract-stats" class="stats-grid"></div>
+          </section>
+        </aside>
+      </div>
     </div>
   </div>
+
+  <!-- Title / Pause Menu Overlay (Esc) -->
+  <div id="pause-modal" class="modal" hidden>
+    <div class="pause-card">
+      <div class="pause-header">
+        <div>
+          <div class="pause-title">METROPOLIS</div>
+          <div class="pause-sub">MCMXXVII · FILM-DERIVED ARCHITECTURAL RECONSTRUCTION · v4.0</div>
+        </div>
+        <button id="pause-resume" class="btn btn-accent">Resume / Explore</button>
+      </div>
+      <div class="pause-body">
+        <nav class="pause-nav">
+          <button class="pause-nav-btn active" data-tab="cameras">Golden Cameras (1–8)</button>
+          <button class="pause-nav-btn" data-tab="teleport">Landmark Teleport</button>
+          <button class="pause-nav-btn" id="pause-open-dossiers">Architectural Dossiers</button>
+          <button class="pause-nav-btn" id="pause-open-ledger">Provenance Ledger</button>
+          <button class="pause-nav-btn" data-tab="atmosphere">Visual &amp; Atmosphere</button>
+          <button class="pause-nav-btn" data-tab="controls">Controls Reference</button>
+        </nav>
+        <div id="pause-tab-body" class="pause-tab-body"></div>
+      </div>
+    </div>
   </div>
 
+  <!-- Architectural Dossiers Drawer -->
+  <div id="dossier-modal" class="modal" hidden>
+    <div class="dossier-card">
+      <div class="modal-head">
+        <h2>Architectural Dossiers · 5-Stratum Catalog</h2>
+        <button id="close-dossier" class="btn-mini">✕</button>
+      </div>
+      <div class="dossier-split">
+        <div id="dossier-list" class="dossier-list"></div>
+        <div id="dossier-detail" class="dossier-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Provenance Ledger Modal -->
   <div id="ledger-modal" class="modal" hidden>
     <div class="modal-card">
       <div class="modal-head">

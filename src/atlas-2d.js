@@ -515,6 +515,48 @@
     ctx.restore();
   }
 
+  function drawRing2Fabric() {
+    const fab = globalThis.METROPOLIS_FABRIC;
+    if (!fab) return;
+    const [cx, cz] = fab.center;
+    const [scx, scz] = worldToScreen(cx, cz);
+    ctx.save();
+    // Subtle concentric ring avenues & radial spokes
+    ctx.strokeStyle = "rgba(201, 166, 124, 0.14)";
+    ctx.lineWidth = 1;
+    for (const rd of fab.getRing2Roads()) {
+      if (rd.kind === "ring") {
+        ctx.beginPath();
+        ctx.arc(scx, scz, rd.r * view.pxPerM, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (rd.kind === "spoke") {
+        const [x0, y0] = worldToScreen(cx + Math.cos(rd.angle) * rd.r0, cz + Math.sin(rd.angle) * rd.r0);
+        const [x1, y1] = worldToScreen(cx + Math.cos(rd.angle) * rd.r1, cz + Math.sin(rd.angle) * rd.r1);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+    }
+    // Subtle Ring 2 city block footprints
+    ctx.fillStyle = "rgba(126, 182, 217, 0.08)";
+    ctx.strokeStyle = "rgba(126, 182, 217, 0.22)";
+    ctx.lineWidth = 0.8;
+    for (const blk of fab.getRing2Blocks()) {
+      const [bx, by] = worldToScreen(blk.x, blk.z);
+      const sw = blk.w * view.pxPerM;
+      const sd = blk.d * view.pxPerM;
+      if (sw < 1.2) continue;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(-blk.rotY);
+      ctx.fillRect(-sw * 0.5, -sd * 0.5, sw, sd);
+      ctx.strokeRect(-sw * 0.5, -sd * 0.5, sw, sd);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function render() {
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth;
@@ -529,6 +571,7 @@
     ctx.fillRect(0, 0, w, h);
 
     if (layers.grid) drawGrid();
+    drawRing2Fabric();
     if (layers.corridors) drawCorridors();
     drawParcels();
     if (layers.skybridges) drawSkybridges();
@@ -843,7 +886,7 @@
       const sy = e.clientY - rect.top;
       const [beforeX, beforeZ] = screenToWorld(sx, sy);
       const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      view.pxPerM = Math.max(0.25, Math.min(8, view.pxPerM * factor));
+      view.pxPerM = Math.max(0.08, Math.min(8, view.pxPerM * factor));
       const [afterX, afterZ] = screenToWorld(sx, sy);
       view.cx += beforeX - afterX;
       view.cz += beforeZ - afterZ;

@@ -10,9 +10,38 @@ An independent, offline, zero-dependency 3D reconstruction of Fritz Lang's 1927 
 
 ---
 
-## Two Active Candidates (Everything Else Is Archived)
+## v4.0 Clean-Sheet Studio Rebuild (Active Pipeline)
 
-Development recently branched across multiple AI collaborators (**Codex**, **Antigravity**, and **Claude**). Right now, **two builds stand as active candidates** while all 27 earlier and parallel builds are preserved untouched in [`releases/`](releases/README.md):
+**Playable Single-File Deliverable:** [`dist/metropolis-v4.html`](dist/metropolis-v4.html) *(314 KB · offline, zero dependencies · compiled from modular `src/` via `python3 tools/build_v4.py`)*
+
+Built cleanly from the ground up through a gated **2D → 2.5D → 3D** production pipeline, unifying the monumental scale and Tower of Babel presence of `codex-v3.3` with the 5-stratum discipline, visual modes, and Criterion-style UI/dossiers of `antigravity-v3.3` (both v3.3 donors remain untouched under `candidates/`):
+
+| `GC-01` Grand Canyon · Tinted 1927 | `GC-03` Babel `+340 m` Star Deck · Day | `GC-03` Babel `+340 m` Star Deck · Night |
+| :---: | :---: | :---: |
+| ![v4 GC-01](screenshots/v4-city-expansion/GC-01-expansion.png) | ![v4 Babel Day](screenshots/v4-city-expansion/GC-03-babel-vista.png) | ![v4 Babel Night](screenshots/v4-city-expansion/GC-03-babel-night.png) |
+
+| `GC-01` Nitrate B&W | `GC-01` Kettelhut Ink | Live 2D Spatial Atlas (`M`) |
+| :---: | :---: | :---: |
+| ![v4 Nitrate](screenshots/v4-lookdev/GC-01-nitrate.png) | ![v4 Ink](screenshots/v4-lookdev/GC-01-ink.png) | ![v4 Atlas](screenshots/v4-ui/ui-atlas-shell.png) |
+
+- **Single Source of Truth (`src/world-contract.js`):** Pure metric data (`1 unit = 1 m`), 5 vertical strata (`S1` `-132 m` to `S5` `+632 m`), 34 canonical Ring 1 parcels (`0` overlaps), 20 film interior portals, 7 closed transit loops (`<= 8.57%` road grade, `0%` adhesion rail grade), 9 parcel-anchored skybridges, 9 vertical lift shafts (`S1 → S5` including `gc01_balcony_lift` right on the `GC-01` deck), and 8 calibrated `1.33:1` Golden Cameras.
+- **3-Ring Megalopolis Scale (`src/kits-3d.js`, `src/hero-babel.js`, `src/city-fabric.js`):** Zero-GC WebGL 2 instancing (`6,497` static + `623` dynamic instances in **5** base / **8** total draw calls, `27.9 ms` build): Ring 1 Hero Core + Ring 2 playable radial urban fabric (`376` collidable blocks, `r = 220 → 950 m`) + Ring 3 endless horizon skyline (`286` silhouette towers/smokestacks, `r = 950 → 2,400 m`).
+- **Look-Dev, Living City & Audio (`src/lookdev.js`, `src/sim.js`, `src/audio.js`):** 4 silent-film visual modes (**Tinted 1927**, **Nitrate B&W**, **Kettelhut Ink**, **Stratigraphy**), Time of Day (`T`), Weather (`Y`), sweeping volumetric searchlights, warm `#ffdfa8` nocturnal incandescent windows, articulated Hochbahn/Trench/Machine trains, 4 driveable 1920s motorcars (`E`), circling biplanes, 112 citizens/workers, kinetic Heart Machine machinery, swept vertical anti-tunneling physics + balcony/skybridge safety railings, and stratum-aware procedural Web Audio (`U`).
+- **Criterion UI Shell & Photo Mode (`src/ui-shell.js`):** Uncluttered HUD (`F3`/`H` toggles engineering telemetry), Pause Menu (`Esc`), scrollable 5-stratum Architectural Dossiers with one-click *"Visit Landmark"*, Provenance Ledger, live 2D Spatial Atlas (`M`), and `1.33:1` Academy Photo Mode (`P`) with `1280×960` PNG export.
+
+```sh
+# Rebuild dist/metropolis-v4.html from modular src/
+python3 tools/build_v4.py
+# Run automated Playwright verification suites
+python3 tools/verify_v4_step7.py
+python3 tools/verify_v4_expansion.py
+```
+
+---
+
+## Two Active v3.3 Donor Candidates (Read-Only Reference)
+
+Development recently branched across multiple AI collaborators (**Codex**, **Antigravity**, and **Claude**). Both v3.3 candidates are preserved untouched as read-only reference donors while all 27 earlier and parallel builds remain archived in [`releases/`](releases/README.md):
 
 | Candidate A — 1st Favorite (**Codex**) | Candidate B — 2nd Favorite (**Antigravity**) |
 | :---: | :---: |
@@ -57,14 +86,15 @@ Download either candidate HTML file—or root [`index.html`](index.html)—and o
 | Key | Action |
 | --- | --- |
 | `WASD` / Arrow keys | Move / drive |
-| Mouse / `IJKL` | First-person look (`Esc` releases pointer lock) |
-| `Shift` | Slow walk / handbrake |
-| `Tab` | Cycle camera perspective |
-| `E` / `Space` | Interact, board transit, enter/exit car |
-| `M` | City Atlas / Spatial Atlas |
-| `P` | Photo / Postcard Mode (1.33:1 Academy matte & PNG export) |
-| `T` / `Y` | Cycle time of day / weather |
-| `R` | Return to opening vantage |
+| Mouse / `IJKL` | First-person look (`Esc` opens menu / releases pointer lock) |
+| `Shift` / `Space` | Slow walk / handbrake · Jump |
+| `Tab` | Toggle 1st / 3rd-person driving camera |
+| `E` / `Q` | Interact: enter/exit car, board train, ride lifts up/down |
+| `1` – `8` | Snap to calibrated `1.33:1` Golden Cameras (`GC-01` – `GC-08`) |
+| `M` | Live 2D Spatial Atlas / Master Plan |
+| `P` | `1.33:1` Academy Photo / Postcard Mode (PNG export) |
+| `G` / `T` / `Y` / `U` | Cycle Film Mode · Time of Day · Weather · Mute Audio |
+| `F` / `V` / `F3` (`H`) | Toggle `1.33:1` Matte · Fly Mode · Engineering Telemetry |
 
 ---
 
@@ -75,16 +105,18 @@ The root directory is intentionally kept light and organized:
 ```text
 .
 ├── index.html             # Default playable root entry point (Codex Grand Canyon candidate)
-├── README.md              # Project overview, active candidates, visual evolution & merge plan
+├── dist/metropolis-v4.html# Compiled v4.0 Clean-Sheet Studio Rebuild (single offline HTML)
+├── src/                   # Modular v4.0 department sources (contract, atlas, kits, babel, fabric, lookdev, sim, audio, ui)
+├── README.md              # Project overview, v4.0 rebuild, active candidates & visual evolution
 ├── RECONSTRUCTION.md      # Binding film-derived reconstruction standard & acceptance gates
-├── AGENTS.md              # Repository and contributor rules
+├── AGENTS.md              # Repository, v4.0 pipeline, and contributor rules
 ├── LICENSE                # Apache-2.0 license
-├── candidates/            # The TWO active favorite candidates + merge plan
+├── candidates/            # Read-only v3.3 donor candidates + merge plan
 ├── releases/              # All 27 archived HTML builds organized by originating AI (Codex / Antigravity / Claude)
 ├── docs/                  # Evolution narrative (EVOLUTION.md), CHANGELOG.md, CIVIL-SURVEY.md
-├── screenshots/           # Evolution gallery, Civil Survey captures, and Grand Canyon comparisons
+├── screenshots/           # Evolution gallery, Civil Survey captures, and v4.0 gate captures
 ├── world/                 # Canonical 3.0 recovered world baseline, clearance register & CANYON.md
-└── tools/                 # Playwright verification, clearance replay & regression scripts
+└── tools/                 # v4.0 builder (build_v4.py) & Playwright verification/regression scripts
 ```
 
 ---
