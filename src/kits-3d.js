@@ -240,18 +240,25 @@
     addBox(p.x, 0, p.z, p.w + 0.8, plinthH, p.d + 0.8, plinthCol, 0, 0.86);
     addBox(p.x, plinthH, p.z, p.w + 1.6, 1.4, p.d + 1.6, trimCol, 0, 1.02);
 
-    // 2. Stepped setback tiers (2–3 tiers depending on tower height)
+    // 2. Deep stepped ziggurat setback tiers (4 tiers on tall canyon towers > 260 m)
     const tierDefs =
-      totalH > 220
+      totalH > 260
         ? [
-            [plinthH + 1.4, totalH * 0.68, 1.0],
-            [totalH * 0.68, totalH * 0.88, 0.84],
-            [totalH * 0.88, totalH, 0.68],
+            [plinthH + 1.4, totalH * 0.56, 1.0],
+            [totalH * 0.56, totalH * 0.76, 0.88],
+            [totalH * 0.76, totalH * 0.90, 0.74],
+            [totalH * 0.90, totalH, 0.56],
           ]
-        : [
-            [plinthH + 1.4, totalH * 0.78, 1.0],
-            [totalH * 0.78, totalH, 0.82],
-          ];
+        : totalH > 160
+          ? [
+              [plinthH + 1.4, totalH * 0.68, 1.0],
+              [totalH * 0.68, totalH * 0.88, 0.84],
+              [totalH * 0.88, totalH, 0.68],
+            ]
+          : [
+              [plinthH + 1.4, totalH * 0.78, 1.0],
+              [totalH * 0.78, totalH, 0.82],
+            ];
 
     for (let ti = 0; ti < tierDefs.length; ti++) {
       const [y0, y1, scl] = tierDefs[ti];
@@ -261,10 +268,10 @@
       const td = p.d * scl;
 
       // Recessed dark glazed core (creates real modeled depth behind mullions!)
-      addBox(p.x, y0, p.z, tw - 0.9, th, td - 0.9, PAL.recessGlass, 0, 0.62);
+      addBox(p.x, y0, p.z, tw - 0.85, th, td - 0.85, PAL.recessGlass, 0, 0.60);
 
       // Corner structural masonry piers
-      const cp = Math.min(2.6, tw * 0.14, td * 0.14);
+      const cp = Math.min(2.2, tw * 0.12, td * 0.12);
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
           addBox(
@@ -281,12 +288,12 @@
         }
       }
 
-      // Vertical pilasters / mullions along X and Z faces
-      const baySpacing = isGlass ? 2.6 : isFin ? 3.0 : 3.8;
-      const nx = Math.max(2, Math.floor((tw - cp * 2) / baySpacing));
-      const nz = Math.max(2, Math.floor((td - cp * 2) / baySpacing));
-      const pilW = isFin ? 0.95 : isGlass ? 0.42 : 0.72;
-      const pilD = isFin ? 1.45 : isGlass ? 0.65 : 0.95;
+      // True human-scale vertical pilasters / mullions (~2.2-3.0 m bay rhythm)
+      const baySpacing = isGlass ? 2.2 : isFin ? 2.6 : 3.0;
+      const nx = Math.max(3, Math.floor((tw - cp * 2) / baySpacing));
+      const nz = Math.max(3, Math.floor((td - cp * 2) / baySpacing));
+      const pilW = isFin ? 0.82 : isGlass ? 0.36 : 0.56;
+      const pilD = isFin ? 1.35 : isGlass ? 0.60 : 0.85;
 
       for (let i = 1; i < nx; i++) {
         const lx = p.x - tw * 0.5 + cp + ((tw - cp * 2) * i) / nx;
@@ -299,19 +306,34 @@
         addBox(p.x - tw * 0.5 + pilD * 0.25, y0, lz, pilD, th, pilW, mainCol, 0, 0.98);
       }
 
-      // Horizontal floor spandrel bands (modeled window bay rhythm)
-      const floorStep = isGrid ? 7.0 : isGlass ? 6.0 : 9.5;
-      for (let fy = y0 + floorStep; fy < y1 - 2.0; fy += floorStep) {
-        addBox(p.x, fy, p.z, tw + 0.15, 1.25, td + 0.15, mainCol, 0, 0.9);
+      // True 4.2 m floor-to-floor spandrel band rhythm (60-100 story skyscraper scale!)
+      const floorStep = 4.2;
+      for (let fy = y0 + floorStep; fy < y1 - 1.6; fy += floorStep) {
+        addBox(p.x, fy, p.z, tw + 0.12, 1.05, td + 0.12, mainCol, 0, 0.90);
       }
 
       // Setback cornice ledge
-      addBox(p.x, y1 - 1.3, p.z, tw + 1.0, 1.3, td + 1.0, trimCol, 0, 1.04);
+      addBox(p.x, y1 - 1.2, p.z, tw + 1.1, 1.2, td + 1.1, trimCol, 0, 1.04);
 
       // Projecting commercial shop canopies on lower tier for 'shops' style
       if (isShops && ti === 0) {
         const canopyY = Math.min(y0 + 14, y1 - 4);
         addBox(p.x, canopyY, p.z, tw + 2.4, 1.1, td + 2.4, PAL.bronze, 0, 0.95);
+      }
+    }
+
+    // Subtle vertical Art Deco marquee signage (UTAMOH) on East UTAMOH Commercial Block
+    if (p.id === "east_sign") {
+      const signX = p.x - p.w * 0.5 - 1.35;
+      const signZ = p.z + p.d * 0.34;
+      const signY0 = 84;
+      const signH = 68;
+      // Vertical bronze backing fin + luminous cream marquee spine + 6 horizontal letter plates (U-T-A-M-O-H)
+      addBox(signX, signY0, signZ, 2.2, signH, 1.4, PAL.bronze, 0, 0.96);
+      addBox(signX - 0.95, signY0 + 2, signZ, 0.45, signH - 4, 2.6, PAL.portalTrim, 0, 1.08);
+      for (let li = 0; li < 6; li++) {
+        const ly = signY0 + 6 + li * 9.8;
+        addBox(signX - 1.25, ly, signZ, 0.35, 6.2, 2.0, PAL.paleStone, 0, 1.12);
       }
     }
 
@@ -448,11 +470,11 @@
     addBox(-trenchHalfW, trenchY, midZ, 0.9, -trenchY + 0.5, spanZ, PAL.concrete, 0, 0.88);
     addBox(trenchHalfW, trenchY, midZ, 0.9, -trenchY + 0.5, spanZ, PAL.concrete, 0, 0.88);
 
-    // 2. S2 & S1 continuous subterranean datum floor slabs
+    // 2. S2 & S1 continuous subterranean datum floor slabs (placed below deepest chamber baseY so -48 m Heart Machine is never bisected!)
     for (const sid of ["S2", "S1"]) {
       const st = C.strata.find((s) => s.id === sid);
       const subs = C.parcels.filter((p) => p.stratum === sid);
-      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, minBaseY = st.datumY;
       for (const p of subs) {
         const rx = p.shape === "rect" ? p.w * 0.5 : p.r;
         const rz = p.shape === "rect" ? p.d * 0.5 : p.r;
@@ -460,8 +482,9 @@
         maxX = Math.max(maxX, p.x + rx + 16);
         minZ = Math.min(minZ, p.z - rz - 16);
         maxZ = Math.max(maxZ, p.z + rz + 16);
+        minBaseY = Math.min(minBaseY, p.baseY);
       }
-      addBox((minX + maxX) * 0.5, st.datumY - 1.6, (minZ + maxZ) * 0.5, maxX - minX, 1.6, maxZ - minZ, PAL.darkStone, 0, 0.65);
+      addBox((minX + maxX) * 0.5, minBaseY - 1.6, (minZ + maxZ) * 0.5, maxX - minX, 1.6, maxZ - minZ, PAL.darkStone, 0, 0.65);
     }
 
     // 3. All 7 Transit Corridors + Structural Viaduct Piers (preserving S3 road clearances!)
@@ -524,15 +547,20 @@
       const ux = dx / spanLen, uz = dz / spanLen;
       const nx = -uz, nz = ux;
 
-      // Extend deck 1.8 m into both parent parcels so bridge ends are cleanly socketed (zero floating ends!)
-      const aExt = [a[0] - ux * 1.8, a[1] - 0.7, a[2] - uz * 1.8];
-      const bExt = [bPt[0] + ux * 1.8, bPt[1] - 0.7, bPt[2] + uz * 1.8];
+      // Extend deck cleanly into both parent abutments/parcels (never protruding past pier backs!)
+      const socketExt = sb.id === "stadium_gardens_link" ? 1.1 : 1.8;
+      const aExt = [a[0] - ux * socketExt, a[1] - 0.7, a[2] - uz * socketExt];
+      const bExt = [bPt[0] + ux * socketExt, bPt[1] - 0.7, bPt[2] + uz * socketExt];
       addBeam(aExt, bExt, sb.widthM, 1.4, deckCol, 0.94);
 
-      // Socketed masonry abutment collars at both ends
+      // Socketed masonry abutment collars at both ends (+ grounded support piers on stadium_gardens_link)
       const yaw = Math.atan2(dx, dz);
       for (const endPt of [a, bPt]) {
-        addBox(endPt[0], endPt[1] - 2.6, endPt[2], sb.widthM + 1.8, 5.6, 2.4, PAL.limestone, yaw, 0.96);
+        if (sb.id === "stadium_gardens_link") {
+          addBox(endPt[0], 0, endPt[2], sb.widthM + 1.6, endPt[1] + 2.6, 3.8, PAL.limestone, yaw, 0.94);
+        } else {
+          addBox(endPt[0], endPt[1] - 2.6, endPt[2], sb.widthM + 1.8, 5.6, 2.4, PAL.limestone, yaw, 0.96);
+        }
       }
 
       // Side truss chords & X-braced lattice diagonals
@@ -607,7 +635,9 @@
       addBox(px - 1.85, py, pz, 0.75, 4.6, 1.1, PAL.portalTrim, 0, 1.02);
       addBox(px + 1.85, py, pz, 0.75, 4.6, 1.1, PAL.portalTrim, 0, 1.02);
       addBox(px, py + 4.4, pz, 4.8, 0.85, 1.4, PAL.paleStone, 0, 1.05);
-      addBox(px, py, pz - 0.15, 3.0, 4.3, 0.35, PAL.recessGlass, 0, 0.52);
+      if (py >= -10) {
+        addBox(px, py, pz - 0.15, 3.0, 4.3, 0.35, PAL.recessGlass, 0, 0.52);
+      }
     }
 
     // 7. Metric Scale Reference Blocks near GC-02

@@ -35,45 +35,46 @@
   const TIME_PRESETS = Object.freeze([
     {
       name: "High Noon",
-      sunDir: [0.38, 0.82, 0.43],
-      sunCol: [1.05, 1.0, 0.92],
-      skyTop: [0.16, 0.22, 0.30],
-      skyHor: [0.58, 0.62, 0.66],
-      fogCol: [0.46, 0.50, 0.54],
-      fogDensity: 0.00105,
+      // Backlit from behind Babel so distant spires glow in luminous cream-white mist while foreground canyon towers stay crisp & high-contrast
+      sunDir: [-0.30, 0.74, -0.60],
+      sunCol: [1.18, 1.10, 0.96],
+      skyTop: [1.28, 1.22, 1.08],
+      skyHor: [1.85, 1.76, 1.56],
+      fogCol: [1.56, 1.48, 1.32],
+      fogDensity: 0.00112,
       nightFactor: 0.0,
-      searchlightAmt: 0.12,
+      searchlightAmt: 0.08,
     },
     {
       name: "Dawn",
       sunDir: [0.76, 0.28, -0.58],
-      sunCol: [1.12, 0.76, 0.52],
-      skyTop: [0.14, 0.14, 0.24],
-      skyHor: [0.68, 0.48, 0.38],
-      fogCol: [0.44, 0.36, 0.38],
-      fogDensity: 0.00135,
+      sunCol: [1.18, 0.80, 0.55],
+      skyTop: [0.36, 0.34, 0.44],
+      skyHor: [1.25, 0.92, 0.72],
+      fogCol: [0.95, 0.76, 0.66],
+      fogDensity: 0.00148,
       nightFactor: 0.28,
       searchlightAmt: 0.35,
     },
     {
       name: "Dusk",
       sunDir: [-0.74, 0.24, 0.62],
-      sunCol: [1.08, 0.62, 0.40],
-      skyTop: [0.09, 0.11, 0.20],
-      skyHor: [0.52, 0.34, 0.32],
-      fogCol: [0.28, 0.24, 0.30],
-      fogDensity: 0.00145,
+      sunCol: [1.12, 0.66, 0.42],
+      skyTop: [0.14, 0.16, 0.26],
+      skyHor: [0.78, 0.52, 0.46],
+      fogCol: [0.46, 0.36, 0.40],
+      fogDensity: 0.00152,
       nightFactor: 0.58,
       searchlightAmt: 0.68,
     },
     {
       name: "Metropolis Night",
       sunDir: [-0.35, 0.64, -0.68],
-      sunCol: [0.38, 0.48, 0.68],
-      skyTop: [0.02, 0.03, 0.06],
-      skyHor: [0.08, 0.12, 0.19],
-      fogCol: [0.06, 0.09, 0.14],
-      fogDensity: 0.00155,
+      sunCol: [0.36, 0.46, 0.66],
+      skyTop: [0.018, 0.026, 0.052],
+      skyHor: [0.075, 0.115, 0.185],
+      fogCol: [0.055, 0.085, 0.135],
+      fogDensity: 0.00150,
       nightFactor: 1.0,
       searchlightAmt: 1.0,
     },
@@ -101,10 +102,10 @@
     const find = (id) => C.parcels.find((p) => p.id === id);
     const defs = [
       // S2: Glowing industrial furnace & dynamo pools
-      { p: find("heart_machine"), dy: 14, rad: 95, col: [1.35, 0.72, 0.28], strength: 2.4 },
-      { p: find("m_machine"),     dy: 12, rad: 85, col: [1.30, 0.46, 0.22], strength: 2.1 },
-      { p: find("clock_hall"),    dy: 12, rad: 65, col: [1.05, 0.82, 0.48], strength: 1.6 },
-      { p: find("rotwang_lab"),   dy: 10, rad: 60, col: [0.58, 0.88, 1.25], strength: 1.9 },
+      { p: find("heart_machine"), dy: 14, rad: 105, col: [1.45, 0.78, 0.32], strength: 2.65 },
+      { p: find("m_machine"),     dy: 12, rad: 85,  col: [1.30, 0.46, 0.22], strength: 2.1 },
+      { p: find("clock_hall"),    dy: 12, rad: 65,  col: [1.05, 0.82, 0.48], strength: 1.6 },
+      { p: find("rotwang_lab"),   dy: 10, rad: 60,  col: [0.58, 0.88, 1.25], strength: 1.9 },
       // S1: Oppressive cold overhead gloom in Workers' City + warm candlelit Catacombs
       { p: find("workers_city"),  dy: 18, rad: 125, col: [0.54, 0.66, 0.88], strength: 1.65 },
       { p: find("catacombs"),     dy: 8,  rad: 70,  col: [1.18, 0.76, 0.36], strength: 1.65 },
@@ -142,7 +143,6 @@
       });
     });
     if (babel) {
-      // Sweeping beams radiating upward from Babel's 5-pointed star airfield deck
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + 0.4;
         const bx = babel.x + Math.cos(a) * (babel.starRadius * 0.85);
@@ -174,29 +174,31 @@
     }
 
     vec3 applyFilmMode(vec3 col, vec3 worldPos, vec3 N, vec3 V, float nightFactor, int mode, vec2 uv, float time) {
-      // Filmic shoulder compression (preserves Expressionist highlights)
-      col = col / (col + vec3(0.36)) * 1.28;
+      // Filmic shoulder compression (preserves bright orthochromatic cream sky while keeping dark foreground crisp)
+      col = col / (col + vec3(0.34)) * 1.30;
 
       if (mode == 0) {
-        // 0: TINTED 1927 (Amber/sepia daylight, Prussian cyan night, warm underground furnace/candle)
+        // 0: TINTED 1927 (Luminous cream-amber daylight, Prussian blue-charcoal night, warm subterranean pools)
         float lum = clamp(dot(col, vec3(0.28, 0.59, 0.13)), 0.0, 1.0);
         float above = smoothstep(-10.0, 2.0, worldPos.y);
-        vec3 dayTint = vec3(1.06, 0.96, 0.80);
-        vec3 nightTint = vec3(0.64, 0.80, 1.04);
-        vec3 subTint = worldPos.y < -65.0 ? vec3(0.76, 0.82, 0.96) : vec3(1.10, 0.84, 0.62);
+        // Highlight lift toward warm 1927 cream-white (#f7eed8) in bright backlit sky/mist
+        vec3 dayShadow = vec3(0.96, 0.86, 0.70);
+        vec3 dayHigh   = vec3(1.06, 1.01, 0.90);
+        vec3 dayTint   = mix(dayShadow, dayHigh, smoothstep(0.35, 0.92, lum));
+        vec3 nightTint = vec3(0.62, 0.78, 1.04);
+        vec3 subTint   = worldPos.y < -65.0 ? vec3(0.76, 0.82, 0.96) : vec3(1.12, 0.84, 0.60);
         vec3 grade = mix(subTint, mix(dayTint, nightTint, nightFactor), above);
-        col = mix(col * 0.42, vec3(lum) * grade, 0.72);
-        // Subtle silent-era nitrate halation + soft corner vignette
-        float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.55;
-        col *= clamp(vig, 0.62, 1.0);
+        col = mix(col * 0.36, vec3(lum) * grade, 0.78);
+        float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.48;
+        col *= clamp(vig, 0.66, 1.0);
       } else if (mode == 1) {
         // 1: NITRATE B&W (High-contrast silver-halide orthochromatic monochrome + subtle grain)
         float lum = clamp(dot(col, vec3(0.26, 0.62, 0.12)), 0.0, 1.0);
         lum = mix(lum, lum * lum * (3.0 - 2.0 * lum), 0.62);
-        float grain = (hash21(gl_FragCoord.xy + fract(time * 24.0) * 197.0) - 0.5) * 0.045;
-        float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.68;
-        col = mix(vec3(0.025, 0.027, 0.032), vec3(0.96, 0.95, 0.92), clamp(lum + grain, 0.0, 1.0));
-        col *= clamp(vig, 0.56, 1.0);
+        float grain = (hash21(gl_FragCoord.xy + fract(time * 24.0) * 197.0) - 0.5) * 0.042;
+        float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.65;
+        col = mix(vec3(0.024, 0.026, 0.030), vec3(0.97, 0.96, 0.93), clamp(lum + grain, 0.0, 1.0));
+        col *= clamp(vig, 0.58, 1.0);
       } else if (mode == 2) {
         // 2: KETTELHUT INK (Architectural charcoal edge detection + archival paper crosshatch)
         float lum = pow(clamp(dot(col, vec3(0.30, 0.58, 0.12)), 0.0, 1.0), 1.12);
@@ -207,7 +209,7 @@
         float hatch = step(0.45, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.16)) * (1.0 - smoothstep(0.18, 0.52, lum)) * 0.22;
         float ink = clamp(lum - edge * 0.85 - hatch + fres * 0.12, 0.0, 1.0);
         float paper = 0.94 + 0.06 * hash21(gl_FragCoord.xy * 0.42);
-        col = mix(vec3(0.07, 0.065, 0.06), vec3(0.90, 0.85, 0.72), ink) * paper;
+        col = mix(vec3(0.07, 0.065, 0.06), vec3(0.92, 0.87, 0.75), ink) * paper;
       } else {
         // 3: STRATIGRAPHY (Clean color-coded vertical stratum diagnostic view)
         vec3 sCol =
@@ -250,12 +252,13 @@
     ${COMMON_FILM_GLSL}
     void main() {
       float h = clamp(vUV.y, 0.0, 1.0);
-      vec3 col = mix(uSkyHor, uSkyTop, pow(h, 0.68));
-      // Subterranean cameras see deep vault darkness instead of open sky
+      // Orthochromatic 1927 backlit glow near horizon & central Babel axis
+      float centerGlow = exp(-pow((vUV.x - 0.5) * 2.1, 2.0)) * (1.0 - uNightFactor) * 0.32;
+      vec3 col = mix(uSkyHor * (1.0 + centerGlow), uSkyTop, pow(h, 0.78));
       float sub = smoothstep(-8.0, -28.0, uCamPos.y);
       col = mix(col, vec3(0.025, 0.028, 0.036), sub);
       if (uVisualMode == 2) {
-        col = mix(vec3(0.84, 0.79, 0.66), vec3(0.72, 0.67, 0.56), h) * (1.0 - 0.65 * sub);
+        col = mix(vec3(0.88, 0.83, 0.70), vec3(0.76, 0.71, 0.60), h) * (1.0 - 0.65 * sub);
       } else if (uVisualMode == 3) {
         col = mix(vec3(0.09, 0.11, 0.14), vec3(0.05, 0.06, 0.08), h);
       } else {
@@ -279,6 +282,7 @@
     out vec3 vCol;
     out vec3 vWorldPos;
     out float vCavity;
+    flat out vec3 vInstMeta; // (instTopY, seedX, seedZ)
 
     void main() {
       vec3 p = aPos * aInstScale;
@@ -297,6 +301,7 @@
       vNorm = normalize(n);
       vCol = aInstCol.rgb;
       vCavity = aInstCol.a;
+      vInstMeta = vec3(aInstPos.y + aInstScale.y * 0.5, floor(aInstPos.x * 0.25) + 0.317, floor(aInstPos.z * 0.25) + 0.713);
       gl_Position = uVP * vec4(worldPos, 1.0);
     }
   `;
@@ -307,6 +312,7 @@
     in vec3 vCol;
     in vec3 vWorldPos;
     in float vCavity;
+    flat in vec3 vInstMeta;
 
     uniform vec3 uCamPos;
     uniform vec3 uSunDir;
@@ -324,71 +330,132 @@
     out vec4 fragColor;
     ${COMMON_FILM_GLSL}
 
+    // Evaluate whether architectural office pane (bayIdx, floorIdx) is illuminated (~24% occupancy)
+    float evalWindowLit(float bayIdx, float floorIdx, vec2 bldgSeed, float nightMask) {
+      float suiteIdx = floor(bayIdx * 0.25);
+      float suiteHash = hash21(vec2(suiteIdx * 1.373, floorIdx * 2.117) + bldgSeed);
+      float paneHash  = hash21(vec2(bayIdx * 3.719, floorIdx * 1.931) + bldgSeed * 1.73);
+      // 0.48 suite probability * 0.50 pane probability = ~24% realistic office occupancy
+      float winLit = step(0.52, suiteHash) * step(0.50, paneHash);
+      return winLit * nightMask;
+    }
+
     void main() {
       vec3 N = normalize(vNorm);
       vec3 V = normalize(uCamPos - vWorldPos);
       float dist = length(uCamPos - vWorldPos);
       float above = smoothstep(-10.0, 4.0, vWorldPos.y);
 
-      // German Expressionist chiaroscuro key + crisp rim light
-      vec3 L = normalize(uSunDir);
-      float ndl = max(dot(N, L), 0.0);
-      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * (0.28 + 0.35 * uNightFactor) * above;
-      float hemi = N.y * 0.5 + 0.5;
-      vec3 skyAmb = mix(vec3(0.08, 0.09, 0.12), vec3(0.28, 0.31, 0.36), hemi) * mix(1.0, 0.42, uNightFactor);
+      // True world-space architectural metric window grid (4.2 m floor pitch x 3.2 m bay pitch)
+      // Strict masking: vertical walls only (abs(N.y) <= 0.35), above 8 m plinth, below top mechanical band
+      bool isFacadeZone = (vCavity < 0.66) && (abs(N.y) <= 0.35) && (vWorldPos.y >= 8.0) && (vWorldPos.y <= vInstMeta.x - 3.6);
+      vec2 wallTan = normalize(vec2(-N.z, N.x) + vec2(1e-5, 0.0));
+      float wallU = dot(vWorldPos.xz, wallTan);
+      float bx = wallU / 3.2;
+      float fy = vWorldPos.y / 4.2;
+      float fracX = fract(bx);
+      float fracY = fract(fy);
+      // Carve 35% dark vertical mullions (opening 0.175..0.825) & 45% dark horizontal spandrels (opening 0.225..0.775)
+      float paneMask =
+        smoothstep(0.165, 0.195, fracX) * (1.0 - smoothstep(0.805, 0.835, fracX)) *
+        smoothstep(0.215, 0.245, fracY) * (1.0 - smoothstep(0.755, 0.785, fracY));
 
-      // Canyon depth darkening at street level
-      float canyonAO = mix(0.68, 1.04, smoothstep(-4.0, 120.0, vWorldPos.y));
-      vec3 lit = vCol * vCavity * uDarken * (
+      vec3 baseAlbedo = vCol;
+      if (isFacadeZone) {
+        // Modeled spandrel/mullion framing reads subtly lighter than deep recessed glass even in daylight
+        baseAlbedo = mix(vCol * 1.48, vCol * 0.72, paneMask);
+      }
+
+      // German Expressionist chiaroscuro key + crisp fill + silver backlit rim light
+      vec3 L = normalize(uSunDir);
+      vec3 fillL = normalize(vec3(0.45, 0.35, 0.82));
+      float ndl = max(dot(N, L), 0.0);
+      float fillNdl = max(dot(N, fillL), 0.0) * 0.26 * (1.0 - uNightFactor * 0.6);
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6) * (0.36 + 0.32 * uNightFactor) * above;
+      float hemi = N.y * 0.5 + 0.5;
+      vec3 skyAmb = mix(vec3(0.07, 0.08, 0.10), vec3(0.26, 0.28, 0.32), hemi) * mix(1.0, 0.40, uNightFactor);
+
+      // Foreground canyon contrast darkening near street level
+      float canyonAO = mix(0.58, 1.04, smoothstep(-4.0, 150.0, vWorldPos.y));
+      vec3 lit = baseAlbedo * vCavity * uDarken * (
         skyAmb * (0.35 + 0.65 * above) +
-        uSunCol * ndl * (0.85 * above + 0.08) +
+        uSunCol * (ndl * (0.85 * above + 0.08) + fillNdl * above) +
         uSunCol * rim
       ) * mix(1.0, canyonAO, above);
 
       // Stratum-specific subterranean light pools (S2 dynamo/furnace + S1 cold overhead gloom)
+      vec3 subHalation = vec3(0.0);
       for (int i = 0; i < 6; i++) {
         vec3 lv = uSubPos[i].xyz - vWorldPos;
         float ld = length(lv);
         float rad = uSubPos[i].w;
         if (ld < rad && uSubCol[i].w > 0.01) {
           vec3 ldir = lv / max(ld, 0.001);
-          float att = pow(1.0 - ld / rad, 1.6) * uSubCol[i].w;
-          float ldot = max(dot(N, ldir), 0.22);
-          lit += vCol * ldot * uSubCol[i].rgb * att;
+          float att = pow(1.0 - ld / rad, 1.55) * uSubCol[i].w;
+          float ldot = max(dot(N, ldir), 0.24);
+          lit += baseAlbedo * ldot * uSubCol[i].rgb * att;
+          // Soft subterranean dynamo/candle nitrate halation glow in surrounding air/shadow
+          subHalation += uSubCol[i].rgb * pow(1.0 - ld / rad, 2.6) * 0.11 * uSubCol[i].w;
         }
       }
 
-      // Subtle nocturnal illuminated window glints on recessed glass bays (vCavity < 0.66)
+      // Metric Architectural Night Windows + Soft Nitrate Halation / Bloom Bleed
       vec3 emissive = vec3(0.0);
-      if (uNightFactor > 0.15 && vCavity < 0.66 && above > 0.5 && abs(N.y) < 0.5) {
-        vec2 cell = floor(vec2((abs(N.x) > 0.5 ? vWorldPos.z : vWorldPos.x) * 0.22, vWorldPos.y * 0.18));
-        float rnd = hash21(cell + floor(vWorldPos.z * 0.03));
-        float litWin = step(0.58, rnd) * smoothstep(0.15, 0.85, uNightFactor);
-        emissive += vec3(1.0, 0.875, 0.659) * litWin * 0.92;
-      }
-      // Dynamic emissive surfaces (headlights, train windows, Heart Machine plasma rings: vCavity > 1.5)
-      if (vCavity > 1.5) {
-        emissive += vCol * (vCavity - 1.5) * 1.45;
+      vec3 halation = subHalation;
+      if (uNightFactor > 0.15 && isFacadeZone && above > 0.5) {
+        float nightMask = smoothstep(0.15, 0.85, uNightFactor);
+        float bayIdx = floor(bx);
+        float floorIdx = floor(fy);
+        vec2 bldgSeed = vInstMeta.yz;
+
+        float centerLit = evalWindowLit(bayIdx, floorIdx, bldgSeed, nightMask);
+        float toneH = hash21(vec2(bayIdx * 5.13, floorIdx * 7.31) + bldgSeed);
+        float intH  = hash21(vec2(bayIdx * 2.77, floorIdx * 4.19) + bldgSeed);
+        // Warm incandescent range: #ffd08a (1.0, 0.816, 0.541) to #fff1d0 (1.0, 0.945, 0.816)
+        vec3 lampCol = mix(vec3(1.0, 0.816, 0.541), vec3(1.0, 0.945, 0.816), toneH);
+        float lampGain = 0.72 + 0.42 * intH;
+
+        emissive += lampCol * (centerLit * paneMask * lampGain);
+
+        // Soft 5-tap Nitrate Halation bleed across dark mullions & spandrels around lit panes
+        float softSelf = smoothstep(0.02, 0.36, fracX) * (1.0 - smoothstep(0.64, 0.98, fracX)) *
+                         smoothstep(0.04, 0.40, fracY) * (1.0 - smoothstep(0.60, 0.96, fracY));
+        float nL = evalWindowLit(bayIdx - 1.0, floorIdx, bldgSeed, nightMask) * (1.0 - smoothstep(0.0, 0.38, fracX));
+        float nR = evalWindowLit(bayIdx + 1.0, floorIdx, bldgSeed, nightMask) * smoothstep(0.62, 1.0, fracX);
+        float nD = evalWindowLit(bayIdx, floorIdx - 1.0, bldgSeed, nightMask) * (1.0 - smoothstep(0.0, 0.42, fracY));
+        float nU = evalWindowLit(bayIdx, floorIdx + 1.0, bldgSeed, nightMask) * smoothstep(0.58, 1.0, fracY);
+        float haloSum = centerLit * softSelf * 0.42 + (nL + nR + nD + nU) * 0.18;
+        halation += vec3(1.0, 0.80, 0.48) * haloSum;
       }
 
-      // Altitude-aware aerial perspective & canyon haze
-      float heightFactor = exp(-max(vWorldPos.y - 20.0, 0.0) * 0.0020);
-      float fogAmt = 1.0 - exp(-max(dist - 48.0, 0.0) * uFogDensity * (0.55 + 0.65 * heightFactor));
-      fogAmt = clamp(fogAmt, 0.0, 0.74) * mix(0.42, 1.0, above);
+      // Dynamic emissive surfaces (headlights, train windows, Heart Machine plasma rings: vCavity > 1.5)
+      if (vCavity > 1.5) {
+        vec3 dynEm = vCol * (vCavity - 1.5) * 1.45;
+        emissive += dynEm;
+        halation += dynEm * 0.35;
+      }
+
+      // Luminous Backlit Aerial Perspective & Canyon Mist
+      float heightFactor = exp(-max(vWorldPos.y - 20.0, 0.0) * 0.0017);
+      float fogStart = mix(28.0, 48.0, uNightFactor);
+      float fogAmt = 1.0 - exp(-max(dist - fogStart, 0.0) * uFogDensity * (0.58 + 0.62 * heightFactor));
+      float maxFog = mix(0.88, 0.74, uNightFactor);
+      fogAmt = clamp(fogAmt, 0.0, maxFog) * mix(0.42, 1.0, above);
       vec3 fogC = mix(vec3(0.03, 0.035, 0.05), uFogCol, above);
       vec3 col = mix(lit, fogC, fogAmt);
 
       vec2 uv = (gl_FragCoord.xy - uViewport.xy) / max(uViewport.zw, vec2(1.0));
       col = applyFilmMode(col, vWorldPos, N, V, uNightFactor, uVisualMode, uv, uTime);
 
-      // Add warm incandescent emissive AFTER cool night grading so windows glow #ffdfa8
+      // Composite warm incandescent panes + soft nitrate halation bloom AFTER cool night grading
+      vec3 totalGlow = (emissive + halation) * (1.0 - fogAmt * 0.52);
       if (uVisualMode == 0) {
-        col = clamp(col + emissive * (1.0 - fogAmt * 0.45), 0.0, 1.0);
+        col = clamp(col + totalGlow, 0.0, 1.0);
       } else if (uVisualMode == 1) {
-        float elum = dot(emissive, vec3(0.3, 0.59, 0.11));
-        col = clamp(col + vec3(elum) * (1.0 - fogAmt * 0.45), 0.0, 1.0);
+        float elum = dot(totalGlow, vec3(0.3, 0.59, 0.11));
+        col = clamp(col + vec3(elum), 0.0, 1.0);
       } else if (uVisualMode == 2) {
-        float elum = dot(emissive, vec3(0.3, 0.59, 0.11));
+        float elum = dot(totalGlow, vec3(0.3, 0.59, 0.11));
         col = clamp(col + vec3(0.95, 0.88, 0.70) * elum * 0.55, 0.0, 1.0);
       }
       fragColor = vec4(col, 1.0);

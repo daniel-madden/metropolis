@@ -1527,7 +1527,9 @@
   let lastTs = performance.now();
   let fpsAccum = 0;
   let fpsFrames = 0;
+  let autoLoop = true;
   function loop(ts) {
+    if (!autoLoop) return;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
     fpsAccum += dt;
@@ -1545,7 +1547,7 @@
     } else {
       renderFrame(dt);
     }
-    requestAnimationFrame(loop);
+    if (autoLoop) requestAnimationFrame(loop);
   }
 
   // Expose strict worldAPI bridge for Step 7 UI Shell
@@ -1616,6 +1618,16 @@
       renderFrame(0);
     },
     setViewMode,
+    setAutoLoop(on) {
+      const next = Boolean(on);
+      if (next && !autoLoop) {
+        autoLoop = true;
+        lastTs = performance.now();
+        requestAnimationFrame(loop);
+      } else {
+        autoLoop = next;
+      }
+    },
     setMatte(on) {
       state.matteOn = Boolean(on);
       syncMatteOverlay();

@@ -95,18 +95,23 @@
           </section>
         </aside>
 
-        <main id="canvas-stage">
-          <canvas id="atlas-canvas"></canvas>
-          <div id="coords-readout" class="hud-chip">X: 0.0 m · Z: 0.0 m</div>
-          <div id="scale-bar-wrap" class="hud-chip">
-            <div id="scale-bar-label">100 m</div>
-            <div id="scale-bar-line"></div>
-          </div>
-          <div id="sanity-badge" class="sanity-badge" title="Click to inspect full contract validation report">
-            <span class="sanity-dot"></span>
-            <span id="sanity-text">Validating contract…</span>
-          </div>
-        </main>
+        <div class="atlas-center-col">
+          <main id="canvas-stage">
+            <canvas id="atlas-canvas"></canvas>
+            <div id="scale-bar-wrap" class="hud-chip">
+              <div id="scale-bar-label">100 m</div>
+              <div id="scale-bar-line"></div>
+            </div>
+            <div id="atlas-tooltip" class="atlas-tooltip" hidden></div>
+          </main>
+          <footer id="atlas-statusbar" class="atlas-statusbar">
+            <div id="sanity-badge" class="sanity-badge" title="Click to inspect full contract validation report">
+              <span class="sanity-dot"></span>
+              <span id="sanity-text">Validating contract…</span>
+            </div>
+            <div id="coords-readout" class="coords-readout">X: 0.0 m · Z: 0.0 m</div>
+          </footer>
+        </div>
 
         <aside id="sidebar-right" class="panel">
           <section class="panel-section">

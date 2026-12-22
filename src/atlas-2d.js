@@ -1,9 +1,16 @@
 /**
- * METROPOLIS (1927) — v4.0 2D MASTER PLAN & SPATIAL ATLAS (Step 2)
+ * METROPOLIS (1927) — v4.0 2D MASTER PLAN & SPATIAL ATLAS (Step 2 / Step 8 Overhaul)
  *
  * Pure 2D Canvas architectural site plan reading EXCLUSIVELY from
  * globalThis.METROPOLIS_CONTRACT (src/world-contract.js).
  * ZERO hardcoded world coordinates. ZERO WebGL / 3D code.
+ *
+ * Step 8 Blueprint & Decluttering Overhaul:
+ *   - Zero-Overlap Label Engine (6 px padded bounding boxes, strict priority 1..4)
+ *   - Zoom-Tiered Disclosure (< 0.75 px/m shows only 6 Primary Hero Landmarks + Active Cam + Player)
+ *   - Crisp Hover Gold Highlight & Floating Blueprint Tooltip
+ *   - Dedicated Bottom Status Bar (zero footer overlaps)
+ *   - Blueprint Restraint (0.08 GC cone opacity, subtle Ring 2 blocks, 0.22 unfocused strata dimming)
  */
 (function () {
   "use strict";
@@ -15,11 +22,20 @@
 
   const canvas = document.getElementById("atlas-canvas");
   const ctx = canvas.getContext("2d");
+  const tooltipEl = document.getElementById("atlas-tooltip");
 
   const stratumMap = new Map(C.strata.map((s) => [s.id, s]));
-  const parcelMap = new Map(C.parcels.map((p) => [p.id, p]));
 
-  // Initial viewport derived purely from contract bounds (no magic coordinates).
+  // 6 Primary Hero Landmarks shown at overview zoom (pxPerM < 0.75)
+  const PRIMARY_HERO_IDS = new Set([
+    "babel_tower",
+    "club_stadium",
+    "eternal_gardens",
+    "gothic_cathedral",
+    "yoshiwara",
+    "south_obs_exchange",
+  ]);
+
   const b = C.scale.bounds;
   const boundsCenterX = (b.minX + b.maxX) * 0.5;
   const boundsCenterZ = (b.minZ + b.maxZ) * 0.5;
@@ -36,6 +52,9 @@
     dragStartCx: 0,
     dragStartCz: 0,
     hoverWorld: null,
+    hoverScreen: [0, 0],
+    hovered: null,
+    hoveredStratumToggle: null,
     selected: { kind: "camera", item: C.goldenCameras[0] },
   };
 
@@ -50,7 +69,9 @@
     grid: true,
   };
 
-  // Run automated World Contract sanity checks and print to console.
+  // Per-frame placed label bounding boxes (6 px padding included) — verified 0 overlaps!
+  let placedLabels = [];
+
   const report = C.validate();
   console.groupCollapsed(
     `[METROPOLIS v4.0] World Contract Sanity Check — ${report.ok ? "PASS" : "FAIL"}`
@@ -75,11 +96,21 @@
 
   let playerPose = null;
 
-  // Expose read-only diagnostic handle for automated Gate 2/3 verification.
   globalThis.METROPOLIS_ATLAS = {
     contract: C,
     report,
     getView: () => ({ cx: view.cx, cz: view.cz, pxPerM: view.pxPerM }),
+    setZoom(pxPerM) {
+      view.pxPerM = Math.max(0.08, Math.min(8, pxPerM));
+      render();
+    },
+    setView(cx, cz, pxPerM) {
+      view.cx = cx;
+      view.cz = cz;
+      view.pxPerM = Math.max(0.08, Math.min(8, pxPerM));
+      render();
+    },
+    getPlacedLabels: () => placedLabels.map((b) => ({ ...b })),
     fitPlan,
     focusCamera,
     render,
@@ -90,7 +121,7 @@
   };
 
   // ---------------------------------------------------------------------------
-  // COORDINATE TRANSFORMS (World metres <-> Canvas CSS pixels)
+  // COORDINATE TRANSFORMS & STRATUM FOCUS ALPHA (0.22 Dimming for Unfocused Strata)
   // ---------------------------------------------------------------------------
   function worldToScreen(wx, wz) {
     const w = canvas.clientWidth;
@@ -110,10 +141,31 @@
     ];
   }
 
+  function stratumOfHit(hit) {
+    if (!hit) return null;
+    if (hit.kind === "parcel" || hit.kind === "camera") return hit.item.stratum;
+    if (hit.kind === "lift") return hit.item.strata[0];
+    return null;
+  }
+
+  function getStratumAlpha(sid) {
+    if (visibleStrata.size <= 1) return 1.0;
+    if (view.hoveredStratumToggle) {
+      return sid === view.hoveredStratumToggle ? 1.0 : 0.22;
+    }
+    const focusSid = stratumOfHit(view.hovered) || stratumOfHit(view.selected);
+    if (!focusSid) return sid === "S1" || sid === "S2" ? 0.22 : 1.0;
+    const focusSub = focusSid === "S1" || focusSid === "S2";
+    const thisSub = sid === "S1" || sid === "S2";
+    // When focusing subterranean (S1/S2), dim surface strata to 0.22; when focusing surface (S3-S5), dim subterranean to 0.22
+    if (focusSub) return sid === focusSid ? 1.0 : 0.22;
+    return thisSub ? 0.22 : 1.0;
+  }
+
   function fitPlan() {
     const w = Math.max(canvas.clientWidth, 320);
     const h = Math.max(canvas.clientHeight, 240);
-    const pad = 0.88;
+    const pad = 0.86;
     view.cx = boundsCenterX;
     view.cz = boundsCenterZ;
     view.pxPerM = Math.min((w * pad) / boundsSpanX, (h * pad) / boundsSpanZ);
@@ -133,13 +185,10 @@
     render();
   }
 
-  // ---------------------------------------------------------------------------
-  // METRIC SCALE BAR
-  // ---------------------------------------------------------------------------
   function updateScaleBar() {
     const targetPx = 110;
     const rawM = targetPx / view.pxPerM;
-    const steps = [5, 10, 20, 25, 50, 100, 200, 250, 500];
+    const steps = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
     let niceM = steps[steps.length - 1];
     for (const s of steps) {
       if (s >= rawM * 0.75) {
@@ -153,7 +202,166 @@
   }
 
   // ---------------------------------------------------------------------------
-  // DRAWING HELPERS
+  // ZERO-OVERLAP LABEL ENGINE (6 px Padding, Priority 1 -> 4)
+  // ---------------------------------------------------------------------------
+  const LABEL_PAD = 6;
+
+  function tryPlaceLabelBox(left, top, width, height, id, priority) {
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight;
+    const box = {
+      id,
+      priority,
+      x0: left - LABEL_PAD,
+      y0: top - LABEL_PAD,
+      x1: left + width + LABEL_PAD,
+      y1: top + height + LABEL_PAD,
+    };
+    if (box.x0 < 6 || box.y0 < 6 || box.x1 > cw - 6 || box.y1 > ch - 6) {
+      return false;
+    }
+    // Also keep top-left scale bar & top-right compass clear
+    if (box.x0 < 165 && box.y0 < 56) return false;
+    if (box.x1 > cw - 68 && box.y0 < 64) return false;
+
+    for (let i = 0; i < placedLabels.length; i++) {
+      const b = placedLabels[i];
+      const separated =
+        box.x1 <= b.x0 ||
+        box.x0 >= b.x1 ||
+        box.y1 <= b.y0 ||
+        box.y0 >= b.y1;
+      if (!separated) return false;
+    }
+    placedLabels.push(box);
+    return true;
+  }
+
+  function drawLabelsPass() {
+    if (!layers.labels) return;
+    const overviewMode = view.pxPerM < 0.75 && visibleStrata.size > 1;
+    const candidates = [];
+
+    // Priority 1: Live Player Marker
+    if (playerPose) {
+      const [sx, sy] = worldToScreen(playerPose.x, playerPose.z);
+      candidates.push({
+        id: "player",
+        priority: 1,
+        sx: sx + 9,
+        sy: sy + 4,
+        align: "left",
+        title: `PLAYER (${playerPose.y.toFixed(0)}m)`,
+        sub: null,
+        color: "#6fd396",
+        font: "600 10px monospace",
+      });
+    }
+
+    // Priority 2: Active Golden Camera (always) + Secondary Golden Cameras (zoomed >= 0.75)
+    if (layers.cameras) {
+      for (const cam of C.goldenCameras) {
+        if (!visibleStrata.has(cam.stratum)) continue;
+        const isActive = view.selected?.kind === "camera" && view.selected.item.id === cam.id;
+        if (!isActive && overviewMode) continue;
+        if (!isActive && getStratumAlpha(cam.stratum) < 0.5) continue;
+        const [ex, ey] = worldToScreen(cam.eye[0], cam.eye[2]);
+        candidates.push({
+          id: `cam:${cam.id}`,
+          priority: isActive ? 2 : 4,
+          sx: ex + 8,
+          sy: ey - 12,
+          align: "left",
+          title: cam.id,
+          sub: null,
+          color: isActive ? "#ffffff" : "#e6c675",
+          font: "600 10px monospace",
+        });
+      }
+    }
+
+    // Priority 3: 6 Primary Hero Landmarks · Priority 4: Secondary Parcels (only when pxPerM >= 0.75 or 1 stratum)
+    for (const p of C.parcels) {
+      if (!visibleStrata.has(p.stratum)) continue;
+      const isPrimary = PRIMARY_HERO_IDS.has(p.id);
+      if (!isPrimary && overviewMode) continue;
+      const alpha = getStratumAlpha(p.stratum);
+      if (alpha < 0.5 && !isPrimary) continue;
+
+      const st = stratumMap.get(p.stratum);
+      const [lx, ly] = worldToScreen(p.x, p.z);
+      const isSel = view.selected?.kind === "parcel" && view.selected.item.id === p.id;
+      const labelText =
+        p.name.length > 24 && view.pxPerM < 1.15
+          ? p.name.replace("The ", "").replace(" Quarter", "").replace(" & Domplatz", "")
+          : p.name;
+      candidates.push({
+        id: `parcel:${p.id}`,
+        priority: isPrimary ? 3 : 4,
+        sx: lx,
+        sy: p.id === "babel_tower" ? ly - 10 : ly - 8,
+        align: "center",
+        title: labelText,
+        sub: view.pxPerM >= 0.55 || isPrimary ? `${p.roofY >= 0 ? "+" : ""}${p.roofY}m` : null,
+        color: isSel ? "#ffffff" : isPrimary ? "#f2ebd9" : "#d4d0c5",
+        subColor: st.color,
+        font: isPrimary ? "600 10.5px monospace" : "9.5px monospace",
+        alpha,
+      });
+    }
+
+    candidates.sort((a, b) => a.priority - b.priority);
+
+    for (const c of candidates) {
+      ctx.save();
+      ctx.font = c.font;
+      const titleW = Math.ceil(ctx.measureText(c.title).width);
+      let subW = 0;
+      if (c.sub) {
+        ctx.font = "9px monospace";
+        subW = Math.ceil(ctx.measureText(c.sub).width);
+      }
+      const boxW = Math.max(titleW, subW) + 8;
+      const boxH = c.sub ? 24 : 14;
+      const left = c.align === "center" ? Math.round(c.sx - boxW * 0.5) : Math.round(c.sx);
+      const top = Math.round(c.sy);
+
+      if (!tryPlaceLabelBox(left, top, boxW, boxH, c.id, c.priority)) {
+        ctx.restore();
+        continue;
+      }
+
+      ctx.globalAlpha = c.alpha ?? 1.0;
+      // Subtle dark blueprint pill backing so text reads cleanly over lines
+      ctx.fillStyle = "rgba(9, 11, 15, 0.78)";
+      ctx.fillRect(left, top, boxW, boxH);
+      if (c.priority <= 3) {
+        ctx.strokeStyle = "rgba(230, 198, 117, 0.24)";
+        ctx.lineWidth = 0.75;
+        ctx.strokeRect(left, top, boxW, boxH);
+      }
+
+      ctx.font = c.font;
+      ctx.fillStyle = c.color;
+      ctx.textBaseline = "top";
+      if (c.align === "center") {
+        ctx.textAlign = "center";
+        ctx.fillText(c.title, left + boxW * 0.5, top + 2);
+        if (c.sub) {
+          ctx.font = "9px monospace";
+          ctx.fillStyle = c.subColor || c.color;
+          ctx.fillText(c.sub, left + boxW * 0.5, top + 13);
+        }
+      } else {
+        ctx.textAlign = "left";
+        ctx.fillText(c.title, left + 4, top + 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // GEOMETRY DRAWING PASSES
   // ---------------------------------------------------------------------------
   function drawStar5(cx, cz, outerR, innerR) {
     ctx.beginPath();
@@ -172,10 +380,10 @@
     const h = canvas.clientHeight;
     const [x0, z0] = screenToWorld(0, 0);
     const [x1, z1] = screenToWorld(w, h);
-    const step = view.pxPerM > 2.2 ? 20 : view.pxPerM > 0.9 ? 50 : 100;
+    const step = view.pxPerM > 2.2 ? 20 : view.pxPerM > 0.9 ? 50 : view.pxPerM > 0.35 ? 100 : 250;
 
     ctx.save();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.038)";
     ctx.lineWidth = 1;
     const startX = Math.floor(x0 / step) * step;
     const startZ = Math.floor(z0 / step) * step;
@@ -194,9 +402,8 @@
       ctx.stroke();
     }
 
-    // Principal north-south canyon axis (X = 0) and Babel meridian
     const [ax0] = worldToScreen(0, 0);
-    ctx.strokeStyle = "rgba(230, 198, 117, 0.14)";
+    ctx.strokeStyle = "rgba(230, 198, 117, 0.12)";
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
     ctx.moveTo(ax0, 0);
@@ -205,11 +412,58 @@
     ctx.restore();
   }
 
+  function drawRing2Fabric() {
+    const fab = globalThis.METROPOLIS_FABRIC;
+    if (!fab) return;
+    const [cx, cz] = fab.center;
+    const [scx, scz] = worldToScreen(cx, cz);
+    const s3Alpha = getStratumAlpha("S3");
+    ctx.save();
+    ctx.globalAlpha = s3Alpha;
+
+    // Hairline radial spokes & concentric avenues
+    ctx.strokeStyle = "rgba(201, 166, 124, 0.11)";
+    ctx.lineWidth = 0.85;
+    for (const rd of fab.getRing2Roads()) {
+      if (rd.kind === "ring") {
+        ctx.beginPath();
+        ctx.arc(scx, scz, rd.r * view.pxPerM, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (rd.kind === "spoke") {
+        const [x0, y0] = worldToScreen(cx + Math.cos(rd.angle) * rd.r0, cz + Math.sin(rd.angle) * rd.r0);
+        const [x1, y1] = worldToScreen(cx + Math.cos(rd.angle) * rd.r1, cz + Math.sin(rd.angle) * rd.r1);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+    }
+
+    // Subtle Ring 2 city block footprints beneath Ring 1
+    ctx.fillStyle = "rgba(126, 182, 217, 0.05)";
+    ctx.strokeStyle = "rgba(126, 182, 217, 0.14)";
+    ctx.lineWidth = 0.65;
+    for (const blk of fab.getRing2Blocks()) {
+      const [bx, by] = worldToScreen(blk.x, blk.z);
+      const sw = blk.w * view.pxPerM;
+      const sd = blk.d * view.pxPerM;
+      if (sw < 1.2) continue;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(-blk.rotY);
+      ctx.fillRect(-sw * 0.5, -sd * 0.5, sw, sd);
+      ctx.strokeRect(-sw * 0.5, -sd * 0.5, sw, sd);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawCorridors() {
     for (const c of C.transitCorridors) {
       if (!visibleStrata.has(c.stratum)) continue;
       const st = stratumMap.get(c.stratum);
       ctx.save();
+      ctx.globalAlpha = getStratumAlpha(c.stratum);
       ctx.beginPath();
       c.points.forEach((pt, i) => {
         const [sx, sy] = worldToScreen(pt[0], pt[2]);
@@ -217,21 +471,21 @@
         else ctx.lineTo(sx, sy);
       });
       if (c.kind === "road") {
-        ctx.strokeStyle = "rgba(201, 166, 124, 0.22)";
-        ctx.lineWidth = Math.max(2, c.widthM * view.pxPerM);
+        ctx.strokeStyle = "rgba(201, 166, 124, 0.18)";
+        ctx.lineWidth = Math.max(1.8, c.widthM * view.pxPerM);
         ctx.lineJoin = "round";
         ctx.stroke();
         ctx.strokeStyle = st.color;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.0;
         ctx.stroke();
       } else if (c.kind === "rail") {
         ctx.strokeStyle = c.stratum === "S4" ? "#9bd4f5" : st.color;
-        ctx.lineWidth = Math.max(1.5, c.widthM * view.pxPerM * 0.35);
+        ctx.lineWidth = Math.max(1.3, c.widthM * view.pxPerM * 0.35);
         ctx.setLineDash([7, 4]);
         ctx.stroke();
       } else {
         ctx.strokeStyle = st.color;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.3;
         ctx.setLineDash([3, 3]);
         ctx.stroke();
       }
@@ -240,18 +494,24 @@
   }
 
   function drawParcels() {
-    // Draw from deepest stratum (S1) upward to pinnacle (S5).
     const order = ["S1", "S2", "S3", "S4", "S5"];
     for (const sid of order) {
       if (!visibleStrata.has(sid)) continue;
       const st = stratumMap.get(sid);
+      const baseAlpha = getStratumAlpha(sid);
       for (const p of C.parcels) {
         if (p.stratum !== sid) continue;
         const isSel = view.selected?.kind === "parcel" && view.selected.item.id === p.id;
+        const isHov = view.hovered?.kind === "parcel" && view.hovered.item.id === p.id;
         ctx.save();
-        ctx.fillStyle = isSel ? "rgba(230, 198, 117, 0.32)" : st.fill;
-        ctx.strokeStyle = isSel ? "#ffffff" : st.color;
-        ctx.lineWidth = isSel ? 2.2 : p.category === "hero" ? 2.0 : 1.3;
+        ctx.globalAlpha = isSel || isHov ? 1.0 : baseAlpha;
+        ctx.fillStyle = isHov
+          ? "rgba(255, 217, 132, 0.36)"
+          : isSel
+            ? "rgba(230, 198, 117, 0.28)"
+            : st.fill;
+        ctx.strokeStyle = isHov ? "#ffd984" : isSel ? "#ffffff" : st.color;
+        ctx.lineWidth = isHov ? 2.4 : isSel ? 2.0 : p.category === "hero" ? 1.7 : 1.1;
 
         if (p.shape === "star5") {
           const [sx, sy] = worldToScreen(p.x, p.z);
@@ -260,12 +520,10 @@
           ctx.arc(sx, sy, pr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          // Cantilevered 5-pointed star airfield deck
-          ctx.fillStyle = "rgba(230, 198, 117, 0.26)";
+          ctx.fillStyle = isHov ? "rgba(255, 217, 132, 0.34)" : "rgba(230, 198, 117, 0.22)";
           drawStar5(p.x, p.z, p.starRadius, p.starRadius * 0.44);
           ctx.fill();
           ctx.stroke();
-          // Concentric 3-drum crown rings
           for (const frac of [0.34, 0.22, 0.11]) {
             ctx.beginPath();
             ctx.arc(sx, sy, p.r * frac * view.pxPerM, 0, Math.PI * 2);
@@ -284,19 +542,6 @@
           ctx.fillRect(sx0, sy0, sw, sd);
           ctx.strokeRect(sx0, sy0, sw, sd);
         }
-
-        if (layers.labels && view.pxPerM >= 0.48) {
-          const [lx, ly] = worldToScreen(p.x, p.z);
-          ctx.font = p.category === "hero" ? "600 11px var(--font-mono)" : "10px monospace";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = isSel ? "#ffffff" : "#eae6dc";
-          const shortName = p.name.length > 24 && view.pxPerM < 1.3 ? p.id.replace(/_/g, " ") : p.name;
-          ctx.fillText(shortName, lx, ly - 5);
-          ctx.fillStyle = st.color;
-          ctx.font = "9px monospace";
-          ctx.fillText(`${p.roofY >= 0 ? "+" : ""}${p.roofY}m`, lx, ly + 6);
-        }
         ctx.restore();
       }
     }
@@ -308,20 +553,13 @@
       const [x0, y0] = worldToScreen(sb.a[0], sb.a[2]);
       const [x1, y1] = worldToScreen(sb.b[0], sb.b[2]);
       ctx.save();
+      ctx.globalAlpha = getStratumAlpha(sb.stratum);
       ctx.strokeStyle = sb.kind === "rail" ? "#f5d78e" : sb.kind === "viewing" ? "#ffffff" : "#8fd1ff";
-      ctx.lineWidth = Math.max(2, sb.widthM * view.pxPerM * 0.45);
+      ctx.lineWidth = Math.max(1.8, sb.widthM * view.pxPerM * 0.42);
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
-
-      // Anchor nodes
-      ctx.fillStyle = "#090b0f";
-      for (const [ax, ay] of [[x0, y0], [x1, y1]]) {
-        ctx.beginPath();
-        ctx.arc(ax, ay, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.restore();
     }
   }
@@ -331,11 +569,12 @@
       if (!l.strata.some((sid) => visibleStrata.has(sid))) continue;
       const [sx, sy] = worldToScreen(l.x, l.z);
       const isSel = view.selected?.kind === "lift" && view.selected.item.id === l.id;
-      const r = isSel ? 6 : 4.5;
+      const isHov = view.hovered?.kind === "lift" && view.hovered.item.id === l.id;
+      const r = isHov ? 6.5 : isSel ? 5.8 : 4.2;
       ctx.save();
-      ctx.fillStyle = isSel ? "#e6c675" : "#13161d";
-      ctx.strokeStyle = "#e6c675";
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = isHov ? "#ffd984" : isSel ? "#e6c675" : "#13161d";
+      ctx.strokeStyle = isHov ? "#ffffff" : "#e6c675";
+      ctx.lineWidth = isHov ? 1.8 : 1.2;
       ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
       ctx.strokeRect(sx - r, sy - r, r * 2, r * 2);
       ctx.beginPath();
@@ -354,13 +593,14 @@
       const [sx, sy] = worldToScreen(p.pos[0], p.pos[2]);
       const st = stratumMap.get(p.stratum);
       ctx.save();
+      ctx.globalAlpha = getStratumAlpha(p.stratum);
       ctx.translate(sx, sy);
       ctx.rotate(Math.PI * 0.25);
       ctx.fillStyle = st.color;
-      ctx.fillRect(-3, -3, 6, 6);
+      ctx.fillRect(-2.8, -2.8, 5.6, 5.6);
       ctx.strokeStyle = "#090b0f";
       ctx.lineWidth = 1;
-      ctx.strokeRect(-3, -3, 6, 6);
+      ctx.strokeRect(-2.8, -2.8, 5.6, 5.6);
       ctx.restore();
     }
   }
@@ -369,12 +609,13 @@
     for (const cam of C.goldenCameras) {
       if (!visibleStrata.has(cam.stratum)) continue;
       const isSel = view.selected?.kind === "camera" && view.selected.item.id === cam.id;
+      const isHov = view.hovered?.kind === "camera" && view.hovered.item.id === cam.id;
       const [ex, ey] = worldToScreen(cam.eye[0], cam.eye[2]);
       const dx = cam.target[0] - cam.eye[0];
       const dz = cam.target[2] - cam.eye[2];
       const heading = Math.atan2(dz, dx);
       const halfFovRad = ((cam.hFovDeg * Math.PI) / 180) * 0.5;
-      const dist = isSel ? cam.rangeM : Math.min(cam.rangeM, 130);
+      const dist = isSel || isHov ? cam.rangeM : Math.min(cam.rangeM, 95);
 
       const leftX = cam.eye[0] + Math.cos(heading - halfFovRad) * dist;
       const leftZ = cam.eye[2] + Math.sin(heading - halfFovRad) * dist;
@@ -384,19 +625,24 @@
       const [rx, ry] = worldToScreen(rightX, rightZ);
 
       ctx.save();
+      ctx.globalAlpha = isSel || isHov ? 1.0 : getStratumAlpha(cam.stratum);
+      // Blueprint Restraint: 0.08 cone opacity with crisp hairline edges
       ctx.beginPath();
       ctx.moveTo(ex, ey);
       ctx.lineTo(lx, ly);
       ctx.lineTo(rx, ry);
       ctx.closePath();
-      ctx.fillStyle = isSel ? "rgba(230, 198, 117, 0.16)" : "rgba(230, 198, 117, 0.05)";
+      ctx.fillStyle = isSel || isHov ? "rgba(214, 179, 106, 0.08)" : "rgba(214, 179, 106, 0.025)";
       ctx.fill();
-      ctx.strokeStyle = isSel ? "rgba(230, 198, 117, 0.9)" : "rgba(230, 198, 117, 0.35)";
-      ctx.lineWidth = isSel ? 1.6 : 1;
+      ctx.strokeStyle = isHov
+        ? "#ffd984"
+        : isSel
+          ? "rgba(214, 179, 106, 0.65)"
+          : "rgba(214, 179, 106, 0.24)";
+      ctx.lineWidth = isSel || isHov ? 1.05 : 0.7;
       ctx.stroke();
 
-      // Center sightline ray
-      if (isSel) {
+      if (isSel || isHov) {
         const [tx, ty] = worldToScreen(cam.target[0], cam.target[2]);
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -406,20 +652,13 @@
         ctx.setLineDash([]);
       }
 
-      // Camera pin
       ctx.beginPath();
-      ctx.arc(ex, ey, isSel ? 6 : 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = isSel ? "#e6c675" : "#181d26";
+      ctx.arc(ex, ey, isHov ? 6.2 : isSel ? 5.5 : 4.0, 0, Math.PI * 2);
+      ctx.fillStyle = isHov ? "#ffd984" : isSel ? "#e6c675" : "#181d26";
       ctx.fill();
-      ctx.strokeStyle = "#e6c675";
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = isHov ? "#ffffff" : "#e6c675";
+      ctx.lineWidth = 1.4;
       ctx.stroke();
-
-      ctx.font = "600 10px monospace";
-      ctx.fillStyle = isSel ? "#ffffff" : "#e6c675";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(cam.id, ex + 8, ey - 3);
       ctx.restore();
     }
   }
@@ -430,31 +669,30 @@
     ctx.save();
     ctx.strokeStyle = "rgba(230, 198, 117, 0.5)";
     ctx.fillStyle = "#e6c675";
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.arc(x, y, 16, 0, Math.PI * 2);
+    ctx.arc(x, y, 15, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x, y - 13);
+    ctx.moveTo(x, y - 12);
     ctx.lineTo(x - 4, y + 4);
     ctx.lineTo(x + 4, y + 4);
     ctx.closePath();
     ctx.fill();
     ctx.font = "600 9px monospace";
     ctx.textAlign = "center";
-    ctx.fillText("N (-Z)", x, y - 20);
+    ctx.fillText("N (-Z)", x, y - 19);
     ctx.restore();
   }
 
   function drawPlayerMarker() {
     if (!playerPose) return;
     const [sx, sy] = worldToScreen(playerPose.x, playerPose.z);
-    // Convention: yaw = 0 faces -Z (North), +yaw rotates clockwise toward +X (East)
     const dirX = Math.sin(playerPose.yaw);
     const dirZ = -Math.cos(playerPose.yaw);
     const heading = Math.atan2(dirZ, dirX);
     const halfCone = 0.45;
-    const coneLen = 42;
+    const coneLen = 40;
     const [lx, ly] = worldToScreen(
       playerPose.x + Math.cos(heading - halfCone) * coneLen,
       playerPose.z + Math.sin(heading - halfCone) * coneLen
@@ -469,25 +707,19 @@
     ctx.lineTo(lx, ly);
     ctx.lineTo(rx, ry);
     ctx.closePath();
-    ctx.fillStyle = "rgba(111, 211, 150, 0.24)";
+    ctx.fillStyle = "rgba(111, 211, 150, 0.20)";
     ctx.fill();
     ctx.strokeStyle = "#6fd396";
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+    ctx.arc(sx, sy, 5.2, 0, Math.PI * 2);
     ctx.fillStyle = "#6fd396";
     ctx.fill();
     ctx.strokeStyle = "#090b0f";
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-
-    ctx.font = "600 10px monospace";
-    ctx.fillStyle = "#6fd396";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(`PLAYER (${playerPose.y.toFixed(1)}m)`, sx + 8, sy + 4);
     ctx.restore();
   }
 
@@ -495,66 +727,51 @@
     const sim = globalThis.METROPOLIS_SIM;
     if (!sim) return;
     ctx.save();
-    // Moving trains (bright cyan/gold pills)
     for (const tr of sim.getTrains()) {
       const [sx, sy] = worldToScreen(tr.x, tr.z);
       ctx.fillStyle = "#ffdfa8";
       ctx.strokeStyle = "#090b0f";
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
-    // Driveable motorcars (small amber diamonds)
     for (const car of sim.getCars()) {
       const [sx, sy] = worldToScreen(car.x, car.z);
       ctx.fillStyle = "#86b8d9";
-      ctx.fillRect(sx - 3, sy - 3, 6, 6);
+      ctx.fillRect(sx - 2.8, sy - 2.8, 5.6, 5.6);
     }
     ctx.restore();
   }
 
-  function drawRing2Fabric() {
-    const fab = globalThis.METROPOLIS_FABRIC;
-    if (!fab) return;
-    const [cx, cz] = fab.center;
-    const [scx, scz] = worldToScreen(cx, cz);
-    ctx.save();
-    // Subtle concentric ring avenues & radial spokes
-    ctx.strokeStyle = "rgba(201, 166, 124, 0.14)";
-    ctx.lineWidth = 1;
-    for (const rd of fab.getRing2Roads()) {
-      if (rd.kind === "ring") {
-        ctx.beginPath();
-        ctx.arc(scx, scz, rd.r * view.pxPerM, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (rd.kind === "spoke") {
-        const [x0, y0] = worldToScreen(cx + Math.cos(rd.angle) * rd.r0, cz + Math.sin(rd.angle) * rd.r0);
-        const [x1, y1] = worldToScreen(cx + Math.cos(rd.angle) * rd.r1, cz + Math.sin(rd.angle) * rd.r1);
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
-      }
+  function updateHoverTooltip() {
+    if (!tooltipEl) return;
+    const hit = view.hovered;
+    if (!hit || view.dragging) {
+      tooltipEl.hidden = true;
+      return;
     }
-    // Subtle Ring 2 city block footprints
-    ctx.fillStyle = "rgba(126, 182, 217, 0.08)";
-    ctx.strokeStyle = "rgba(126, 182, 217, 0.22)";
-    ctx.lineWidth = 0.8;
-    for (const blk of fab.getRing2Blocks()) {
-      const [bx, by] = worldToScreen(blk.x, blk.z);
-      const sw = blk.w * view.pxPerM;
-      const sd = blk.d * view.pxPerM;
-      if (sw < 1.2) continue;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(-blk.rotY);
-      ctx.fillRect(-sw * 0.5, -sd * 0.5, sw, sd);
-      ctx.strokeRect(-sw * 0.5, -sd * 0.5, sw, sd);
-      ctx.restore();
+    let html = "";
+    if (hit.kind === "parcel") {
+      const p = hit.item;
+      const st = stratumMap.get(p.stratum);
+      html = `<div><strong>${p.name}</strong></div><div>${st.roman} · ${st.name} · ${p.baseY}m → ${p.roofY >= 0 ? "+" : ""}${p.roofY}m</div>`;
+    } else if (hit.kind === "camera") {
+      const c = hit.item;
+      html = `<div><strong>${c.id} · ${c.name}</strong></div><div>${c.stratum} · Eye ${c.eye[1]}m · 1.33:1 (${c.vFovDeg}°)</div>`;
+    } else if (hit.kind === "lift") {
+      const l = hit.item;
+      html = `<div><strong>${l.name}</strong></div><div>Lift · ${l.strata.join("→")} · ${l.yMin}m to +${l.yMax}m</div>`;
     }
-    ctx.restore();
+    tooltipEl.innerHTML = html;
+    tooltipEl.hidden = false;
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight;
+    const tx = Math.min(cw - 220, Math.max(10, view.hoverScreen[0] + 14));
+    const ty = Math.min(ch - 52, Math.max(10, view.hoverScreen[1] - 18));
+    tooltipEl.style.left = `${tx}px`;
+    tooltipEl.style.top = `${ty}px`;
   }
 
   function render() {
@@ -570,6 +787,8 @@
     ctx.fillStyle = "#090b0f";
     ctx.fillRect(0, 0, w, h);
 
+    placedLabels = [];
+
     if (layers.grid) drawGrid();
     drawRing2Fabric();
     if (layers.corridors) drawCorridors();
@@ -580,8 +799,10 @@
     if (layers.cameras) drawCameras();
     drawSimAgents();
     drawPlayerMarker();
+    drawLabelsPass();
     drawCompass();
     updateScaleBar();
+    updateHoverTooltip();
   }
 
   // ---------------------------------------------------------------------------
@@ -605,7 +826,6 @@
         }
       }
     }
-    // Check parcels top-down (S5 -> S1)
     const order = ["S5", "S4", "S3", "S2", "S1"];
     for (const sid of order) {
       if (!visibleStrata.has(sid)) continue;
@@ -692,7 +912,6 @@
   // UI WIRING
   // ---------------------------------------------------------------------------
   function buildControls() {
-    // Strata toggles
     const stWrap = document.getElementById("strata-toggles");
     for (const s of C.strata) {
       const row = document.createElement("label");
@@ -710,6 +929,14 @@
         else visibleStrata.delete(s.id);
         render();
       });
+      row.addEventListener("mouseenter", () => {
+        view.hoveredStratumToggle = s.id;
+        render();
+      });
+      row.addEventListener("mouseleave", () => {
+        view.hoveredStratumToggle = null;
+        render();
+      });
       stWrap.appendChild(row);
     }
 
@@ -723,7 +950,6 @@
       render();
     });
 
-    // Infrastructure layer toggles
     const layerDefs = [
       ["corridors", "Road & Rail Loops", "#c9a67c"],
       ["skybridges", "Skybridge Links", "#8fd1ff"],
@@ -749,7 +975,6 @@
       layWrap.appendChild(row);
     }
 
-    // Golden Camera buttons
     const camWrap = document.getElementById("camera-list");
     for (const cam of C.goldenCameras) {
       const btn = document.createElement("button");
@@ -761,7 +986,6 @@
     }
     syncCameraButtons();
 
-    // Sanity badge
     const badge = document.getElementById("sanity-badge");
     const badgeText = document.getElementById("sanity-text");
     if (report.ok) {
@@ -772,7 +996,6 @@
     }
     badge.addEventListener("click", openLedger);
 
-    // Contract stats
     const statsEl = document.getElementById("contract-stats");
     const stats = [
       [report.parcelCount, "Parcels"],
@@ -788,7 +1011,6 @@
       .map(([v, l]) => `<div class="stat-card"><div class="stat-val">${v}</div><div class="stat-lbl">${l}</div></div>`)
       .join("");
 
-    // Top buttons
     document.getElementById("btn-fit").addEventListener("click", fitPlan);
     document.getElementById("btn-canyon").addEventListener("click", () => focusCamera(C.goldenCameras[0]));
     document.getElementById("btn-zoom-in").addEventListener("click", () => {
@@ -796,11 +1018,10 @@
       render();
     });
     document.getElementById("btn-zoom-out").addEventListener("click", () => {
-      view.pxPerM = Math.max(0.25, view.pxPerM / 1.25);
+      view.pxPerM = Math.max(0.08, view.pxPerM / 1.25);
       render();
     });
 
-    // Ledger modal
     document.getElementById("btn-ledger").addEventListener("click", openLedger);
     document.getElementById("close-ledger").addEventListener("click", () => {
       document.getElementById("ledger-modal").hidden = true;
@@ -834,7 +1055,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // PAN / ZOOM / CLICK EVENTS
+  // PAN / ZOOM / HOVER / CLICK EVENTS
   // ---------------------------------------------------------------------------
   canvas.addEventListener("mousedown", (e) => {
     view.dragging = true;
@@ -848,10 +1069,23 @@
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
-    if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+    const inside = rect.width > 0 && sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height;
+    if (inside) {
       const [wx, wz] = screenToWorld(sx, sy);
       view.hoverWorld = [wx, wz];
-      document.getElementById("coords-readout").textContent = `X: ${wx.toFixed(1)} m · Z: ${wz.toFixed(1)} m`;
+      view.hoverScreen = [sx, sy];
+      document.getElementById("coords-readout").textContent = `X: ${wx.toFixed(1)} m · Z: ${wz.toFixed(1)} m · Zoom: ${view.pxPerM.toFixed(2)} px/m`;
+      if (!view.dragging) {
+        const hit = hitTest(wx, wz);
+        const prevId = view.hovered ? `${view.hovered.kind}:${view.hovered.item.id}` : null;
+        const nextId = hit ? `${hit.kind}:${hit.item.id}` : null;
+        view.hovered = hit;
+        if (prevId !== nextId) render();
+        else updateHoverTooltip();
+      }
+    } else if (view.hovered) {
+      view.hovered = null;
+      render();
     }
     if (view.dragging) {
       view.cx = view.dragStartCx - (e.clientX - view.dragStartX) / view.pxPerM;

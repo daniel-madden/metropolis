@@ -433,6 +433,7 @@
   refreshHud();
 
   root.METROPOLIS_UI = {
+    refreshHud,
     openPause,
     openDossiers,
     openLedger,

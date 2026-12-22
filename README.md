@@ -12,29 +12,28 @@ An independent, offline, zero-dependency 3D reconstruction of Fritz Lang's 1927 
 
 ## v4.0 Clean-Sheet Studio Rebuild (Active Pipeline)
 
-**Playable Single-File Deliverable:** [`dist/metropolis-v4.html`](dist/metropolis-v4.html) *(314 KB · offline, zero dependencies · compiled from modular `src/` via `python3 tools/build_v4.py`)*
+**Playable Single-File Deliverable:** [`dist/metropolis-v4.html`](dist/metropolis-v4.html) *(323 KB · offline, zero dependencies · compiled from modular `src/` via `python3 tools/build_v4.py`)*
 
 Built cleanly from the ground up through a gated **2D → 2.5D → 3D** production pipeline, unifying the monumental scale and Tower of Babel presence of `codex-v3.3` with the 5-stratum discipline, visual modes, and Criterion-style UI/dossiers of `antigravity-v3.3` (both v3.3 donors remain untouched under `candidates/`):
 
-| `GC-01` Grand Canyon · Tinted 1927 | `GC-03` Babel `+340 m` Star Deck · Day | `GC-03` Babel `+340 m` Star Deck · Night |
+| `GC-01` Grand Canyon · Day (`Tinted 1927`) | `GC-01` Grand Canyon · Metropolis Night | `GC-03` Babel `+340 m` Star Deck · Night |
 | :---: | :---: | :---: |
-| ![v4 GC-01](screenshots/v4-city-expansion/GC-01-expansion.png) | ![v4 Babel Day](screenshots/v4-city-expansion/GC-03-babel-vista.png) | ![v4 Babel Night](screenshots/v4-city-expansion/GC-03-babel-night.png) |
+| ![v4 GC-01 Day](screenshots/v4-final/GC-01-day-final.png) | ![v4 GC-01 Night](screenshots/v4-final/GC-01-night-final.png) | ![v4 Babel Night](screenshots/v4-final/GC-03-babel-night-final.png) |
 
-| `GC-01` Nitrate B&W | `GC-01` Kettelhut Ink | Live 2D Spatial Atlas (`M`) |
+| `GC-01` Kettelhut Ink | `GC-03` Babel `+340 m` Star Deck · Day | Live 2D Spatial Atlas (`M`) |
 | :---: | :---: | :---: |
-| ![v4 Nitrate](screenshots/v4-lookdev/GC-01-nitrate.png) | ![v4 Ink](screenshots/v4-lookdev/GC-01-ink.png) | ![v4 Atlas](screenshots/v4-ui/ui-atlas-shell.png) |
+| ![v4 Ink](screenshots/v4-final/GC-01-ink-final.png) | ![v4 Babel Day](screenshots/v4-final/GC-03-babel-day-final.png) | ![v4 Atlas](screenshots/v4-final/ui-atlas-overview-final.png) |
 
 - **Single Source of Truth (`src/world-contract.js`):** Pure metric data (`1 unit = 1 m`), 5 vertical strata (`S1` `-132 m` to `S5` `+632 m`), 34 canonical Ring 1 parcels (`0` overlaps), 20 film interior portals, 7 closed transit loops (`<= 8.57%` road grade, `0%` adhesion rail grade), 9 parcel-anchored skybridges, 9 vertical lift shafts (`S1 → S5` including `gc01_balcony_lift` right on the `GC-01` deck), and 8 calibrated `1.33:1` Golden Cameras.
-- **3-Ring Megalopolis Scale (`src/kits-3d.js`, `src/hero-babel.js`, `src/city-fabric.js`):** Zero-GC WebGL 2 instancing (`6,497` static + `623` dynamic instances in **5** base / **8** total draw calls, `27.9 ms` build): Ring 1 Hero Core + Ring 2 playable radial urban fabric (`376` collidable blocks, `r = 220 → 950 m`) + Ring 3 endless horizon skyline (`286` silhouette towers/smokestacks, `r = 950 → 2,400 m`).
-- **Look-Dev, Living City & Audio (`src/lookdev.js`, `src/sim.js`, `src/audio.js`):** 4 silent-film visual modes (**Tinted 1927**, **Nitrate B&W**, **Kettelhut Ink**, **Stratigraphy**), Time of Day (`T`), Weather (`Y`), sweeping volumetric searchlights, warm `#ffdfa8` nocturnal incandescent windows, articulated Hochbahn/Trench/Machine trains, 4 driveable 1920s motorcars (`E`), circling biplanes, 112 citizens/workers, kinetic Heart Machine machinery, swept vertical anti-tunneling physics + balcony/skybridge safety railings, and stratum-aware procedural Web Audio (`U`).
-- **Criterion UI Shell & Photo Mode (`src/ui-shell.js`):** Uncluttered HUD (`F3`/`H` toggles engineering telemetry), Pause Menu (`Esc`), scrollable 5-stratum Architectural Dossiers with one-click *"Visit Landmark"*, Provenance Ledger, live 2D Spatial Atlas (`M`), and `1.33:1` Academy Photo Mode (`P`) with `1280×960` PNG export.
+- **3-Ring Megalopolis Scale (`src/kits-3d.js`, `src/hero-babel.js`, `src/city-fabric.js`):** Zero-GC WebGL 2 instancing (`10,432` static + `623` dynamic instances in **5** base / **8** total draw calls, `68.1 ms` build): Ring 1 Hero Core (true `4.2 m` floor-to-floor fenestration, 4-tier setbacks, Babel's 12-step star-deck corbels & 48-fin drums) + Ring 2 dense wall-to-wall radial urban fabric (`547` collidable 3-layer blocks, `r = 215 → 980 m`, `0` overlaps) + Ring 3 endless horizon carpet (`958` silhouette blocks/smokestacks, `r = 980 → 2,400 m`).
+- **Look-Dev, Living City & Audio (`src/lookdev.js`, `src/sim.js`, `src/audio.js`):** 4 silent-film visual modes (**Tinted 1927** with backlit 1927 orthochromatic haze, **Nitrate B&W**, **Kettelhut Ink**, **Stratigraphy**), Time of Day (`T`), Weather (`Y`), sweeping volumetric searchlights, world-space `4.2 m × 3.2 m` incandescent night windows with nitrate halation, articulated Hochbahn/Trench/Machine trains, 4 driveable 1920s motorcars (`E`), circling biplanes, 112 citizens/workers, kinetic Heart Machine machinery, swept vertical anti-tunneling physics + balcony/skybridge safety railings, and stratum-aware procedural Web Audio (`U`).
+- **Criterion UI Shell & Zero-Overlap 2D Atlas (`src/ui-shell.js`, `src/atlas-2d.js`):** Uncluttered HUD (`F3`/`H` toggles engineering telemetry), Pause Menu (`Esc`), scrollable 5-stratum Architectural Dossiers with one-click *"Visit Landmark"*, Provenance Ledger, live 2D Spatial Atlas (`M`) with zero-overlap zoom-tiered labels & floating blueprint tooltips, and `1.33:1` Academy Photo Mode (`P`) with `1280×960` PNG export.
 
 ```sh
 # Rebuild dist/metropolis-v4.html from modular src/
 python3 tools/build_v4.py
-# Run automated Playwright verification suites
-python3 tools/verify_v4_step7.py
-python3 tools/verify_v4_expansion.py
+# Run full Step 8 Playwright verification & regression suite
+python3 tools/verify_v4_step8.py
 ```
 
 ---

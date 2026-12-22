@@ -240,10 +240,19 @@ html, body {
   text-overflow: ellipsis;
 }
 
+.atlas-center-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 #canvas-stage {
   position: relative;
   flex: 1;
   min-width: 0;
+  min-height: 0;
   background: #090b0f;
   overflow: hidden;
 }
@@ -271,11 +280,6 @@ html, body {
   pointer-events: none;
 }
 
-#coords-readout {
-  left: 12px;
-  bottom: 12px;
-}
-
 #scale-bar-wrap {
   left: 12px;
   top: 12px;
@@ -292,31 +296,75 @@ html, body {
   width: 100px;
 }
 
-.sanity-badge {
+.atlas-tooltip {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  z-index: 20;
+  background: rgba(10, 12, 17, 0.94);
+  border: 1px solid rgba(230, 198, 117, 0.72);
+  border-left: 2px solid var(--accent);
+  padding: 6px 10px;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.atlas-tooltip[hidden] {
+  display: none !important;
+}
+
+.atlas-tooltip strong {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.atlas-statusbar {
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  background: #0d1016;
+  border-top: 1px solid var(--panel-border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.coords-readout {
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.sanity-badge {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 10px;
-  background: rgba(12, 14, 18, 0.92);
-  border: 1px solid rgba(111, 211, 150, 0.45);
-  border-radius: 3px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  color: var(--ink);
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sanity-badge:hover {
+  color: var(--accent);
 }
 
 .sanity-badge.fail {
-  border-color: rgba(239, 111, 108, 0.7);
+  color: var(--err);
 }
 
 .sanity-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--ok);
+  flex-shrink: 0;
 }
 
 .sanity-badge.fail .sanity-dot {

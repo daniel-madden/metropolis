@@ -99,35 +99,41 @@
       const dx = Math.cos(a);
       const dz = Math.sin(a);
       const yaw = Math.atan2(dx, dz);
-      // Stepped flared bracket supporting the star wing underside
-      for (let j = 0; j < 8; j++) {
-        const t = (j + 0.5) / 8;
-        const rr = mix(62, starR - 6, t * t);
-        const yy = mix(starY - 56, starY - deckThick, t);
-        addBox(x + dx * rr * 0.78, yy, z + dz * rr * 0.78, mix(14, 5, t), 7.2, rr * 0.45, PAL.limestone, yaw, 0.94);
+      // Dramatic 12-step curved underside corbel brackets flaring smoothly from lower shaft to star wing tip
+      const corbelSteps = 12;
+      for (let j = 0; j < corbelSteps; j++) {
+        const t = (j + 0.5) / corbelSteps;
+        const curve = Math.pow(t, 1.65);
+        const rr = mix(56, starR - 2.5, curve);
+        const yy = mix(starY - 78, starY - deckThick - 1.5, t);
+        const stepH = 74 / corbelSteps + 0.9;
+        const radialLen = Math.max(10, rr - 48);
+        addBox(x + dx * (48 + radialLen * 0.5), yy, z + dz * (48 + radialLen * 0.5), mix(18, 4.5, t), stepH, radialLen, PAL.limestone, yaw, 0.96);
       }
       // Radial runway seam strip on the star wing top surface
       addBox(x + dx * (starR * 0.62), starY + 0.05, z + dz * (starR * 0.62), 2.4, 0.18, starR * 0.52, PAL.darkStone, yaw, 0.85);
     }
 
     // 1d. Upper Five-Pointed Crown Apron (+560 m) & Three-Drum Crown (+563 m → +632 m)
-    // Directly ported from codex-v3.3's reworked 3-drum crown proportions
+    // Dramatic 12-step curved underside corbels supporting the upper star crown apron
     for (let k = 0; k < 5; k++) {
       const a = -Math.PI * 0.5 + (k * TAU) / 5;
       const dx = Math.cos(a);
       const dz = Math.sin(a);
       const yaw = Math.atan2(dx, dz);
-      for (let j = 0; j < 8; j++) {
-        const t = (j + 0.5) / 8;
-        const rr = mix(54, 92, t * t);
-        const yy = mix(500, 556, t);
-        addBox(x + dx * rr * 0.76, yy, z + dz * rr * 0.76, mix(13, 4.5, t), 7.0, rr * 0.38, PAL.paleStone, yaw, 0.98);
+      for (let j = 0; j < 12; j++) {
+        const t = (j + 0.5) / 12;
+        const curve = Math.pow(t, 1.75);
+        const rr = mix(48, 95, curve);
+        const yy = mix(492, 555, t);
+        const radialLen = Math.max(8, rr - 44);
+        addBox(x + dx * (44 + radialLen * 0.5), yy, z + dz * (44 + radialLen * 0.5), mix(15, 4.0, t), 6.0, radialLen, PAL.paleStone, yaw, 0.98);
       }
     }
     addStar(x, 556.5, z, 96, 5.5, PAL.paleStone, 1.06);
     addStar(x, 554.5, z, 93, 2.0, PAL.darkStone, 0.74);
 
-    // Three stepped glazed & ribbed upper lantern drums (563 -> 581 -> 596 -> 609 m)
+    // Three stepped glazed & finely ribbed upper lantern drums (563 -> 581 -> 596 -> 609 m)
     const crownDrums = [
       [lanternY, 581, 52],
       [581, 596, 40],
@@ -135,12 +141,16 @@
     ];
     for (const [lo, hi, r] of crownDrums) {
       const hh = hi - lo;
-      addCyl(x, lo, z, r, hh, PAL.recessGlass, 0.64);
-      addCyl(x, hi - 1.4, z, r + 2.2, 1.6, PAL.paleStone, 1.06);
-      const finCount = 36;
+      addCyl(x, lo, z, r, hh, PAL.recessGlass, 0.60);
+      addCyl(x, hi - 1.2, z, r + 2.2, 1.4, PAL.paleStone, 1.06);
+      // Intermediate 4.2 m horizontal drum transom ring
+      for (let fy = lo + 4.2; fy < hi - 2.0; fy += 4.2) {
+        addCyl(x, fy, z, r + 0.8, 0.85, PAL.limestone, 0.96);
+      }
+      const finCount = 48;
       for (let j = 0; j < finCount; j++) {
         const a = (j / finCount) * TAU;
-        addBox(x + Math.sin(a) * r, lo, z + Math.cos(a) * r, 1.15, hh, 2.2, PAL.paleStone, a, 1.02);
+        addBox(x + Math.sin(a) * r, lo, z + Math.cos(a) * r, 0.95, hh, 2.1, PAL.paleStone, a, 1.02);
       }
     }
 
