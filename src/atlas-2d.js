@@ -470,6 +470,107 @@
     ctx.restore();
   }
 
+  function drawMasterplanDistricts() {
+    if (!C.districts) return;
+    const babel = C.parcels.find((p) => p.id === "babel_tower");
+    const cx = babel ? babel.x : 0;
+    const cz = babel ? babel.z : -260;
+    const [scx, scz] = worldToScreen(cx, cz);
+
+    ctx.save();
+    // 1. Highlight the 3 canonical concentric ring roads (r = 220, 520, 880 m)
+    if (C.ringRoads && (visibleStrata.has("S3") || visibleStrata.has("S4"))) {
+      ctx.strokeStyle = "rgba(230, 198, 117, 0.32)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 4]);
+      for (const rr of C.ringRoads) {
+        ctx.beginPath();
+        ctx.arc(scx, scz, rr * view.pxPerM, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 2. Render polar masterplan district wedges (surface & subterranean floorplans)
+    for (const d of C.districts) {
+      const anyVis = (d.strata || [d.stratum]).some((s) => visibleStrata.has(s));
+      if (!anyVis) continue;
+      const alpha = getStratumAlpha(d.stratum);
+      const rInPx = d.rMin * view.pxPerM;
+      const rOutPx = d.rMax * view.pxPerM;
+      if (rOutPx < 4) continue;
+
+      // Convert North=0 deg clockwise bearing to Canvas angle (East=0, South=+PI/2, North=-PI/2)
+      const a0 = ((d.aStartDeg - 90) * Math.PI) / 180;
+      let a1 = ((d.aEndDeg - 90) * Math.PI) / 180;
+      if (d.aEndDeg <= d.aStartDeg) a1 += Math.PI * 2;
+      const fullCircle = d.aEndDeg - d.aStartDeg >= 360;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = d.fill;
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = d.carveRing2 ? 1.5 : 1.1;
+      if (!d.carveRing2) ctx.setLineDash([4, 4]);
+
+      ctx.beginPath();
+      if (fullCircle) {
+        ctx.arc(scx, scz, rOutPx, 0, Math.PI * 2, false);
+        if (rInPx > 0.5) ctx.arc(scx, scz, rInPx, Math.PI * 2, 0, true);
+      } else {
+        ctx.arc(scx, scz, rOutPx, a0, a1, false);
+        ctx.arc(scx, scz, rInPx, a1, a0, true);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // District banner label at sector centroid
+      const midR = (d.rMin + d.rMax) * 0.52;
+      const midA = fullCircle ? -Math.PI * 0.5 : (a0 + a1) * 0.5;
+      const lx = scx + Math.cos(midA) * midR * view.pxPerM;
+      const ly = scz + Math.sin(midA) * midR * view.pxPerM;
+      if (d.id !== "babel_plaza" && rOutPx - rInPx > 28) {
+        ctx.font = "600 10px ui-monospace, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = d.color;
+        ctx.fillText(d.shortName.toUpperCase(), lx, ly);
+      }
+      ctx.restore();
+    }
+
+    // 3. Emphasize Masterplan Express Lift Shafts (LIFT A–D)
+    for (const l of C.liftShafts) {
+      if (!l.label) continue;
+      if (!l.strata.some((s) => visibleStrata.has(s))) continue;
+      const [sx, sy] = worldToScreen(l.x, l.z);
+      ctx.save();
+      ctx.fillStyle = "#e6c675";
+      ctx.strokeStyle = "#090b0f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 7);
+      ctx.lineTo(sx + 7, sy);
+      ctx.lineTo(sx, sy + 7);
+      ctx.lineTo(sx - 7, sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "700 10px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#090b0f";
+      ctx.fillText(l.label, sx + 11, sy + 1);
+      ctx.fillStyle = "#f2d68a";
+      ctx.fillText(l.label, sx + 10, sy);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawCorridors() {
     for (const c of C.transitCorridors) {
       if (!visibleStrata.has(c.stratum)) continue;
@@ -803,6 +904,7 @@
 
     if (layers.grid) drawGrid();
     drawRing2Fabric();
+    drawMasterplanDistricts();
     if (layers.corridors) drawCorridors();
     drawParcels();
     if (layers.skybridges) drawSkybridges();
@@ -838,7 +940,7 @@
         }
       }
     }
-    const order = ["S5", "S4", "S3", "S2", "S1"];
+    const order = ["S5", "S4", "S3", "S2", "S1", "S0"];
     for (const sid of order) {
       if (!visibleStrata.has(sid)) continue;
       for (const p of C.parcels) {

@@ -1201,7 +1201,7 @@ html, body {
     </div>
   </div>
 
-  <!-- Build timestamp: 2026-12-22T21:46:09Z -->
+  <!-- Build timestamp: 2026-12-22T22:43:45Z -->
 <script>
 // === world-contract.js ===
 /**
@@ -1324,15 +1324,28 @@ html, body {
     {
       id: "S1",
       roman: "I",
-      name: "Workers' City & Catacombs",
-      german: "Arbeiterstadt & Katakomben",
-      yMin: -132.0,
+      name: "Workers' City",
+      german: "Arbeiterstadt",
+      yMin: -115.0,
       yMax: -72.0,
-      datumY: -97.5,
+      datumY: -95.0,
       minClearanceM: 6.0,
       color: "#9484c4",
       fill: "rgba(148, 132, 196, 0.18)",
-      desc: "Subterranean Workers' City 12-block tenement plaza (-97.5 m), Flood Escape Shaft, and ancient candlelit Catacombs (-126 m).",
+      desc: "Subterranean Workers' City brutalist tenement crypt (-95 m), massive S3 support piers, Shift-Change Plaza with Alarm Gong & 10-Hour Clock.",
+    },
+    {
+      id: "S0",
+      roman: "0",
+      name: "The Catacombs",
+      german: "Die Katakomben",
+      yMin: -145.0,
+      yMax: -120.0,
+      datumY: -135.0,
+      minClearanceM: 5.0,
+      color: "#7f6ba8",
+      fill: "rgba(127, 107, 168, 0.20)",
+      desc: "Ancient vaulted stone ossuary tunnels (-135 m, r=180–480 m) beneath the Old Quarter leading to Maria's candlelit Chapel & flood spillway.",
     },
   ]);
 
@@ -2154,6 +2167,159 @@ html, body {
     BABEL_APEX_Y: 525,
   });
 
+  // Three canonical concentric ring roads around Babel (0, -260)
+  const RING_ROADS = Object.freeze([220, 520, 880]);
+
+  // Explicit 2D Masterplan polar district zones (theta = 0 deg North (-Z), clockwise: 90 E (+X), 180 S (+Z), 270 W (-X))
+  const DISTRICTS = Object.freeze([
+    {
+      id: "babel_plaza",
+      name: "New Tower of Babel & Plaza Collar",
+      shortName: "Babel Plaza",
+      stratum: "S5",
+      strata: ["S3", "S4", "S5"],
+      rMin: 0,
+      rMax: 220,
+      aStartDeg: 0,
+      aEndDeg: 360,
+      color: "#e6c675",
+      fill: "rgba(230, 198, 117, 0.14)",
+      carveRing2: true,
+    },
+    {
+      id: "grand_canyon",
+      name: "Grand Canyon Spine (South)",
+      shortName: "Grand Canyon",
+      stratum: "S4",
+      strata: ["S3", "S4"],
+      rMin: 220,
+      rMax: 1050,
+      aStartDeg: 165,
+      aEndDeg: 195,
+      color: "#7eb6d9",
+      fill: "rgba(126, 182, 217, 0.12)",
+      carveRing2: true,
+    },
+    {
+      id: "club_of_the_sons",
+      name: "Club of the Sons · Stadium & Eternal Gardens (North)",
+      shortName: "Club of the Sons · Eternal Gardens",
+      stratum: "S4",
+      strata: ["S3", "S4"],
+      rMin: 280,
+      rMax: 760,
+      aStartDeg: 330,
+      aEndDeg: 45, // wraps across 0 deg North
+      terraceY: 45.0,
+      color: "#7ec896",
+      fill: "rgba(126, 200, 150, 0.16)",
+      carveRing2: true,
+    },
+    {
+      id: "old_quarter",
+      name: "Old Quarter · Gothic Cathedral & Rotwang's House (West)",
+      shortName: "Old Quarter · Cathedral",
+      stratum: "S3",
+      strata: ["S3"],
+      rMin: 260,
+      rMax: 680,
+      aStartDeg: 230,
+      aEndDeg: 305,
+      color: "#d6a46c",
+      fill: "rgba(214, 164, 108, 0.16)",
+      carveRing2: true,
+    },
+    {
+      id: "yoshiwara_quarter",
+      name: "Yoshiwara Pleasure District (East)",
+      shortName: "Yoshiwara Quarter",
+      stratum: "S3",
+      strata: ["S3", "S4"],
+      rMin: 260,
+      rMax: 640,
+      aStartDeg: 65,
+      aEndDeg: 130,
+      color: "#d97b9b",
+      fill: "rgba(217, 123, 155, 0.16)",
+      carveRing2: true,
+    },
+    {
+      id: "s2_machine_halls",
+      name: "S2 Machine Halls · Heart Machine & 10-Hour Clock",
+      shortName: "S2 Machine Halls",
+      stratum: "S2",
+      strata: ["S2"],
+      rMin: 0,
+      rMax: 360,
+      aStartDeg: 0,
+      aEndDeg: 360,
+      datumY: -40.0,
+      color: "#d97b54",
+      fill: "rgba(217, 123, 84, 0.15)",
+      carveRing2: false,
+    },
+    {
+      id: "s1_workers_city",
+      name: "S1 Workers' City Crypt & Shift Plaza",
+      shortName: "S1 Workers' City",
+      stratum: "S1",
+      strata: ["S1"],
+      rMin: 0,
+      rMax: 420,
+      aStartDeg: 0,
+      aEndDeg: 360,
+      datumY: -95.0,
+      color: "#9484c4",
+      fill: "rgba(148, 132, 196, 0.15)",
+      carveRing2: false,
+    },
+    {
+      id: "s0_catacombs",
+      name: "S0 The Catacombs & Maria's Chapel",
+      shortName: "S0 Catacombs",
+      stratum: "S0",
+      strata: ["S0"],
+      rMin: 180,
+      rMax: 480,
+      aStartDeg: 220,
+      aEndDeg: 315,
+      datumY: -135.0,
+      color: "#7f6ba8",
+      fill: "rgba(127, 107, 168, 0.18)",
+      carveRing2: false,
+    },
+  ]);
+
+  function angleDegFromBabel(x, z) {
+    const dx = x - 0;
+    const dz = z - (-260);
+    return ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+  }
+
+  function angleInArcDeg(deg, startDeg, endDeg, padDeg = 0) {
+    if (endDeg - startDeg >= 360) return true;
+    const s = (startDeg - padDeg + 360) % 360;
+    const e = (endDeg + padDeg + 360) % 360;
+    if (s <= e) return deg >= s && deg <= e;
+    return deg >= s || deg <= e; // wraps across 0 deg North
+  }
+
+  function isInCarvedDistrict(x, z, padM = 0) {
+    const dx = x - 0;
+    const dz = z - (-260);
+    const r = Math.hypot(dx, dz);
+    const deg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+    const padDeg = r > 20 ? (padM / r) * (180 / Math.PI) : 0;
+    for (let i = 0; i < DISTRICTS.length; i++) {
+      const d = DISTRICTS[i];
+      if (!d.carveRing2) continue;
+      if (r >= Math.max(0, d.rMin - padM) && r <= d.rMax + padM && angleInArcDeg(deg, d.aStartDeg, d.aEndDeg, padDeg)) {
+        return d.id;
+      }
+    }
+    return null;
+  }
+
   // Closed transit loops & arterial corridors (all loops mathematically closed: pts[0] === pts[n-1]).
   // Adhesion rail grades strictly <= 4.5%; ordinary road grades strictly <= 10.0%.
   const TRANSIT_CORRIDORS = Object.freeze([
@@ -2481,6 +2647,51 @@ html, body {
       stops: [-97.5, -44, 0.8],
       strata: ["S1", "S2", "S3"],
     },
+    // 4 Continuous Masterplan Express Lift Shafts (LIFT_A -> LIFT_D)
+    {
+      id: "LIFT_A",
+      label: "LIFT A",
+      name: "LIFT A · Babel Core Express (S1 ↔ S2 ↔ S3 Plinth ↔ S5 Bunker)",
+      x: 0,
+      z: -218,
+      yMin: -95,
+      yMax: 380,
+      stops: [-95, -40, 0, 78, 340, 380],
+      strata: ["S1", "S2", "S3", "S5"],
+    },
+    {
+      id: "LIFT_B",
+      label: "LIFT B",
+      name: "LIFT B · Club of the Sons Express (S4 Eternal Gardens ↔ S2 Machine Halls)",
+      x: 36,
+      z: -640,
+      yMin: -40,
+      yMax: 45,
+      stops: [-40, 0, 45],
+      strata: ["S2", "S3", "S4"],
+    },
+    {
+      id: "LIFT_C",
+      label: "LIFT C",
+      name: "LIFT C · Cathedral / Workers' Escape (S0 Catacombs ↔ S1 Workers ↔ S3 Old Quarter)",
+      x: -380,
+      z: -240,
+      yMin: -135,
+      yMax: 0,
+      stops: [-135, -95, 0],
+      strata: ["S0", "S1", "S3"],
+    },
+    {
+      id: "LIFT_D",
+      label: "LIFT D",
+      name: "LIFT D · Yoshiwara / Industrial Express (S2 East Dynamos ↔ S3 Yoshiwara)",
+      x: 390,
+      z: -225,
+      yMin: -40,
+      yMax: 0,
+      stops: [-40, 0],
+      strata: ["S2", "S3"],
+    },
   ]);
 
   // Helper to compute horizontal FOV (deg) from vertical FOV (deg) and 1.33:1 aspect.
@@ -2747,9 +2958,13 @@ html, body {
   }
 
   const METROPOLIS_CONTRACT = Object.freeze({
-    version: "4.0.0-gate2",
+    version: "4.0.0-masterplan",
     scale: SCALE,
     babelClearance: BABEL_CLEARANCE,
+    ringRoads: RING_ROADS,
+    districts: DISTRICTS,
+    angleDegFromBabel,
+    isInCarvedDistrict,
     strata: STRATA,
     parcels: PARCELS,
     portals: PORTALS,
@@ -3240,6 +3455,107 @@ html, body {
     ctx.restore();
   }
 
+  function drawMasterplanDistricts() {
+    if (!C.districts) return;
+    const babel = C.parcels.find((p) => p.id === "babel_tower");
+    const cx = babel ? babel.x : 0;
+    const cz = babel ? babel.z : -260;
+    const [scx, scz] = worldToScreen(cx, cz);
+
+    ctx.save();
+    // 1. Highlight the 3 canonical concentric ring roads (r = 220, 520, 880 m)
+    if (C.ringRoads && (visibleStrata.has("S3") || visibleStrata.has("S4"))) {
+      ctx.strokeStyle = "rgba(230, 198, 117, 0.32)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 4]);
+      for (const rr of C.ringRoads) {
+        ctx.beginPath();
+        ctx.arc(scx, scz, rr * view.pxPerM, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 2. Render polar masterplan district wedges (surface & subterranean floorplans)
+    for (const d of C.districts) {
+      const anyVis = (d.strata || [d.stratum]).some((s) => visibleStrata.has(s));
+      if (!anyVis) continue;
+      const alpha = getStratumAlpha(d.stratum);
+      const rInPx = d.rMin * view.pxPerM;
+      const rOutPx = d.rMax * view.pxPerM;
+      if (rOutPx < 4) continue;
+
+      // Convert North=0 deg clockwise bearing to Canvas angle (East=0, South=+PI/2, North=-PI/2)
+      const a0 = ((d.aStartDeg - 90) * Math.PI) / 180;
+      let a1 = ((d.aEndDeg - 90) * Math.PI) / 180;
+      if (d.aEndDeg <= d.aStartDeg) a1 += Math.PI * 2;
+      const fullCircle = d.aEndDeg - d.aStartDeg >= 360;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = d.fill;
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = d.carveRing2 ? 1.5 : 1.1;
+      if (!d.carveRing2) ctx.setLineDash([4, 4]);
+
+      ctx.beginPath();
+      if (fullCircle) {
+        ctx.arc(scx, scz, rOutPx, 0, Math.PI * 2, false);
+        if (rInPx > 0.5) ctx.arc(scx, scz, rInPx, Math.PI * 2, 0, true);
+      } else {
+        ctx.arc(scx, scz, rOutPx, a0, a1, false);
+        ctx.arc(scx, scz, rInPx, a1, a0, true);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // District banner label at sector centroid
+      const midR = (d.rMin + d.rMax) * 0.52;
+      const midA = fullCircle ? -Math.PI * 0.5 : (a0 + a1) * 0.5;
+      const lx = scx + Math.cos(midA) * midR * view.pxPerM;
+      const ly = scz + Math.sin(midA) * midR * view.pxPerM;
+      if (d.id !== "babel_plaza" && rOutPx - rInPx > 28) {
+        ctx.font = "600 10px ui-monospace, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = d.color;
+        ctx.fillText(d.shortName.toUpperCase(), lx, ly);
+      }
+      ctx.restore();
+    }
+
+    // 3. Emphasize Masterplan Express Lift Shafts (LIFT A–D)
+    for (const l of C.liftShafts) {
+      if (!l.label) continue;
+      if (!l.strata.some((s) => visibleStrata.has(s))) continue;
+      const [sx, sy] = worldToScreen(l.x, l.z);
+      ctx.save();
+      ctx.fillStyle = "#e6c675";
+      ctx.strokeStyle = "#090b0f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 7);
+      ctx.lineTo(sx + 7, sy);
+      ctx.lineTo(sx, sy + 7);
+      ctx.lineTo(sx - 7, sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "700 10px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#090b0f";
+      ctx.fillText(l.label, sx + 11, sy + 1);
+      ctx.fillStyle = "#f2d68a";
+      ctx.fillText(l.label, sx + 10, sy);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawCorridors() {
     for (const c of C.transitCorridors) {
       if (!visibleStrata.has(c.stratum)) continue;
@@ -3573,6 +3889,7 @@ html, body {
 
     if (layers.grid) drawGrid();
     drawRing2Fabric();
+    drawMasterplanDistricts();
     if (layers.corridors) drawCorridors();
     drawParcels();
     if (layers.skybridges) drawSkybridges();
@@ -3608,7 +3925,7 @@ html, body {
         }
       }
     }
-    const order = ["S5", "S4", "S3", "S2", "S1"];
+    const order = ["S5", "S4", "S3", "S2", "S1", "S0"];
     for (const sid of order) {
       if (!visibleStrata.has(sid)) continue;
       for (const p of C.parcels) {
@@ -4461,11 +4778,11 @@ html, body {
   const ring3Blocks = []; // { x, z, w, d, h }
   let built = false;
 
-  // Concentric avenues driven by METROPOLIS_CONTRACT.babelClearance (INNER_SKYLINE_R = 235 m)
+  // Concentric avenues driven by METROPOLIS_CONTRACT (including canonical 220, 520, 880 m ring roads)
   const BC = C.babelClearance || { BABEL_PLAZA_R: 220, INNER_SKYLINE_R: 235 };
   const PLAZA_R = BC.BABEL_PLAZA_R;
   const INNER_SKYLINE_R = BC.INNER_SKYLINE_R;
-  const RING2_RADII = [PLAZA_R, 322, 422, 530, 646, 774, 912, 988];
+  const RING2_RADII = [PLAZA_R, 360, 520, 690, 880, 990];
   const SPOKE_COUNT = 12;
   const ROAD_HALF_W = 8.0;
   const CURB_INSET = 2.5; // Sidewalk/curb buffer outside building wall (total 10.5 m from road centerline)
@@ -4573,6 +4890,7 @@ html, body {
   function emitPartyWallLot(K, wx, wz, rotY, lw, ld, lotH, col, hasSignBand) {
     const { PAL, addBox } = K;
     const lotR = Math.hypot(lw, ld) * 0.5;
+    if (C.isInCarvedDistrict && C.isInCarvedDistrict(wx, wz, lotR + 2.0)) return false;
     if (!isLotClearOfRing1(wx, wz, lotR)) return false;
     if (boxIntersectsAnyRing2Road(wx, wz, lw, ld, rotY)) return false;
 
@@ -4862,8 +5180,10 @@ html, body {
     for (const b of ring2Blocks) {
       if (b.hasCortile) cortileCount++;
     }
+    let districtViolations = 0;
     for (const lot of ring2Lots) {
       const lotR = Math.hypot(lot.w, lot.d) * 0.5;
+      if (C.isInCarvedDistrict && C.isInCarvedDistrict(lot.x, lot.z, 0)) districtViolations++;
       for (const p of ring1Parcels) {
         if (p.shape === "circle" || p.shape === "star5") {
           if (Math.hypot(lot.x - p.x, lot.z - p.z) < p.r + lotR) parcelOverlaps++;
@@ -4889,7 +5209,7 @@ html, body {
     }
 
     return {
-      ok: parcelOverlaps === 0 && corridorViolations === 0 && roadIntersections === 0,
+      ok: parcelOverlaps === 0 && corridorViolations === 0 && roadIntersections === 0 && districtViolations === 0,
       ring2BlockCount: ring2Blocks.length,
       ring2CortileBlocks: cortileCount,
       ring2PartyWallLots: ring2Lots.length,
@@ -4897,6 +5217,7 @@ html, body {
       parcelOverlaps,
       corridorViolations,
       ring2RoadIntersections: roadIntersections,
+      districtViolations,
     };
   }
 
@@ -4910,6 +5231,402 @@ html, body {
     getRing2Lots: () => ring2Lots,
     getRing2Roads: () => ring2Roads,
     validateClearances,
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);
+
+// === districts.js ===
+/**
+ * METROPOLIS (1927) — v4.0 MASTERPLAN 3D DISTRICTS & S0–S2 SUBTERRANEAN LANDMARKS
+ *
+ * Replaces the carved polar masterplan parcels with film-accurate, instanced landmarks:
+ *   - North (330°–45°, r=280–760 m): Club of the Sons S4 Terrace (+45 m), Classical Oval
+ *     Stadium (400 m track + colonnade), Eternal Gardens pavilion, reflecting pool & cypresses.
+ *   - West (230°–305°, r=260–680 m): Old Quarter Market Square, cruciform Gothic Cathedral
+ *     with twin spires, and Rotwang's crooked medieval half-timbered house wedged against
+ *     modern Weimar concrete towers.
+ *   - East (65°–130°, r=260–640 m): Yoshiwara nocturnal pleasure labyrinth, narrow alleys,
+ *     overhead walkways, and glowing Expressionist vertical signage.
+ *   - S2 Machine Halls (-40 m): Heart Machine (Moloch) furnace/altar, flanking turbine bays,
+ *     steam catwalks, and strictly 10-Hour Decimal Clock dial (10 divisions, NOT 12).
+ *   - S1 Workers' City (-95 m): Brutalist tenement grid, battered S3 support crypt piers,
+ *     Shift-Change Plaza with Alarm Gong & 10-Hour Shift Clock.
+ *   - S0 The Catacombs (-135 m): Vaulted ossuary tunnels beneath Old Quarter leading to
+ *     Maria's candlelit Chapel (stone altar, tall cross, flood spillway), linked to LIFT_C.
+ *
+ * Emits exclusively into METROPOLIS_KITS zero-GC instancing pools (0 extra draw calls).
+ */
+(function (root) {
+  "use strict";
+
+  const C = root.METROPOLIS_CONTRACT;
+  if (!C) {
+    throw new Error("METROPOLIS_CONTRACT is required before districts.js");
+  }
+
+  const TAU = Math.PI * 2;
+  let built = false;
+
+  // Helper: 10-Hour Decimal Clock Dial (strictly 10 divisions at 36 deg, NOT 12!)
+  function buildDecimalClock10(K, cx, cy, cz, radius, facingAxis) {
+    const { PAL, addBox } = K;
+    const isX = facingAxis === "x"; // facing +X or +Z
+    // Heavy bronze octagonal/square-framed outer casing + glowing dial face
+    if (isX) {
+      addBox(cx - 0.8, cy - radius, cz, 1.4, radius * 2.0, radius * 2.0, PAL.bronze, 0, 0.96);
+      addBox(cx + 0.0, cy - radius * 0.88, cz, 0.5, radius * 1.76, radius * 1.76, [0.96, 0.86, 0.62], 0, 2.05);
+    } else {
+      addBox(cx, cy - radius, cz - 0.8, radius * 2.0, radius * 2.0, 1.4, PAL.bronze, 0, 0.96);
+      addBox(cx, cy - radius * 0.88, cz + 0.0, radius * 1.76, radius * 1.76, 0.5, [0.96, 0.86, 0.62], 0, 2.05);
+    }
+    // Strictly 10 radial hour ticks (k = 0..9 -> 36 degrees per hour)
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * TAU;
+      const sinA = Math.sin(a);
+      const cosA = Math.cos(a);
+      const tr = radius * 0.72;
+      const tickLen = k % 5 === 0 ? radius * 0.22 : radius * 0.14;
+      const tickW = k % 5 === 0 ? 0.55 : 0.35;
+      if (isX) {
+        addBox(cx + 0.45, cy + cosA * tr - tickLen * 0.5, cz + sinA * tr, 0.45, tickLen, tickW, PAL.iron, 0, 0.80);
+      } else {
+        addBox(cx + sinA * tr, cy + cosA * tr - tickLen * 0.5, cz + 0.45, tickW, tickLen, 0.45, PAL.iron, 0, 0.80);
+      }
+    }
+    // Bold dark hour & minute hands + central bronze hub
+    if (isX) {
+      addBox(cx + 0.65, cy, cz + 1.8, 0.4, 0.7, radius * 0.58, PAL.iron, 0, 0.75);
+      addBox(cx + 0.70, cy, cz, 0.45, radius * 0.66, 0.55, PAL.iron, 0, 0.75);
+    } else {
+      addBox(cx + 1.8, cy, cz + 0.65, radius * 0.58, 0.7, 0.4, PAL.iron, 0, 0.75);
+      addBox(cx, cy, cz + 0.70, 0.55, radius * 0.66, 0.45, PAL.iron, 0, 0.75);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. NORTH DISTRICT — CLUB OF THE SONS, STADIUM & ETERNAL GARDENS (S4 +45 m)
+  // ---------------------------------------------------------------------------
+  function buildNorthClubAndGardens(K) {
+    const { PAL, addBox, addCyl, addTaper, addBeam } = K;
+    const ty = 45.0; // Terraced S4 plateau elevation
+
+    // Massive terraced S4 stone plateau & retaining buttress wall
+    addBox(42, 0, -615, 290, ty, 330, PAL.limestone, 0, 0.90);
+    addBox(42, ty - 1.2, -615, 294, 1.4, 334, PAL.paleStone, 0, 1.02);
+    // Retaining buttress pilasters along south terrace face
+    for (let ix = -85; ix <= 170; ix += 24) {
+      addBox(ix, 0, -448, 6.0, ty, 10.0, PAL.concrete, 0, 0.94);
+    }
+
+    // Grand cascading ceremonial staircase from S3 (0 m, z=-396) up to S4 (+45 m, z=-450)
+    const steps = 24;
+    for (let s = 0; s < steps; s++) {
+      const f = s / steps;
+      const sy = f * ty;
+      const sz = -398 - f * 52;
+      addBox(36, 0, sz, 48.0, sy + 1.9, 3.2, s % 2 === 0 ? PAL.paleStone : PAL.limestone, 0, 0.98);
+    }
+    // Flanking monumental stair cheek walls
+    addBox(10, 0, -424, 4.5, ty + 2.5, 56, PAL.paleStone, 0, 1.02);
+    addBox(62, 0, -424, 4.5, ty + 2.5, 56, PAL.paleStone, 0, 1.02);
+
+    // OVAL CLASSICAL STADIUM (centered at (50, -700), y = +45 m)
+    const stX = 50, stZ = -700;
+    const rx = 88, rz = 50;
+    // Sunken 400 m oval running track surface & green infield
+    addCyl(stX, ty - 0.1, stZ, 44, 0.3, [0.22, 0.30, 0.20], 0.85);
+    addBox(stX, ty + 0.05, stZ, 124, 0.25, 68, [0.46, 0.38, 0.30], 0, 0.88);
+    addBox(stX, ty + 0.15, stZ, 92, 0.25, 42, [0.20, 0.28, 0.19], 0, 0.86);
+
+    // 36-column classical colonnade ring + tiered spectator seating around oval
+    const cols = 36;
+    for (let i = 0; i < cols; i++) {
+      const a = (i / cols) * TAU;
+      const cx = stX + Math.cos(a) * rx;
+      const cz = stZ + Math.sin(a) * rz;
+      const yaw = Math.atan2(Math.cos(a), Math.sin(a));
+      // 3 stepped spectator seating tiers
+      for (let t = 0; t < 3; t++) {
+        const sr = 0.82 + t * 0.06;
+        addBox(stX + Math.cos(a) * (rx * sr), ty, stZ + Math.sin(a) * (rz * sr), 12.5, 3.5 + t * 3.8, 5.2, PAL.limestone, yaw, 0.96);
+      }
+      // Fluted classical column + entablature capital
+      addCyl(cx, ty + 10.5, cz, 1.85, 16.5, PAL.paleStone, 1.04);
+      addBox(cx, ty + 27.0, cz, 14.5, 3.4, 5.2, PAL.paleStone, yaw, 1.06);
+    }
+
+    // ETERNAL GARDENS (centered at (32, -545), y = +45 m)
+    const egX = 32, egZ = -545;
+    // Reflecting pool (dark mirror water + pale stone coping) & central fountain
+    addBox(egX, ty + 0.1, egZ, 54, 0.65, 28, PAL.paleStone, 0, 1.02);
+    addBox(egX, ty + 0.45, egZ, 48, 0.4, 22, [0.10, 0.14, 0.18], 0, 0.68);
+    addCyl(egX, ty + 0.6, egZ, 5.5, 2.2, PAL.paleStone, 1.04);
+    addTaper(egX, ty + 2.8, egZ, 2.4, 7.5, [0.85, 0.90, 0.96], 2.05); // Glowing fountain plume
+
+    // Domed Conservatory Pavilion on the west edge of the Eternal Gardens
+    const pavX = egX - 58, pavZ = egZ;
+    addCyl(pavX, ty, pavZ, 24, 1.8, PAL.paleStone, 1.02);
+    addCyl(pavX, ty + 1.8, pavZ, 20, 16, PAL.recessGlass, 0.62);
+    addTaper(pavX, ty + 17.8, pavZ, 20.5, 12, PAL.paleStone, 1.04);
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU;
+      addCyl(pavX + Math.cos(a) * 21.5, ty + 1.8, pavZ + Math.sin(a) * 21.5, 1.2, 16.2, PAL.paleStone, 1.04);
+    }
+
+    // Symmetrical Cypress Tree Groves (tapered dark botanical spires)
+    for (let row = -1; row <= 1; row += 2) {
+      for (let i = 0; i < 8; i++) {
+        const tx = egX - 42 + i * 16;
+        const tz = egZ + row * 28;
+        addCyl(tx, ty, tz, 1.4, 1.2, PAL.limestone, 0.95);
+        addTaper(tx, ty + 1.2, tz, 2.4, 14.5 + (i % 3) * 2.5, [0.14, 0.20, 0.14], 0.82);
+      }
+    }
+
+    // LIFT_B Bronze Express Kiosk at (36, -640) on S4 (+45 m)
+    addBox(36, ty, -640, 11, 14, 11, PAL.bronze, 0, 1.0);
+    addBox(36, ty + 2.5, -640, 9.2, 8.5, 11.4, [1.0, 0.88, 0.62], 0, 3.5);
+    addBeam([36, -40, -640], [36, ty, -640], 4.2, 4.2, PAL.steel, 0.85);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. WEST DISTRICT — OLD QUARTER, GOTHIC CATHEDRAL & ROTWANG'S HOUSE (S3 0 m)
+  // ---------------------------------------------------------------------------
+  function buildWestOldQuarter(K) {
+    const { PAL, addBox, addCyl, addTaper, addGable } = K;
+
+    // Old Market Square cobblestone plaza (-395, -245)
+    addBox(-410, -0.15, -245, 195, 0.45, 145, PAL.warmSand, 0, 0.86);
+
+    // GOTHIC CATHEDRAL (-475, -245) — Cruciform nave, steep roof, twin western spires (+118 m)
+    const cx = -475, cz = -245;
+    // Main nave (east-west) & crossing transept (north-south)
+    addBox(cx, 0, cz, 66, 44, 26, PAL.warmSand, 0, 0.94);
+    addGable(cx, 44, cz, 28, 18, 66, PAL.slate, Math.PI * 0.5, 0.86);
+    addBox(cx - 4, 0, cz, 24, 42, 56, PAL.warmSand, 0, 0.94);
+    addGable(cx - 4, 42, cz, 26, 16, 56, PAL.slate, 0, 0.86);
+    // Crossing lantern flèche spire
+    addTaper(cx - 4, 58, cz, 4.5, 36, PAL.paleStone, 1.04);
+
+    // Flying buttress ranks along north & south nave walls
+    for (let i = -24; i <= 24; i += 8) {
+      for (const s of [-1, 1]) {
+        addBox(cx + i, 0, cz + s * 17.0, 2.4, 34, 6.2, PAL.limestone, 0, 0.96);
+        addTaper(cx + i, 34, cz + s * 18.0, 1.6, 10, PAL.paleStone, 1.02);
+      }
+    }
+
+    // Twin Monumental Gothic Spires facing Old Market Square (+X east front)
+    const frontX = cx + 30;
+    for (const s of [-1, 1]) {
+      const sz = cz + s * 11.5;
+      addBox(frontX, 0, sz, 13, 66, 13, PAL.warmSand, 0, 0.96);
+      addBox(frontX, 66, sz, 10.5, 16, 10.5, PAL.limestone, 0, 1.0);
+      addTaper(frontX, 82, sz, 5.2, 36, PAL.paleStone, 1.06); // Reaches +118 m
+    }
+    // Triple pointed Gothic portal & Rose Window facing Old Market Square
+    addBox(frontX + 6.8, 0, cz, 2.2, 16, 13, PAL.darkStone, 0, 0.62);
+    addGable(frontX + 7.2, 16, cz, 14, 10, 2.6, PAL.paleStone, Math.PI * 0.5, 1.04);
+    addBox(frontX + 6.8, 28, cz, 1.8, 13, 13, PAL.limestone, 0, 0.98);
+    addBox(frontX + 7.2, 30, cz, 1.4, 9.5, 9.5, [0.98, 0.78, 0.44], 0, 3.4); // Glowing rose window at night
+
+    // Medieval half-timbered guildhouses framing Old Market Square
+    const guildSpots = [
+      [-405, -305, 22, 18, 16, 0.04],
+      [-375, -308, 20, 21, 16, -0.05],
+      [-345, -302, 22, 17, 15, 0.03],
+      [-405, -182, 24, 19, 16, -0.04],
+      [-370, -184, 20, 22, 15, 0.06],
+      [-340, -186, 22, 17, 16, -0.02],
+    ];
+    for (const [gx, gz, gw, gh, gd, rot] of guildSpots) {
+      addBox(gx, 0, gz, gw, gh, gd, PAL.warmSand, rot, 0.88);
+      addGable(gx, gh, gz, gw + 1.5, 9.5, gd + 1.5, PAL.darkStone, rot, 0.78);
+    }
+
+    // LIFT_C Gothic Stone Bell-Tower Shaft at (-380, -240) linking S0 <-> S1 <-> S3
+    addBox(-380, 0, -240, 11, 18, 11, PAL.limestone, 0, 0.98);
+    addGable(-380, 18, -240, 12.5, 8.0, 12.5, PAL.slate, 0, 0.88);
+    addBox(-380, 2.2, -240, 9.0, 8.0, 11.4, [1.0, 0.86, 0.58], 0, 3.5);
+
+    // ROTWANG'S HOUSE (-294, -262) — Crooked medieval half-timbered house wedged right against Weimar skyscrapers!
+    const rx = -294, rz = -262;
+    const rRot = 0.16;
+    // Heavy dark stone cellar foundation & crooked half-timbered main house
+    addBox(rx, 0, rz, 18, 11, 15, PAL.darkStone, rRot, 0.76);
+    addBox(rx + 0.5, 11, rz - 0.3, 19.5, 8.5, 16.5, PAL.warmSand, rRot, 0.84); // Overhanging medieval upper story
+    addGable(rx + 0.5, 19.5, rz - 0.3, 21.0, 11.5, 17.5, PAL.slate, rRot, 0.72); // Steep medieval gable (+31 m)
+    // Dark half-timber cross-beams & crooked tall chimney
+    addBox(rx - 5.5, 16, rz + 4.5, 2.8, 16, 2.8, PAL.darkStone, rRot, 0.74);
+    addBox(rx + 0.8, 13.5, rz + 7.8, 3.6, 3.8, 1.2, [1.0, 0.82, 0.48], rRot, 3.4); // Glowing attic window
+    // Secret cellar stair hood leading down toward S0 Catacombs
+    addBox(rx - 10.5, 0, rz + 4.0, 5.5, 4.2, 6.5, PAL.darkStone, rRot, 0.72);
+
+    // Dramatic Architectural Clash: Towering Weimar Art Deco concrete monoliths pressing right behind Rotwang's cottage!
+    addBox(-258, 0, -288, 28, 165, 28, PAL.recessGlass, 0, 0.58);
+    addBox(-258, 165, -288, 22, 32, 22, PAL.concrete, 0, 0.92);
+    addBox(-262, 0, -234, 26, 148, 26, PAL.recessGlass, 0, 0.58);
+    addBox(-262, 148, -234, 20, 26, 20, PAL.concrete, 0, 0.92);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. EAST DISTRICT — YOSHIWARA NOCTURNAL PLEASURE QUARTER (S3 0 m)
+  // ---------------------------------------------------------------------------
+  function buildEastYoshiwara(K) {
+    const { PAL, addBox, addCyl, addTaper } = K;
+    const yx = 420, yz = -210;
+
+    // Dark obsidian stone street deck across Yoshiwara canyon
+    addBox(yx, -0.15, yz, 175, 0.42, 165, PAL.darkStone, 0, 0.72);
+
+    // YOSHIWARA CLUB TEMPLE FACADE (centerpiece at (435, -210))
+    addBox(442, 0, -210, 38, 48, 46, PAL.darkStone, 0, 0.78);
+    addBox(442, 48, -210, 30, 22, 36, PAL.bronze, 0, 0.94);
+    addTaper(442, 70, -210, 16, 18, PAL.paleStone, 1.02);
+    // Glowing Expressionist vertical signage blades & incandescent portal
+    addBox(422, 0, -210, 2.2, 14, 18, [1.0, 0.78, 0.42], 0, 3.7);
+    for (const dz of [-14, 14]) {
+      addBox(421, 14, -210 + dz, 1.8, 36, 3.2, [1.0, 0.84, 0.52], 0, 3.8);
+    }
+
+    // Dense nocturnal blocks separated by narrow 9 m high-contrast alleys
+    const blocks = [
+      [355, -255, 28, 72, 28],
+      [392, -262, 26, 86, 26],
+      [435, -268, 30, 94, 28],
+      [475, -256, 28, 78, 28],
+      [355, -165, 28, 68, 28],
+      [392, -158, 26, 82, 26],
+      [435, -152, 30, 90, 28],
+      [475, -164, 28, 74, 28],
+    ];
+    for (const [bx, bz, bw, bh, bd] of blocks) {
+      addBox(bx, 0, bz, bw, 12, bd, PAL.darkStone, 0, 0.78);
+      addBox(bx, 12, bz, bw, bh - 12, bd, PAL.recessGlass, 0, 0.58);
+      addBox(bx, bh, bz, bw + 0.8, 1.8, bd + 0.8, PAL.bronze, 0, 0.96);
+      // Glowing nocturnal storefront strip & vertical neon-style Expressionist blade
+      addBox(bx, 2.0, bz + (bz < -210 ? bd * 0.5 + 0.3 : -bd * 0.5 - 0.3), bw * 0.65, 5.2, 0.6, [1.0, 0.80, 0.48], 0, 3.5);
+    }
+
+    // Overhead enclosed nocturnal pedestrian walkways bridging the narrow alleys
+    for (const wx of [365, 405]) {
+      addBox(wx, 18, -210, 6.5, 4.2, 68, PAL.iron, 0, 0.84);
+      addBox(wx, 19.2, -210, 6.9, 1.4, 62, [1.0, 0.84, 0.52], 0, 3.4);
+    }
+
+    // LIFT_D Industrial-Nocturnal Kiosk at (390, -225) linking S2 <-> S3
+    addCyl(390, 0, -225, 6.2, 16, PAL.bronze, 0.98);
+    addBox(390, 2.5, -225, 13.0, 7.5, 4.5, [1.0, 0.84, 0.52], 0, 3.5);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. STACKED SUBTERRANEAN STRATA — S2 (-40 m), S1 (-95 m), S0 (-135 m)
+  // ---------------------------------------------------------------------------
+  function buildSubterraneanMasterplan(K) {
+    const { PAL, addBox, addCyl, addTaper, addBeam } = K;
+
+    // --- S2 MACHINE HALLS (y = -40 m, centered beneath Babel (0, -260)) ---
+    const s2Y = -40.0;
+    addCyl(0, s2Y - 1.6, -260, 420, 1.6, PAL.industrial, 0.72); // Continuous S2 floor deck linking LIFT_A/B/D
+    addCyl(0, s2Y + 26.0, -260, 120, 2.2, PAL.darkStone, 0.54); // Heavy vault ceiling above Heart Machine
+
+    // Monumental Heart Machine (Moloch) Furnace Altar & Stepped Sacrificial Stairs at (0, -40, -260)
+    addBox(0, s2Y, -260, 42, 4.0, 42, PAL.iron, 0, 0.84);
+    addBox(0, s2Y + 4.0, -260, 30, 18.0, 24, PAL.darkStone, 0, 0.76);
+    // Glowing Moloch furnace mouth + twin industrial horns
+    addBox(0, s2Y + 6.5, -247.5, 14.0, 10.5, 2.2, [1.0, 0.52, 0.16], 0, 2.45);
+    addBox(-11, s2Y + 4.0, -252, 5.5, 21.0, 7.5, PAL.steel, 0, 0.92);
+    addBox(11, s2Y + 4.0, -252, 5.5, 21.0, 7.5, PAL.steel, 0, 0.92);
+    for (let st = 0; st < 8; st++) {
+      addBox(0, s2Y + st * 0.65, -234 - st * 1.4, 18.0, 0.7, 1.8, PAL.iron, 0, 0.88);
+    }
+
+    // Flanking Dynamo / Turbine Bays (East & West) + Overhead Steam Catwalks (y = -24 m)
+    for (const sgn of [-1, 1]) {
+      for (let j = -1; j <= 1; j++) {
+        addCyl(sgn * 34, s2Y, -260 + j * 22, 6.2, 14.0, PAL.bronze, 0.94);
+        addCyl(sgn * 34, s2Y + 14.0, -260 + j * 22, 7.2, 1.8, PAL.portalTrim, 1.06);
+      }
+      addBox(sgn * 26, s2Y + 16.0, -260, 6.0, 0.9, 86.0, PAL.steel, 0, 0.90);
+    }
+    addBox(0, s2Y + 16.0, -230, 58.0, 0.9, 5.5, PAL.steel, 0, 0.90);
+
+    // 10-HOUR DECIMAL CLOCK DIAL (strictly 10 divisions, NOT 12!) in West Dynamo Bay (-54, -27, -260)
+    buildDecimalClock10(K, -54, s2Y + 13.0, -260, 9.2, "x");
+
+    // --- S1 WORKERS' CITY (y = -95 m, extending from Babel to LIFT_C at (-380, -240)) ---
+    const s1Y = -95.0;
+    addCyl(0, s1Y - 1.6, -260, 430, 1.6, PAL.darkStone, 0.66); // Continuous S1 crypt floor
+    addBox(-190, s1Y + 21.0, -245, 420, 2.2, 180, PAL.darkStone, 0, 0.48); // Crushing low concrete ceiling
+
+    // Massive structural concrete crypt piers supporting S3 + identical brutalist tenement grid
+    for (let px = -340; px <= -40; px += 60) {
+      for (const pz of [-295, -195]) {
+        addBox(px, s1Y, pz, 12, 22, 12, PAL.concrete, 0, 0.80); // Massive S3 support pier
+        addBox(px + 28, s1Y, pz, 22, 19, 16, PAL.darkStone, 0, 0.70); // Identical brutalist tenement block
+      }
+    }
+    // Shift-Change Plaza at (0, -95, -218) (LIFT_A): Bronze Alarm Gong + 10-Hour Shift Clock
+    addBox(0, s1Y, -218, 28, 0.4, 28, PAL.concrete, 0, 0.82);
+    addBox(-4.5, s1Y, -206, 1.4, 8.5, 1.4, PAL.iron, 0, 0.92);
+    addBox(4.5, s1Y, -206, 1.4, 8.5, 1.4, PAL.iron, 0, 0.92);
+    addBox(0, s1Y + 8.0, -206, 10.5, 1.2, 1.6, PAL.iron, 0, 0.94);
+    addCyl(0, s1Y + 4.0, -206, 2.6, 0.6, PAL.portalTrim, 1.12); // Alarm Gong
+    buildDecimalClock10(K, 0, s1Y + 13.0, -236, 5.2, "z");
+
+    // --- S0 THE CATACOMBS (y = -135 m, beneath Old Quarter, linked to LIFT_C at (-380, -240)) ---
+    const s0Y = -135.0;
+    // Vaulted stone ossuary floor & low tunnel ceiling spanning LIFT_C (-380) to Maria's Chapel (-332)
+    addBox(-345, s0Y - 1.4, -240, 150, 1.4, 96, PAL.darkStone, 0, 0.64);
+    addBox(-345, s0Y + 13.5, -240, 150, 2.0, 96, PAL.darkStone, 0, 0.46);
+
+    // Vaulted stone ossuary tunnel arches & bone-niche alcoves running west -> east
+    for (let tx = -396; tx <= -286; tx += 12) {
+      for (const s of [-1, 1]) {
+        // Rough monolithic stone pillars & side ossuary niche walls
+        addBox(tx, s0Y, -240 + s * 14.5, 3.2, 13.5, 3.6, PAL.warmSand, 0, 0.72);
+        addBox(tx + 6, s0Y, -240 + s * 18.0, 9.0, 13.5, 2.5, PAL.darkStone, 0, 0.62);
+      }
+      // Low vaulted ceiling stone rib arch
+      addBox(tx, s0Y + 11.8, -240, 2.6, 2.2, 32.0, PAL.warmSand, 0, 0.70);
+    }
+
+    // MARIA'S CHAPEL at (-332, -135, -240): Stone altar, tall candlelit cross, flood spillway
+    const chX = -326, chZ = -240;
+    // Stepped stone sanctuary dais & rough altar block
+    addBox(chX, s0Y, chZ, 16, 1.0, 18, PAL.warmSand, 0, 0.80);
+    addBox(chX + 3, s0Y + 1.0, chZ, 4.0, 1.8, 7.5, PAL.limestone, 0, 0.90);
+    // Tall iconic Catacombs Cross behind the altar
+    addBox(chX + 7.5, s0Y + 1.0, chZ, 1.2, 10.5, 1.4, PAL.paleStone, 0, 0.98);
+    addBox(chX + 7.5, s0Y + 7.6, chZ, 1.2, 1.4, 6.8, PAL.paleStone, 0, 0.98);
+    // Warm flickering candlelight clusters around Maria's altar & cross (always-on emissive cavity 2.35)
+    const candleOffsets = [
+      [1.2, 2.9, -2.6], [1.2, 2.9, -1.2], [1.2, 2.9, 1.2], [1.2, 2.9, 2.6],
+      [5.8, 1.2, -4.5], [5.8, 1.2, 4.5], [-4.5, 0.3, -6.0], [-4.5, 0.3, 6.0],
+      [-14.0, 0.3, -8.5], [-14.0, 0.3, 8.5], [-26.0, 0.3, -8.5], [-26.0, 0.3, 8.5],
+    ];
+    for (const [dx, dy, dz] of candleOffsets) {
+      addCyl(chX + dx, s0Y + dy, chZ + dz, 0.35, 0.85, [1.0, 0.78, 0.36], 2.35);
+    }
+    // Sunken stone flood spillway channel along south catacombs edge
+    addBox(-345, s0Y - 0.3, -221, 130, 0.45, 5.5, [0.10, 0.14, 0.18], 0, 0.65);
+
+    // LIFT_C vertical stone-iron shaft indicator in S0 at (-380, -135, -240)
+    addBeam([-380, s0Y, -240], [-380, 0, -240], 4.2, 4.2, PAL.steel, 0.82);
+    addBox(-380, s0Y + 1.5, -240, 6.2, 5.5, 6.2, [1.0, 0.82, 0.46], 0, 2.2);
+  }
+
+  function buildDistricts(K) {
+    if (built) return;
+    built = true;
+    buildNorthClubAndGardens(K);
+    buildWestOldQuarter(K);
+    buildEastYoshiwara(K);
+    buildSubterraneanMasterplan(K);
+  }
+
+  root.METROPOLIS_DISTRICTS = {
+    buildDistricts,
+    decimalClockDivisions: 10,
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);
 
@@ -6253,6 +6970,9 @@ html, body {
 
     if (root.METROPOLIS_FABRIC?.buildFabric) {
       root.METROPOLIS_FABRIC.buildFabric(api);
+    }
+    if (root.METROPOLIS_DISTRICTS?.buildDistricts) {
+      root.METROPOLIS_DISTRICTS.buildDistricts(api);
     }
     if (root.METROPOLIS_STREETSCAPE?.buildStreetscape) {
       root.METROPOLIS_STREETSCAPE.buildStreetscape(api);
@@ -9433,12 +10153,18 @@ html, body {
     return -Infinity;
   }
 
-  // Continuous S3 Plaza Collar & Radial Ground Height (Zero Moat / Zero VOID_FALL)
+  // Continuous S3 Plaza Collar, North S4 Terrace (+45 m), and Stacked S2/S1/S0 Floors
   const babelForGround = C.parcels.find((p) => p.id === "babel_tower");
   const babelGX = babelForGround ? babelForGround.x : 0;
   const babelGZ = babelForGround ? babelForGround.z : -260;
   const BC_G = C.babelClearance || { BABEL_BASE_R: 165, BABEL_BUTTRESS_R: 215, BABEL_PLAZA_R: 220 };
   function getContinuousS3Ground(x, z) {
+    // North Club of the Sons & Eternal Gardens S4 Terrace (+45 m) & grand staircase (-398 -> -450)
+    if (x >= -103 && x <= 187 && z >= -780 && z <= -450) return 45.0;
+    if (x >= 12 && x <= 60 && z > -450 && z <= -396) {
+      const f = Math.max(0, Math.min(1, (-396 - z) / 54.0));
+      return f * 45.0;
+    }
     const r = Math.hypot(x - babelGX, z - babelGZ);
     if (r <= BC_G.BABEL_BASE_R - 19) return 78.0;
     if (r <= BC_G.BABEL_BASE_R - 8)  return 60.0;
@@ -9448,6 +10174,15 @@ html, body {
     if (r <= BC_G.BABEL_PLAZA_R)     return 0.35;
     return 0.0; // Guaranteed solid S3 pavement across the entire radial city
   }
+
+  function getSubterraneanFloor(x, z, refY) {
+    const r = Math.hypot(x - babelGX, z - babelGZ);
+    if (refY < -118.0 && x >= -425 && x <= -265 && z >= -295 && z <= -185) return -135.0; // S0 Catacombs
+    if (refY < -72.0 && r <= 440.0) return -95.0;  // S1 Workers' City
+    if (refY < -14.0 && r <= 430.0) return -40.0;  // S2 Machine Halls
+    return -Infinity;
+  }
+
   globalThis.worldAPI = Object.assign(globalThis.worldAPI || {}, {
     getGroundHeight: getContinuousS3Ground,
   });
@@ -9462,6 +10197,9 @@ html, body {
     if (feetY >= -4.0) {
       const s3g = getContinuousS3Ground(x, z);
       if (s3g <= stepMax && s3g > best) best = s3g;
+    } else {
+      const subY = getSubterraneanFloor(x, z, feetY);
+      if (subY <= stepMax && subY > best) best = subY;
     }
     return best;
   }
@@ -9480,6 +10218,9 @@ html, body {
     if (upper >= -4.0) {
       const s3g = getContinuousS3Ground(x, z);
       if (s3g <= upper && s3g >= lower && s3g > best) best = s3g;
+    } else {
+      const subY = getSubterraneanFloor(x, z, upper);
+      if (subY <= upper && subY >= lower && subY > best) best = subY;
     }
     return best;
   }

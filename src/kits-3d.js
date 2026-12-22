@@ -965,6 +965,9 @@
     if (root.METROPOLIS_FABRIC?.buildFabric) {
       root.METROPOLIS_FABRIC.buildFabric(api);
     }
+    if (root.METROPOLIS_DISTRICTS?.buildDistricts) {
+      root.METROPOLIS_DISTRICTS.buildDistricts(api);
+    }
     if (root.METROPOLIS_STREETSCAPE?.buildStreetscape) {
       root.METROPOLIS_STREETSCAPE.buildStreetscape(api);
     }

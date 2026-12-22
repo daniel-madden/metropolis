@@ -118,15 +118,28 @@
     {
       id: "S1",
       roman: "I",
-      name: "Workers' City & Catacombs",
-      german: "Arbeiterstadt & Katakomben",
-      yMin: -132.0,
+      name: "Workers' City",
+      german: "Arbeiterstadt",
+      yMin: -115.0,
       yMax: -72.0,
-      datumY: -97.5,
+      datumY: -95.0,
       minClearanceM: 6.0,
       color: "#9484c4",
       fill: "rgba(148, 132, 196, 0.18)",
-      desc: "Subterranean Workers' City 12-block tenement plaza (-97.5 m), Flood Escape Shaft, and ancient candlelit Catacombs (-126 m).",
+      desc: "Subterranean Workers' City brutalist tenement crypt (-95 m), massive S3 support piers, Shift-Change Plaza with Alarm Gong & 10-Hour Clock.",
+    },
+    {
+      id: "S0",
+      roman: "0",
+      name: "The Catacombs",
+      german: "Die Katakomben",
+      yMin: -145.0,
+      yMax: -120.0,
+      datumY: -135.0,
+      minClearanceM: 5.0,
+      color: "#7f6ba8",
+      fill: "rgba(127, 107, 168, 0.20)",
+      desc: "Ancient vaulted stone ossuary tunnels (-135 m, r=180–480 m) beneath the Old Quarter leading to Maria's candlelit Chapel & flood spillway.",
     },
   ]);
 
@@ -948,6 +961,159 @@
     BABEL_APEX_Y: 525,
   });
 
+  // Three canonical concentric ring roads around Babel (0, -260)
+  const RING_ROADS = Object.freeze([220, 520, 880]);
+
+  // Explicit 2D Masterplan polar district zones (theta = 0 deg North (-Z), clockwise: 90 E (+X), 180 S (+Z), 270 W (-X))
+  const DISTRICTS = Object.freeze([
+    {
+      id: "babel_plaza",
+      name: "New Tower of Babel & Plaza Collar",
+      shortName: "Babel Plaza",
+      stratum: "S5",
+      strata: ["S3", "S4", "S5"],
+      rMin: 0,
+      rMax: 220,
+      aStartDeg: 0,
+      aEndDeg: 360,
+      color: "#e6c675",
+      fill: "rgba(230, 198, 117, 0.14)",
+      carveRing2: true,
+    },
+    {
+      id: "grand_canyon",
+      name: "Grand Canyon Spine (South)",
+      shortName: "Grand Canyon",
+      stratum: "S4",
+      strata: ["S3", "S4"],
+      rMin: 220,
+      rMax: 1050,
+      aStartDeg: 165,
+      aEndDeg: 195,
+      color: "#7eb6d9",
+      fill: "rgba(126, 182, 217, 0.12)",
+      carveRing2: true,
+    },
+    {
+      id: "club_of_the_sons",
+      name: "Club of the Sons · Stadium & Eternal Gardens (North)",
+      shortName: "Club of the Sons · Eternal Gardens",
+      stratum: "S4",
+      strata: ["S3", "S4"],
+      rMin: 280,
+      rMax: 760,
+      aStartDeg: 330,
+      aEndDeg: 45, // wraps across 0 deg North
+      terraceY: 45.0,
+      color: "#7ec896",
+      fill: "rgba(126, 200, 150, 0.16)",
+      carveRing2: true,
+    },
+    {
+      id: "old_quarter",
+      name: "Old Quarter · Gothic Cathedral & Rotwang's House (West)",
+      shortName: "Old Quarter · Cathedral",
+      stratum: "S3",
+      strata: ["S3"],
+      rMin: 260,
+      rMax: 680,
+      aStartDeg: 230,
+      aEndDeg: 305,
+      color: "#d6a46c",
+      fill: "rgba(214, 164, 108, 0.16)",
+      carveRing2: true,
+    },
+    {
+      id: "yoshiwara_quarter",
+      name: "Yoshiwara Pleasure District (East)",
+      shortName: "Yoshiwara Quarter",
+      stratum: "S3",
+      strata: ["S3", "S4"],
+      rMin: 260,
+      rMax: 640,
+      aStartDeg: 65,
+      aEndDeg: 130,
+      color: "#d97b9b",
+      fill: "rgba(217, 123, 155, 0.16)",
+      carveRing2: true,
+    },
+    {
+      id: "s2_machine_halls",
+      name: "S2 Machine Halls · Heart Machine & 10-Hour Clock",
+      shortName: "S2 Machine Halls",
+      stratum: "S2",
+      strata: ["S2"],
+      rMin: 0,
+      rMax: 360,
+      aStartDeg: 0,
+      aEndDeg: 360,
+      datumY: -40.0,
+      color: "#d97b54",
+      fill: "rgba(217, 123, 84, 0.15)",
+      carveRing2: false,
+    },
+    {
+      id: "s1_workers_city",
+      name: "S1 Workers' City Crypt & Shift Plaza",
+      shortName: "S1 Workers' City",
+      stratum: "S1",
+      strata: ["S1"],
+      rMin: 0,
+      rMax: 420,
+      aStartDeg: 0,
+      aEndDeg: 360,
+      datumY: -95.0,
+      color: "#9484c4",
+      fill: "rgba(148, 132, 196, 0.15)",
+      carveRing2: false,
+    },
+    {
+      id: "s0_catacombs",
+      name: "S0 The Catacombs & Maria's Chapel",
+      shortName: "S0 Catacombs",
+      stratum: "S0",
+      strata: ["S0"],
+      rMin: 180,
+      rMax: 480,
+      aStartDeg: 220,
+      aEndDeg: 315,
+      datumY: -135.0,
+      color: "#7f6ba8",
+      fill: "rgba(127, 107, 168, 0.18)",
+      carveRing2: false,
+    },
+  ]);
+
+  function angleDegFromBabel(x, z) {
+    const dx = x - 0;
+    const dz = z - (-260);
+    return ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+  }
+
+  function angleInArcDeg(deg, startDeg, endDeg, padDeg = 0) {
+    if (endDeg - startDeg >= 360) return true;
+    const s = (startDeg - padDeg + 360) % 360;
+    const e = (endDeg + padDeg + 360) % 360;
+    if (s <= e) return deg >= s && deg <= e;
+    return deg >= s || deg <= e; // wraps across 0 deg North
+  }
+
+  function isInCarvedDistrict(x, z, padM = 0) {
+    const dx = x - 0;
+    const dz = z - (-260);
+    const r = Math.hypot(dx, dz);
+    const deg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+    const padDeg = r > 20 ? (padM / r) * (180 / Math.PI) : 0;
+    for (let i = 0; i < DISTRICTS.length; i++) {
+      const d = DISTRICTS[i];
+      if (!d.carveRing2) continue;
+      if (r >= Math.max(0, d.rMin - padM) && r <= d.rMax + padM && angleInArcDeg(deg, d.aStartDeg, d.aEndDeg, padDeg)) {
+        return d.id;
+      }
+    }
+    return null;
+  }
+
   // Closed transit loops & arterial corridors (all loops mathematically closed: pts[0] === pts[n-1]).
   // Adhesion rail grades strictly <= 4.5%; ordinary road grades strictly <= 10.0%.
   const TRANSIT_CORRIDORS = Object.freeze([
@@ -1275,6 +1441,51 @@
       stops: [-97.5, -44, 0.8],
       strata: ["S1", "S2", "S3"],
     },
+    // 4 Continuous Masterplan Express Lift Shafts (LIFT_A -> LIFT_D)
+    {
+      id: "LIFT_A",
+      label: "LIFT A",
+      name: "LIFT A · Babel Core Express (S1 ↔ S2 ↔ S3 Plinth ↔ S5 Bunker)",
+      x: 0,
+      z: -218,
+      yMin: -95,
+      yMax: 380,
+      stops: [-95, -40, 0, 78, 340, 380],
+      strata: ["S1", "S2", "S3", "S5"],
+    },
+    {
+      id: "LIFT_B",
+      label: "LIFT B",
+      name: "LIFT B · Club of the Sons Express (S4 Eternal Gardens ↔ S2 Machine Halls)",
+      x: 36,
+      z: -640,
+      yMin: -40,
+      yMax: 45,
+      stops: [-40, 0, 45],
+      strata: ["S2", "S3", "S4"],
+    },
+    {
+      id: "LIFT_C",
+      label: "LIFT C",
+      name: "LIFT C · Cathedral / Workers' Escape (S0 Catacombs ↔ S1 Workers ↔ S3 Old Quarter)",
+      x: -380,
+      z: -240,
+      yMin: -135,
+      yMax: 0,
+      stops: [-135, -95, 0],
+      strata: ["S0", "S1", "S3"],
+    },
+    {
+      id: "LIFT_D",
+      label: "LIFT D",
+      name: "LIFT D · Yoshiwara / Industrial Express (S2 East Dynamos ↔ S3 Yoshiwara)",
+      x: 390,
+      z: -225,
+      yMin: -40,
+      yMax: 0,
+      stops: [-40, 0],
+      strata: ["S2", "S3"],
+    },
   ]);
 
   // Helper to compute horizontal FOV (deg) from vertical FOV (deg) and 1.33:1 aspect.
@@ -1541,9 +1752,13 @@
   }
 
   const METROPOLIS_CONTRACT = Object.freeze({
-    version: "4.0.0-gate2",
+    version: "4.0.0-masterplan",
     scale: SCALE,
     babelClearance: BABEL_CLEARANCE,
+    ringRoads: RING_ROADS,
+    districts: DISTRICTS,
+    angleDegFromBabel,
+    isInCarvedDistrict,
     strata: STRATA,
     parcels: PARCELS,
     portals: PORTALS,

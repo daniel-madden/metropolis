@@ -594,12 +594,18 @@
     return -Infinity;
   }
 
-  // Continuous S3 Plaza Collar & Radial Ground Height (Zero Moat / Zero VOID_FALL)
+  // Continuous S3 Plaza Collar, North S4 Terrace (+45 m), and Stacked S2/S1/S0 Floors
   const babelForGround = C.parcels.find((p) => p.id === "babel_tower");
   const babelGX = babelForGround ? babelForGround.x : 0;
   const babelGZ = babelForGround ? babelForGround.z : -260;
   const BC_G = C.babelClearance || { BABEL_BASE_R: 165, BABEL_BUTTRESS_R: 215, BABEL_PLAZA_R: 220 };
   function getContinuousS3Ground(x, z) {
+    // North Club of the Sons & Eternal Gardens S4 Terrace (+45 m) & grand staircase (-398 -> -450)
+    if (x >= -103 && x <= 187 && z >= -780 && z <= -450) return 45.0;
+    if (x >= 12 && x <= 60 && z > -450 && z <= -396) {
+      const f = Math.max(0, Math.min(1, (-396 - z) / 54.0));
+      return f * 45.0;
+    }
     const r = Math.hypot(x - babelGX, z - babelGZ);
     if (r <= BC_G.BABEL_BASE_R - 19) return 78.0;
     if (r <= BC_G.BABEL_BASE_R - 8)  return 60.0;
@@ -609,6 +615,15 @@
     if (r <= BC_G.BABEL_PLAZA_R)     return 0.35;
     return 0.0; // Guaranteed solid S3 pavement across the entire radial city
   }
+
+  function getSubterraneanFloor(x, z, refY) {
+    const r = Math.hypot(x - babelGX, z - babelGZ);
+    if (refY < -118.0 && x >= -425 && x <= -265 && z >= -295 && z <= -185) return -135.0; // S0 Catacombs
+    if (refY < -72.0 && r <= 440.0) return -95.0;  // S1 Workers' City
+    if (refY < -14.0 && r <= 430.0) return -40.0;  // S2 Machine Halls
+    return -Infinity;
+  }
+
   globalThis.worldAPI = Object.assign(globalThis.worldAPI || {}, {
     getGroundHeight: getContinuousS3Ground,
   });
@@ -623,6 +638,9 @@
     if (feetY >= -4.0) {
       const s3g = getContinuousS3Ground(x, z);
       if (s3g <= stepMax && s3g > best) best = s3g;
+    } else {
+      const subY = getSubterraneanFloor(x, z, feetY);
+      if (subY <= stepMax && subY > best) best = subY;
     }
     return best;
   }
@@ -641,6 +659,9 @@
     if (upper >= -4.0) {
       const s3g = getContinuousS3Ground(x, z);
       if (s3g <= upper && s3g >= lower && s3g > best) best = s3g;
+    } else {
+      const subY = getSubterraneanFloor(x, z, upper);
+      if (subY <= upper && subY >= lower && subY > best) best = subY;
     }
     return best;
   }

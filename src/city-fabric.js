@@ -56,11 +56,11 @@
   const ring3Blocks = []; // { x, z, w, d, h }
   let built = false;
 
-  // Concentric avenues driven by METROPOLIS_CONTRACT.babelClearance (INNER_SKYLINE_R = 235 m)
+  // Concentric avenues driven by METROPOLIS_CONTRACT (including canonical 220, 520, 880 m ring roads)
   const BC = C.babelClearance || { BABEL_PLAZA_R: 220, INNER_SKYLINE_R: 235 };
   const PLAZA_R = BC.BABEL_PLAZA_R;
   const INNER_SKYLINE_R = BC.INNER_SKYLINE_R;
-  const RING2_RADII = [PLAZA_R, 322, 422, 530, 646, 774, 912, 988];
+  const RING2_RADII = [PLAZA_R, 360, 520, 690, 880, 990];
   const SPOKE_COUNT = 12;
   const ROAD_HALF_W = 8.0;
   const CURB_INSET = 2.5; // Sidewalk/curb buffer outside building wall (total 10.5 m from road centerline)
@@ -168,6 +168,7 @@
   function emitPartyWallLot(K, wx, wz, rotY, lw, ld, lotH, col, hasSignBand) {
     const { PAL, addBox } = K;
     const lotR = Math.hypot(lw, ld) * 0.5;
+    if (C.isInCarvedDistrict && C.isInCarvedDistrict(wx, wz, lotR + 2.0)) return false;
     if (!isLotClearOfRing1(wx, wz, lotR)) return false;
     if (boxIntersectsAnyRing2Road(wx, wz, lw, ld, rotY)) return false;
 
@@ -457,8 +458,10 @@
     for (const b of ring2Blocks) {
       if (b.hasCortile) cortileCount++;
     }
+    let districtViolations = 0;
     for (const lot of ring2Lots) {
       const lotR = Math.hypot(lot.w, lot.d) * 0.5;
+      if (C.isInCarvedDistrict && C.isInCarvedDistrict(lot.x, lot.z, 0)) districtViolations++;
       for (const p of ring1Parcels) {
         if (p.shape === "circle" || p.shape === "star5") {
           if (Math.hypot(lot.x - p.x, lot.z - p.z) < p.r + lotR) parcelOverlaps++;
@@ -484,7 +487,7 @@
     }
 
     return {
-      ok: parcelOverlaps === 0 && corridorViolations === 0 && roadIntersections === 0,
+      ok: parcelOverlaps === 0 && corridorViolations === 0 && roadIntersections === 0 && districtViolations === 0,
       ring2BlockCount: ring2Blocks.length,
       ring2CortileBlocks: cortileCount,
       ring2PartyWallLots: ring2Lots.length,
@@ -492,6 +495,7 @@
       parcelOverlaps,
       corridorViolations,
       ring2RoadIntersections: roadIntersections,
+      districtViolations,
     };
   }
 
