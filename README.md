@@ -10,11 +10,11 @@ An independent, offline, zero-dependency 3D reconstruction of Fritz Lang's 1927 
 
 ---
 
-## v4.0 Clean-Sheet Studio Rebuild (Active Pipeline)
+## v4.0 Unified Studio-Pipeline Build (Current Default)
 
-**Playable Single-File Deliverable:** [`dist/metropolis-v4.html`](dist/metropolis-v4.html) *(323 KB · offline, zero dependencies · compiled from modular `src/` via `python3 tools/build_v4.py`)*
+**Playable Single-File Deliverable:** root [`index.html`](index.html) *(exact copy of [`dist/metropolis-v4.html`](dist/metropolis-v4.html) · 323 KB · offline, zero dependencies · compiled from modular `src/` via `python3 tools/build_v4.py`)*
 
-Built cleanly from the ground up through a gated **2D → 2.5D → 3D** production pipeline, unifying the monumental scale and Tower of Babel presence of `codex-v3.3` with the 5-stratum discipline, visual modes, and Criterion-style UI/dossiers of `antigravity-v3.3` (both v3.3 donors remain untouched under `candidates/`):
+Built cleanly from the ground up through a gated **2D → 2.5D → 3D** studio pipeline, unifying the monumental scale and Tower of Babel presence of `codex-v3.3` with the 5-stratum discipline, visual modes, and Criterion-style UI/dossiers of `antigravity-v3.3` (both v3.3 donors remain untouched in the archive under `candidates/`):
 
 | `GC-01` Grand Canyon · Day (`Tinted 1927`) | `GC-01` Grand Canyon · Metropolis Night | `GC-03` Babel `+340 m` Star Deck · Night |
 | :---: | :---: | :---: |
@@ -38,27 +38,17 @@ python3 tools/verify_v4_step8.py
 
 ---
 
-## Two Active v3.3 Donor Candidates (Read-Only Reference)
+## Archived v3.3 Donor Candidates (Read-Only Reference)
 
-Development recently branched across multiple AI collaborators (**Codex**, **Antigravity**, and **Claude**). Both v3.3 candidates are preserved untouched as read-only reference donors while all 27 earlier and parallel builds remain archived in [`releases/`](releases/README.md):
+Prior to the v4.0 unified studio-pipeline rebuild, development branched across multiple AI collaborators (**Codex**, **Antigravity**, and **Claude**). Both v3.3 donor candidates are preserved untouched as read-only reference archives under `candidates/`, while all 27 earlier and parallel builds remain archived in [`releases/`](releases/README.md):
 
-| Candidate A — 1st Favorite (**Codex**) | Candidate B — 2nd Favorite (**Antigravity**) |
+| Donor Candidate A (**Codex**) | Donor Candidate B (**Antigravity**) |
 | :---: | :---: |
 | ![Codex Candidate](screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg) | ![Antigravity Candidate](screenshots/evolution/09-candidate-antigravity-v3.3.jpg) |
-| **[`candidates/codex-v3.3-grand-canyon.html`](candidates/codex-v3.3-grand-canyon.html)** *(421 KB · also root [`index.html`](index.html))* | **[`candidates/antigravity-v3.3-first-person.html`](candidates/antigravity-v3.3-first-person.html)** *(178 KB)* |
-| **Massive, atmospheric living city** built to aimlessly meander through: 283,771 static instances, all 20 original film interiors, 8 driveable 1920s cars, elevated/trench/cable railways, 16 lifts, scheduled citizens/traffic/aircraft, and the Grand Canyon study. *(Location fidelity still needs work, but the scale and atmosphere are the foundation.)* | **Clean-sheet outside test** that unlocked a far better **UI, menu hierarchy, architectural dossiers, and information/systems management**—plus five walkable vertical strata, Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy modes, weather, 1.33:1 photo capture, and an in-game Provenance Ledger. |
+| **[`candidates/codex-v3.3-grand-canyon.html`](candidates/codex-v3.3-grand-canyon.html)** *(421 KB · preserved untouched)* | **[`candidates/antigravity-v3.3-first-person.html`](candidates/antigravity-v3.3-first-person.html)** *(178 KB · preserved untouched)* |
+| **Massive, atmospheric living city** built to aimlessly meander through: 283,771 static instances, all 20 original film interiors, 8 driveable 1920s cars, elevated/trench/cable railways, 16 lifts, scheduled citizens/traffic/aircraft, and the Grand Canyon study. | **Clean-sheet outside test** that established the **UI, menu hierarchy, architectural dossiers, and information/systems management**—plus five walkable vertical strata, Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy modes, weather, 1.33:1 photo capture, and an in-game Provenance Ledger. |
 
-*Neither candidate is a finished 1:1 film reconstruction yet—both remain active works in progress measured against the binding [`RECONSTRUCTION.md`](RECONSTRUCTION.md) gates.*
-
-### Plan to Merge Both Candidates into One
-
-The next milestone uses **Candidate A (Codex)** as the primary world foundation and brings over **Candidate B's (Antigravity's)** superior interface and information architecture into **one unified single-file HTML city**:
-
-1. **Keep the Massive, Atmospheric World (Candidate A — Codex):** Preserve the full 283k-instance city you can get lost in—all 20 film interiors, 8 driveable automobiles, multi-modal transit, 24-hour schedules, Canvas 2D fallback, and metre-scale clearance/grade diagnostics—while continuing to tighten location fidelity against the film.
-2. **Port the Better UI, Menus & Information Systems (from Candidate B — Antigravity):** Adopt Antigravity's cleaner HUD, architectural dossiers, menu structure, information/systems organization, Provenance Ledger, and film-derived visual modes (Nitrate B&W, Tinted 1927, Kettelhut Ink, Stratigraphy).
-3. **GC-01 Opening & Whole-City Verification:** Reconcile the opening Grand Canyon / Babel vista against calibrated film references, clear remaining legacy collision conflicts, and archive both standalone candidates once the merged build passes release gates.
-
-Read the full side-by-side comparison and roadmap in **[`candidates/README.md`](candidates/README.md)**.
+Read the original side-by-side comparison and historical merge rationale in **[`candidates/README.md`](candidates/README.md)**.
 
 ---
 
@@ -80,7 +70,7 @@ Read the complete screenshot-by-screenshot chronicle in **[`docs/EVOLUTION.md`](
 
 ## How to Play
 
-Download either candidate HTML file—or root [`index.html`](index.html)—and open it directly in any modern desktop browser with WebGL enabled. No build step, server, package manager, or internet connection is required.
+Download root [`index.html`](index.html) (or [`dist/metropolis-v4.html`](dist/metropolis-v4.html)) and open it directly in any modern desktop browser with WebGL 2 enabled. No build step, server, package manager, or internet connection is required.
 
 | Key | Action |
 | --- | --- |
@@ -103,17 +93,17 @@ The root directory is intentionally kept light and organized:
 
 ```text
 .
-├── index.html             # Default playable root entry point (Codex Grand Canyon candidate)
-├── dist/metropolis-v4.html# Compiled v4.0 Clean-Sheet Studio Rebuild (single offline HTML)
+├── index.html             # Default playable root entry point (v4.0 unified studio-pipeline build)
+├── dist/metropolis-v4.html# Compiled v4.0 single-file offline deliverable (identical to index.html)
 ├── src/                   # Modular v4.0 department sources (contract, atlas, kits, babel, fabric, lookdev, sim, audio, ui)
-├── README.md              # Project overview, v4.0 rebuild, active candidates & visual evolution
+├── README.md              # Project overview, v4.0 unified build, archived donors & visual evolution
 ├── RECONSTRUCTION.md      # Binding film-derived reconstruction standard & acceptance gates
 ├── AGENTS.md              # Repository, v4.0 pipeline, and contributor rules
 ├── LICENSE                # Apache-2.0 license
-├── candidates/            # Read-only v3.3 donor candidates + merge plan
+├── candidates/            # Preserved read-only v3.3 donor candidates (Codex & Antigravity)
 ├── releases/              # All 27 archived HTML builds organized by originating AI (Codex / Antigravity / Claude)
 ├── docs/                  # Evolution narrative (EVOLUTION.md), CHANGELOG.md, CIVIL-SURVEY.md
-├── screenshots/           # Evolution gallery, Civil Survey captures, and v4.0 gate captures
+├── screenshots/           # Evolution gallery, Civil Survey captures, and v4.0 gate/final captures
 ├── world/                 # Canonical 3.0 recovered world baseline, clearance register & CANYON.md
 └── tools/                 # v4.0 builder (build_v4.py) & Playwright verification/regression scripts
 ```
