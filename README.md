@@ -12,19 +12,19 @@ An offline, zero-dependency WebGL 2 architectural reconstruction of Fritz Lang's
 
 - **Five Walkable Vertical Strata (`S1`–`S5`):** Continuous metric traversal (`1 unit = 1 m`) from the subterranean Workers' City crypt & Catacombs (`-132 m`) and Heart Machine Halls (`-48 m`), up through the Grand Boulevard & historical enclaves (`0 m`) and Hochbahn skybridges, to the New Tower of Babel (`+632 m`) via 9 express lift shafts.
 - **Polar-Wedge Radial Megalopolis:** 34 canonical Ring 1 Hero Core parcels fused with 220 Florence-style polar-wedge perimeter blocks (`3,542` zero-lot-line party-wall lots with internal *cortile* light-wells, `0` road intersections) and 1,128 outer horizon blocks climbing gently toward Babel, plus tactile `S3` civil streetscapes and hard physical colliders.
-- **1927 Silent-Film Presentation:** Launches in high-contrast silver-gelatin **`Nitrate B&W`** (with `Kettelhut Ink`, `Stratigraphy`, and `Tinted 1927` selectable live), paired with volumetric searchlights, world-space incandescent night windows, stratum-aware procedural Web Audio, and `1.33:1` Academy Photo Mode.
+- **1927 Silent-Film Presentation & Live Weather:** Launches in high-contrast silver-gelatin **`Nitrate B&W`** (with `Kettelhut Ink`, `Stratigraphy`, and `Tinted 1927` selectable live), featuring a 100% procedural sky dome with rolling FBM clouds, visible Sun corona and phased Moon disc, analytic Babel sundial shadows, live **`Clear` / `Overcast` / `Rain` / `Snow`** weather (`R`, automatically culled underground in `S1`/`S2`), volumetric searchlights, procedural Web Audio, and `1.33:1` Academy Photo Mode.
 
 ---
 
 ## Gallery
 
-| Night Skyline & Sweeping Searchlights | Radial City Profile & Fog-Blended Zeppelins |
+| Night Skyline & Sweeping Searchlights | Phased Moon, Clouds & Babel Crown |
 | :---: | :---: |
-| ![Night Skyline](screenshots/v4/02-night-skyline-searchlights.png) | ![Radial Profile](screenshots/v4/03-conical-city-profile.png) |
+| ![Night Skyline](screenshots/v4/02-night-skyline-searchlights.png) | ![Night Moon Phase](screenshots/v4-weather/03-night-moon-phase.png) |
 
-| Aerial Polar-Wedge Honeycomb | `S1` Workers' City Crypt & Alarm Gong |
+| `S3` Night Rain & Wet-Asphalt Reflections | Aerial Polar-Wedge Honeycomb |
 | :---: | :---: |
-| ![Aerial Honeycomb](screenshots/v4/08-aerial-radial-honeycomb.png) | ![Workers City Crypt](screenshots/v4/07-workers-city-crypt.png) |
+| ![Street Rain Night](screenshots/v4-weather/04-street-rain-night.png) | ![Aerial Honeycomb](screenshots/v4/08-aerial-radial-honeycomb.png) |
 
 ---
 
@@ -37,16 +37,16 @@ Download and open [`index.html`](index.html) directly in any modern desktop brow
 | `WASD` / Mouse | Move / drive · First-person look (`Shift` slow/handbrake, `Space` jump, `Tab` driving cam) |
 | `E` / `Q` | Enter/exit 1920s motorcars, board trains, or ride express lifts up/down (`S1`–`S5`) |
 | `1` – `8` | Snap to calibrated `1.33:1` Golden Cameras (`GC-01` – `GC-08`) |
-| `G` / `T` | Cycle Visual Mode (`Nitrate B&W`, `Kettelhut Ink`, `Stratigraphy`, `Tinted 1927`) · Time of Day (`Y` Weather, `U` Audio) |
+| `G` / `T` / `R` | Cycle Visual Mode · Time of Day · Live Weather (`Clear`, `Overcast`, `Rain`, `Snow` · `U` Audio) |
 | `M` / `P` | Toggle Live 2D Spatial Atlas · `1.33:1` Academy Photo Mode (HUD-free PNG export) |
 
 ---
 
 ## Technical Architecture
 
-- **WebGL 2 Instanced Renderer:** Renders `32,549` architectural and simulation instances (`31,908` static + `641` dynamic) in **5** static base / **8** total GPU draw calls using zero-GC pre-allocated typed arrays, swept vertical anti-tunneling collision, and exact polar-wedge colliders.
-- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by a pure-data `src/world-contract.js` single source of truth) compile via zero-dependency `python3 tools/build_v4.py` into a single ~368 KB offline deliverable (`dist/metropolis-v4.html` → `index.html`).
-- **Automated Playwright Verification:** Headless Chromium suites (`tools/capture_v4_gallery.py`, `tools/verify_v4_partywall.py`, `tools/verify_v4_ground_and_crypt.py`) assert `0` console/page errors, `0` road/parcel overlaps, full `S1 → S5` lift traversal, and `10/10` HUD-free `1280×960` stills.
+- **WebGL 2 Instanced Renderer:** Renders `32,549` architectural and simulation instances (`31,908` static + `641` dynamic) in **5** static base / **8** total GPU draw calls using zero-GC pre-allocated typed arrays, procedural sky/cloud/celestial shaders, analytic Babel shadows, and exact polar-wedge colliders.
+- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by a pure-data `src/world-contract.js` single source of truth) compile via zero-dependency `python3 tools/build_v4.py` into a single ~386 KB offline deliverable (`dist/metropolis-v4.html` → `index.html`).
+- **Automated Playwright Verification:** Headless Chromium suites (`tools/capture_v4_gallery.py`, `tools/capture_v4_weather.py`, `tools/verify_v4_partywall.py`, `tools/verify_v4_ground_and_crypt.py`) assert `0` console/page errors, `0` road/parcel overlaps, underground weather culling, and HUD-free `1280×960` stills.
 
 ---
 

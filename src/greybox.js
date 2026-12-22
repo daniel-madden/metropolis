@@ -959,7 +959,7 @@
       globalThis.METROPOLIS_LOOKDEV?.cycleVisualMode();
     } else if (code === "KeyT") {
       globalThis.METROPOLIS_LOOKDEV?.cycleTimeOfDay();
-    } else if (code === "KeyY") {
+    } else if (code === "KeyR" || code === "KeyY") {
       globalThis.METROPOLIS_LOOKDEV?.cycleWeather();
     } else if (code === "KeyU") {
       globalThis.METROPOLIS_AUDIO?.toggleMute();

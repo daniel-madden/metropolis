@@ -218,7 +218,7 @@
     } else if (tab === "atmosphere") {
       const modes = ["Tinted 1927", "Nitrate B&W", "Kettelhut Ink", "Stratigraphy"];
       const times = ["High Noon", "Dawn", "Dusk", "Metropolis Night"];
-      const weathers = ["Clear", "Heavy Fog", "Rain", "Snow"];
+      const weathers = ["Clear", "Overcast", "Rain", "Snow"];
       elPauseContent.innerHTML = `
         <h3>Film Visual Mode (G)</h3>
         <div class="ui-chip-wrap">
@@ -228,7 +228,7 @@
         <div class="ui-chip-wrap">
           ${times.map((t) => `<button class="ui-chip-btn ${tel.timeOfDay === t ? "active" : ""}" data-tod="${t}">${t}</button>`).join("")}
         </div>
-        <h3>Weather (Y)</h3>
+        <h3>Weather (R)</h3>
         <div class="ui-chip-wrap">
           ${weathers.map((w) => `<button class="ui-chip-btn ${tel.weather === w ? "active" : ""}" data-wx="${w}">${w}</button>`).join("")}
         </div>

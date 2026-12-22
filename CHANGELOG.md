@@ -10,6 +10,12 @@ See [`archive/README.md`](archive/README.md) for the preserved `v3.3` donor buil
 
 Rebuilt from the ground up through a strict gated **2D → 2.5D → 3D** studio pipeline (`src/` → `tools/build_v4.py` → single-file `dist/metropolis-v4.html` / root `index.html`, ~368 KB, zero external dependencies), uniting the monumental living-city scale of `codex-v3.3` with the five-stratum discipline, visual modes, and Criterion-style UI of `antigravity-v3.3`.
 
+### Procedural Sky Dome, Sun/Moon Phases, Babel Sundial Shadow & Live Weather
+- **Procedural 3D Sky Dome & Rolling Clouds (`src/lookdev.js`):** Replaced the flat daytime backdrop with an exact world-space inverse-VP ray sky dome featuring deep zenith-to-horizon gradients, animated 5-octave domain-warped FBM cloud decks with directional silver-lined rims, crisp Sun disc + atmospheric corona (`Dawn`/`High Noon`/`Dusk`), phased Moon disc (`uMoonPhase`) with lunar maria + high-altitude stars (`Metropolis Night`).
+- **Analytic Babel Sundial Shadow (`src/lookdev.js`):** Added a zero-draw-call analytic shadow volume cast by the New Tower of Babel (`(0, -260)`, `+632 m`) along `uSunDir`/`uMoonDir` across the radial city.
+- **Live Weather System (`src/lookdev.js`, `src/greybox.js`, `src/ui-shell.js`):** Added `Clear` → `Overcast` → `Rain` → `Snow` cycled via `R` (or `Y` / HUD pill): `Overcast` thickens cloud cover and mist; `Rain` adds 2,600 instanced slanted rain streaks + wet-asphalt streetlamp/sky reflections on `S3`; `Snow` adds drifting snow flurries + procedural rooftop/cornice snow dusting (`normal.y > 0.78`, `y >= 0`). Precipitation is strictly culled underground (`S1`/`S2` stay dry).
+- **Verified Weather Suite ([`tools/capture_v4_weather.py`](tools/capture_v4_weather.py)):** `0` console/page errors, `rainInS1: false`, `snowInS2: false`, `rainOnS3: true`, `6/6` HUD-free `1280×960` stills in [`screenshots/v4-weather/`](screenshots/v4-weather/).
+
 ### Release Pass — Default `Nitrate B&W` Grading, Conical Polar-Wedge City & Cleanup
 - **Default `Nitrate B&W` Silver-Gelatin Grading (`src/lookdev.js`):** Promoted high-contrast 1927 UFA silver-gelatin monochrome to the default startup visual mode (keeping `Kettelhut Ink`, `Stratigraphy`, and `Tinted 1927` accessible via `G` and the HUD pill), tuned ink shadows, silver highlights, nitrate halation, and fine grain.
 - **Fog-Blended Zeppelins (`src/sim.js`):** Fixed scalar RGB/cavity arguments for circling 1927 rigid dirigibles so they blend smoothly into world-space aerial haze instead of rendering as dark cutouts.
