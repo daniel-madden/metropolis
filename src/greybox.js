@@ -948,11 +948,16 @@
     }
     if (state.viewMode !== "3d") return;
 
-    if (code === "KeyV") {
+    if (code === "ArrowLeft" || code === "ArrowRight" || code === "ArrowUp" || code === "ArrowDown") {
+      e.preventDefault();
+    }
+
+    if (code === "KeyN" || code === "KeyF" || code === "KeyV") {
       state.flyMode = !state.flyMode;
       state.vy = 0;
       state.activeCameraId = null;
-    } else if (code === "KeyF") {
+      syncNoclipBadge();
+    } else if (code === "KeyB") {
       state.matteOn = !state.matteOn;
       syncMatteOverlay();
     } else if (code === "KeyG") {
@@ -982,17 +987,88 @@
     keys[e.code] = false;
   });
 
-  canvas.addEventListener("click", () => {
-    if (state.viewMode === "3d" && document.pointerLockElement !== canvas) {
-      canvas.requestPointerLock?.();
+  window.addEventListener("blur", () => {
+    for (const k in keys) keys[k] = false;
+    isDraggingLook = false;
+  });
+
+  // Standard PC FPS Mouse Look: Pointer Lock + Left-Click Drag Fallback (Trackpads/Sandboxes)
+  const MAX_PITCH = (85 * Math.PI) / 180;
+  let isDraggingLook = false;
+  let lastMouseX = 0;
+  let lastMouseY = 0;
+
+  function syncLookHint() {
+    const el = document.getElementById("look-hint");
+    if (!el) return;
+    const locked = document.pointerLockElement === canvas;
+    el.hidden = locked || state.viewMode !== "3d";
+  }
+
+  state.flySpeed = 55;
+  function syncNoclipBadge() {
+    const el = document.getElementById("noclip-badge");
+    if (!el) return;
+    el.hidden = !state.flyMode || state.viewMode !== "3d";
+    el.textContent = `NOCLIP · ${Math.round(state.flySpeed)} m/s`;
+  }
+
+  canvas.addEventListener("wheel", (e) => {
+    if (state.viewMode !== "3d" || !state.flyMode) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    state.flySpeed = Math.max(10, Math.min(250, state.flySpeed * factor));
+    syncNoclipBadge();
+  }, { passive: false });
+
+  function applyLookDelta(dx, dy, sens) {
+    if (dx === 0 && dy === 0) return;
+    state.activeCameraId = null;
+    state.yaw += dx * sens;
+    state.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, state.pitch - dy * sens));
+  }
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (state.viewMode !== "3d" || e.button !== 0) return;
+    isDraggingLook = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    if (document.pointerLockElement !== canvas) {
+      try {
+        const res = canvas.requestPointerLock?.();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch (_) {
+        // Fallback drag look remains active
+      }
     }
   });
 
-  document.addEventListener("mousemove", (e) => {
-    if (document.pointerLockElement !== canvas || state.viewMode !== "3d") return;
-    state.activeCameraId = null;
-    state.yaw += e.movementX * 0.0022;
-    state.pitch = Math.max(-1.48, Math.min(1.48, state.pitch - e.movementY * 0.0022));
+  window.addEventListener("mouseup", () => {
+    isDraggingLook = false;
+  });
+
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement === canvas) {
+      isDraggingLook = false;
+    }
+    syncLookHint();
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (state.viewMode !== "3d") return;
+    if (document.pointerLockElement === canvas) {
+      applyLookDelta(e.movementX || 0, e.movementY || 0, 0.0022);
+    } else if (isDraggingLook) {
+      let dx = e.clientX - lastMouseX;
+      let dy = e.clientY - lastMouseY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      if (dx === 0 && dy === 0 && (e.movementX || e.movementY)) {
+        dx = e.movementX;
+        dy = e.movementY;
+      }
+      applyLookDelta(dx, dy, 0.0032);
+    }
   });
 
   window.addEventListener("resize", () => {
@@ -1163,19 +1239,52 @@
       return;
     }
 
+    // Arrow-key zero-mouse look fallback
+    const turnYaw = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+    const turnPitch = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+    if (turnYaw !== 0 || turnPitch !== 0) {
+      state.activeCameraId = null;
+      state.yaw += turnYaw * 1.85 * dt;
+      state.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, state.pitch + turnPitch * 1.45 * dt));
+    }
+
     const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
     const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-    const vert = (keys.Space ? 1 : 0) - (keys.KeyC ? 1 : 0);
+    const vert = (keys.Space ? 1 : 0) - (keys.KeyC || keys.ControlLeft ? 1 : 0);
 
     if (fwd !== 0 || strafe !== 0 || (state.flyMode && vert !== 0)) {
       state.activeCameraId = null;
     }
     if (state.activeCameraId) return;
 
-    const speed = state.flyMode
-      ? keys.ShiftLeft || keys.ShiftRight ? 18 : 55
-      : keys.ShiftLeft || keys.ShiftRight ? 3.2 : 10.5;
+    const sprinting = Boolean(keys.ShiftLeft || keys.ShiftRight);
 
+    if (state.flyMode) {
+      const baseFly = state.flySpeed || 55;
+      const flySpd = sprinting ? baseFly * 4.0 : baseFly;
+      const cosP = Math.cos(state.pitch);
+      const sinP = Math.sin(state.pitch);
+      const fx3 = Math.sin(state.yaw) * cosP;
+      const fy3 = sinP;
+      const fz3 = -Math.cos(state.yaw) * cosP;
+      const rx = Math.cos(state.yaw);
+      const rz = Math.sin(state.yaw);
+
+      let dx = fx3 * fwd + rx * strafe;
+      let dy = fy3 * fwd + vert;
+      let dz = fz3 * fwd + rz * strafe;
+      const len3 = Math.hypot(dx, dy, dz);
+      if (len3 > 1e-4) {
+        const sc = (flySpd * dt) / len3;
+        state.x += dx * sc;
+        state.y += dy * sc;
+        state.z += dz * sc;
+      }
+      state.vy = 0;
+      return;
+    }
+
+    const speed = sprinting ? 10.5 * 2.2 : 10.5;
     const fx = Math.sin(state.yaw);
     const fz = -Math.cos(state.yaw);
     const rx = Math.cos(state.yaw);
@@ -1187,13 +1296,6 @@
     if (ml > 1e-4) {
       mx = (mx / ml) * speed * dt;
       mz = (mz / ml) * speed * dt;
-    }
-
-    if (state.flyMode) {
-      state.x += mx;
-      state.z += mz;
-      state.y += vert * speed * dt;
-      return;
     }
 
     // Walking physics + swept vertical collision (zero floor tunneling)
@@ -1706,6 +1808,8 @@
       viewMode: state.viewMode,
       activeCameraId: state.activeCameraId,
       flyMode: state.flyMode,
+      flySpeed: state.flySpeed,
+      vy: state.vy,
       matteOn: state.matteOn,
       drivingCarId: state.drivingCar?.id || null,
       ridingTrainIdx: state.ridingTrainIdx,
@@ -1764,6 +1868,7 @@
       }
       renderFrame(dt);
     },
+    stepPlayer: stepPhysics,
     resolveWalls,
     resolveCarWalls,
     getColliderCounts: () => ({

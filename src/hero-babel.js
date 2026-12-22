@@ -28,66 +28,161 @@
     const lanternY = p.lanternY;    // +563.2 m
     const roofY = p.roofY;          // +632 m
 
+    // Strict 5-fold pentagonal symmetry (72 deg) locked to the +340 m Star Airfield Deck
+    // Star wings point along STAR_ANGLES; recessed elevator flutes sit midway along FLUTE_ANGLES
+    const STAR_ANGLES = [0, 1, 2, 3, 4].map((k) => -Math.PI * 0.5 + (k * TAU) / 5);
+    const FLUTE_ANGLES = [0, 1, 2, 3, 4].map((k) => -Math.PI * 0.5 + ((k + 0.5) * TAU) / 5);
+
     // 1a. Sub-plinth drum down to 0 m + monumental radial podium (+48 m)
     addTaper(x, 0, z, p.r + 10, baseY, PAL.darkStone, 0.78);
     addCyl(x, baseY - 2.0, z, p.r + 6, 2.0, PAL.paleStone, 1.02);
 
-    // 1b. Stepped tapered shaft tiers from +48 m to +555 m (ported from codex-v3.3 rhythm)
+    // 1b. Stepped tapered shaft tiers from +48 m to +557 m (strict 5-fold 72° rhythm)
     const tiers = [
       [baseY, 102, 136],
       [102, 168, 122],
       [168, 236, 108],
       [236, 300, 94],
       [300, starY, 82],
-      [starY, 412, 74],
-      [412, 476, 65],
-      [476, 530, 58],
-      [530, 557, 52],
+      [starY, 428, 73],
+      [428, 492, 63], // Joh Fredersen's Upper Panoptic Window Band (430 -> 490 m)
+      [492, 534, 56],
+      [534, 557, 51],
     ];
 
     for (const [lo, hi, r] of tiers) {
       const hh = hi - lo;
       const topR = r * 0.90;
-      addTaper(x, lo, z, r, hh, PAL.concrete, 0.92);
-      // Horizontal limestone cornice bands at bottom & top of each tier
-      addCyl(x, lo, z, r + 2.2, 2.6, PAL.paleStone, 1.02);
-      addCyl(x, hi - 2.2, z, topR + 2.6, 2.2, PAL.limestone, 1.04);
+      const isPanoptic = lo >= 425 && hi <= 496;
 
-      // 30 fluted vertical ribs + recessed dark window banks around each tier
-      const ribCount = 30;
-      for (let k = 0; k < ribCount; k++) {
-        const a = (k / ribCount) * TAU;
-        const dx = Math.sin(a);
-        const dz = Math.cos(a);
-        // Recessed vertical glazed strip between ribs
-        const midR = (r + topR) * 0.5 + 0.3;
-        addBox(x + dx * midR, lo + 3.0, z + dz * midR, (midR * TAU) / ribCount * 0.62, hh - 6.0, 0.85, PAL.recessGlass, a, 0.56);
-        // Projecting fluted rib
-        if (k % 2 === 0) {
+      addTaper(x, lo, z, r, hh, isPanoptic ? PAL.recessGlass : PAL.concrete, isPanoptic ? 0.56 : 0.92);
+      // Horizontal limestone cornice bands at bottom & top of each tier
+      addCyl(x, lo, z, r + 2.4, 2.6, PAL.paleStone, 1.04);
+      addCyl(x, hi - 2.4, z, topR + 2.8, 2.4, PAL.limestone, 1.06);
+
+      if (isPanoptic) {
+        // 1b-panoptic: Joh Fredersen's immense gridded panoptic window band (430 m -> 490 m)
+        // Horizontal limestone floor-slab spandrels every 6 m + 50 crisp vertical mullions (5x10)
+        for (let fy = lo + 6.0; fy < hi - 3.0; fy += 6.0) {
+          const t = (fy - lo) / hh;
+          const rAt = mix(r, topR, t) + 1.1;
+          addCyl(x, fy, z, rAt, 1.05, PAL.paleStone, 1.04);
+        }
+        const panMuls = 50; // 5 x 10 strict pentagonal rhythm
+        for (let m = 0; m < panMuls; m++) {
+          const a = -Math.PI * 0.5 + (m / panMuls) * TAU;
+          const dx = Math.cos(a);
+          const dz = Math.sin(a);
+          const yaw = Math.atan2(dx, dz);
+          const midR = (r + topR) * 0.5 + 0.55;
+          // Recessed dark panoptic glass pane + crisp vertical steel mullion
+          addBox(x + dx * (midR - 0.3), lo + 2.6, z + dz * (midR - 0.3), (midR * TAU) / panMuls * 0.78, hh - 5.2, 0.8, PAL.recessGlass, yaw, 0.52);
           addBeam(
-            [x + dx * (r + 1.2), lo + 1.5, z + dz * (r + 1.2)],
-            [x + dx * (topR + 1.2), hi - 1.5, z + dz * (topR + 1.2)],
-            2.4,
-            2.8,
+            [x + dx * (r + 1.0), lo + 2.0, z + dz * (r + 1.0)],
+            [x + dx * (topR + 1.0), hi - 2.0, z + dz * (topR + 1.0)],
+            1.15,
+            1.65,
             PAL.paleStone,
-            1.02
+            1.06
           );
+        }
+      } else {
+        // 30 fluted vertical ribs (5 x 6) + recessed dark window banks locked to 72° phase
+        const ribCount = 30;
+        for (let k = 0; k < ribCount; k++) {
+          const a = -Math.PI * 0.5 + (k / ribCount) * TAU;
+          const dx = Math.cos(a);
+          const dz = Math.sin(a);
+          const yaw = Math.atan2(dx, dz);
+          const midR = (r + topR) * 0.5 + 0.3;
+          addBox(x + dx * midR, lo + 3.0, z + dz * midR, (midR * TAU) / ribCount * 0.62, hh - 6.0, 0.85, PAL.recessGlass, yaw, 0.56);
+          if (k % 2 === 0) {
+            addBeam(
+              [x + dx * (r + 1.3), lo + 1.5, z + dz * (r + 1.3)],
+              [x + dx * (topR + 1.3), hi - 1.5, z + dz * (topR + 1.3)],
+              2.3,
+              2.8,
+              PAL.paleStone,
+              1.02
+            );
+          }
         }
       }
 
-      // 10 monumental projecting radial buttress piers (codex-v3.3 signature)
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * TAU;
-        const dx = Math.sin(a);
-        const dz = Math.cos(a);
-        const proj = lo < starY ? 9.5 : 5.5;
-        const midR = (r + topR) * 0.5 + proj * 0.35;
-        addBox(x + dx * midR, lo, z + dz * midR, lo < starY ? 8.5 : 6.2, hh, proj * 1.2, PAL.limestone, a, 0.98);
+      // 5 Primary Monumental Pentagonal Buttress Pylons locked directly to the 5 Star Deck wings (72°)
+      // Plus 10 flanking stepped shoulder ribs at +/- 13° for unmistakable Expressionist silhouette from all 360°
+      for (let k = 0; k < 5; k++) {
+        const a = STAR_ANGLES[k];
+        const dx = Math.cos(a);
+        const dz = Math.sin(a);
+        const yaw = Math.atan2(dx, dz);
+        const proj = lo < starY ? 12.5 : (isPanoptic ? 8.2 : 6.4);
+        const midR = (r + topR) * 0.5 + proj * 0.38;
+        addBox(x + dx * midR, lo, z + dz * midR, lo < starY ? 10.5 : 7.4, hh, proj * 1.25, PAL.limestone, yaw, 1.0);
+
+        // Flanking diagonal Expressionist shoulder fins (+/- 13 deg around each pentagonal spine)
+        for (const sgn of [-1, 1]) {
+          const fa = a + sgn * 0.227;
+          const fdx = Math.cos(fa);
+          const fdz = Math.sin(fa);
+          const fyaw = Math.atan2(fdx, fdz);
+          const fProj = lo < starY ? 7.0 : 4.2;
+          const fMidR = (r + topR) * 0.5 + fProj * 0.32;
+          addBox(x + fdx * fMidR, lo, z + fdz * fMidR, lo < starY ? 4.6 : 3.2, hh, fProj * 1.1, PAL.paleStone, fyaw, 0.96);
+        }
+      }
+    }
+
+    // 1b-elevators: Kettelhut's 5 Exposed Exterior Elevator Batteries in the 5 recessed pentagonal flutes
+    // Runs cleanly from podium (+48 m) up to Star Deck underside (+332 m) along exact tapered shaft profile
+    const elevLoY = baseY + 2.0;
+    const elevHiY = starY - 8.0;
+    const elevLoR = 136.5;
+    const elevHiR = 76.5;
+    for (let k = 0; k < 5; k++) {
+      const a = FLUTE_ANGLES[k];
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      const tx = -dz;
+      const tz = dx;
+      const yaw = Math.atan2(dx, dz);
+
+      // Recessed dark glazed twin-shaft spine & flanking cast-iron vertical guide rails
+      for (const railOff of [-4.6, -0.5, 0.5, 4.6]) {
+        const isOuter = Math.abs(railOff) > 2.0;
+        addBeam(
+          [x + dx * (elevLoR + 2.2) + tx * railOff, elevLoY, z + dz * (elevLoR + 2.2) + tz * railOff],
+          [x + dx * (elevHiR + 2.2) + tx * railOff, elevHiY, z + dz * (elevHiR + 2.2) + tz * railOff],
+          isOuter ? 1.55 : 0.75,
+          isOuter ? 2.6 : 1.4,
+          isOuter ? PAL.paleStone : PAL.steel,
+          isOuter ? 1.04 : 0.88
+        );
+      }
+
+      // Horizontal steel cross-ties & recessed glazing mullions every 16 m + tier transfer landings
+      const tieSteps = 17;
+      for (let j = 0; j <= tieSteps; j++) {
+        const t = j / tieSteps;
+        const ty = mix(elevLoY, elevHiY, t);
+        const tr = mix(elevLoR, elevHiR, t) + 1.8;
+        const isLanding = j % 4 === 0;
+        addBox(
+          x + dx * tr,
+          ty,
+          z + dz * tr,
+          isLanding ? 12.2 : 10.2,
+          isLanding ? 2.4 : 0.85,
+          isLanding ? 4.8 : 2.6,
+          isLanding ? PAL.limestone : PAL.steel,
+          yaw,
+          isLanding ? 1.02 : 0.86
+        );
       }
     }
 
     // 1c. Walkable Five-Pointed Star Airfield Deck at +340 m (r = 118 m)
-    // Supported by 5 sweeping flared brackets under each cantilevered star wing
+    // Supported by 5 sweeping 12-step flared corbel brackets locked to exact 72° STAR_ANGLES
     const deckThick = 6.0;
     addStar(x, starY - deckThick, z, starR, deckThick, PAL.paleStone, 1.06);
     addStar(x, starY - deckThick - 1.8, z, starR - 2.0, 1.8, PAL.darkStone, 0.72);
@@ -95,11 +190,11 @@
     addCyl(x, starY, z, starR * 0.48, 1.1, PAL.limestone, 1.0);
 
     for (let k = 0; k < 5; k++) {
-      const a = -Math.PI * 0.5 + (k * TAU) / 5;
+      const a = STAR_ANGLES[k];
       const dx = Math.cos(a);
       const dz = Math.sin(a);
       const yaw = Math.atan2(dx, dz);
-      // Dramatic 12-step curved underside corbel brackets flaring smoothly from lower shaft to star wing tip
+      // Dramatic 12-step curved underside corbel brackets flaring smoothly from pentagonal buttress to star tip
       const corbelSteps = 12;
       for (let j = 0; j < corbelSteps; j++) {
         const t = (j + 0.5) / corbelSteps;
@@ -115,9 +210,9 @@
     }
 
     // 1d. Upper Five-Pointed Crown Apron (+560 m) & Three-Drum Crown (+563 m → +632 m)
-    // Dramatic 12-step curved underside corbels supporting the upper star crown apron
+    // Dramatic 12-step curved underside corbels locked to exact 72° STAR_ANGLES
     for (let k = 0; k < 5; k++) {
-      const a = -Math.PI * 0.5 + (k * TAU) / 5;
+      const a = STAR_ANGLES[k];
       const dx = Math.cos(a);
       const dz = Math.sin(a);
       const yaw = Math.atan2(dx, dz);
@@ -147,25 +242,35 @@
       for (let fy = lo + 4.2; fy < hi - 2.0; fy += 4.2) {
         addCyl(x, fy, z, r + 0.8, 0.85, PAL.limestone, 0.96);
       }
-      const finCount = 48;
+      // 50 vertical Expressionist crown fins (5 x 10 strict 72° pentagonal symmetry)
+      const finCount = 50;
       for (let j = 0; j < finCount; j++) {
-        const a = (j / finCount) * TAU;
-        addBox(x + Math.sin(a) * r, lo, z + Math.cos(a) * r, 0.95, hh, 2.1, PAL.paleStone, a, 1.02);
+        const a = -Math.PI * 0.5 + (j / finCount) * TAU;
+        const dx = Math.cos(a);
+        const dz = Math.sin(a);
+        const yaw = Math.atan2(dx, dz);
+        const isSpine = j % 10 === 0;
+        addBox(x + dx * r, lo, z + dz * r, isSpine ? 1.85 : 0.95, hh, isSpine ? 3.2 : 2.1, PAL.paleStone, yaw, isSpine ? 1.08 : 1.02);
       }
     }
 
-    // Radial roof skylight seams + 10 converging pinnacle masts to exact roofY (+632 m)
-    for (let k = 0; k < 20; k++) {
-      const a = (k / 20) * TAU;
-      addBox(x + Math.sin(a) * 18, 609.2, z + Math.cos(a) * 18, 0.5, 0.4, 22, PAL.darkStone, a, 0.85);
+    // 25 radial skylight seams (5 x 5) + 10 converging pentagonal cupola ribs (5 x 2) to exact roofY (+632 m)
+    for (let k = 0; k < 25; k++) {
+      const a = -Math.PI * 0.5 + (k / 25) * TAU;
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      const yaw = Math.atan2(dx, dz);
+      addBox(x + dx * 18, 609.2, z + dz * 18, 0.5, 0.4, 22, PAL.darkStone, yaw, 0.85);
     }
     for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * TAU;
+      const a = -Math.PI * 0.5 + (k / 10) * TAU;
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
       addBeam(
-        [x + Math.sin(a) * 22, 609, z + Math.cos(a) * 22],
-        [x + Math.sin(a) * 12, roofY, z + Math.cos(a) * 12],
-        1.4,
-        1.4,
+        [x + dx * 24, 609, z + dz * 24],
+        [x + dx * 12, roofY, z + dz * 12],
+        k % 2 === 0 ? 1.8 : 1.25,
+        k % 2 === 0 ? 1.8 : 1.25,
         PAL.paleStone,
         1.08
       );

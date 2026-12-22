@@ -415,6 +415,9 @@
       e.preventDefault();
       togglePhotoMode();
     } else if (e.code === "Escape") {
+      if (document.pointerLockElement) {
+        return; // Browser releases Pointer Lock cleanly first; next Esc opens Pause Menu
+      }
       if (uiState.photoMode) {
         togglePhotoMode(false);
       } else if (uiState.dossierOpen || uiState.ledgerOpen || uiState.pauseOpen) {

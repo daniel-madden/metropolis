@@ -1,0 +1,5 @@
+# Local QA diffs & Python caches (keep tools/ and tools/baselines/ tracked)
+screenshots/v4-qa/
+__pycache__/
+*.pyc
+.DS_Store

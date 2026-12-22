@@ -535,6 +535,32 @@
         pushBox(zx + fx * 4.0, zy - 5.8, zz + fz * 4.0, 2.8, 2.4, 10.5, zyaw, 0, 0.24, 0.26, 0.30, 0.90);
         pushBox(zx + fx * 4.0, zy - 5.9, zz + fz * 4.0, 2.95, 0.85, 8.2, zyaw, 0, 1.0, 0.86, 0.58, 2.2);
       }
+
+      // 4c. 10 Animated Glowing Exterior Elevator Cars in Babel's 5 Recessed Pentagonal Flutes (72° symmetry)
+      const elevLoY = babel.baseY + 8.0;
+      const elevHiY = babel.starDeckY - 14.0;
+      const elevLoR = 136.5 + 2.5;
+      const elevHiR = 76.5 + 2.5;
+      for (let k = 0; k < 5; k++) {
+        const fa = -Math.PI * 0.5 + ((k + 0.5) * TAU) / 5;
+        const fdx = Math.cos(fa);
+        const fdz = Math.sin(fa);
+        const ftx = -fdz;
+        const ftz = fdx;
+        const fyaw = Math.atan2(fdx, fdz);
+        for (let cab = 0; cab < 2; cab++) {
+          const laneOff = cab === 0 ? -2.55 : 2.55;
+          const phase = simTime * (0.095 + k * 0.008) + k * 1.25 + cab * Math.PI;
+          const u = 0.5 + 0.5 * Math.sin(phase);
+          const cy = elevLoY + (elevHiY - elevLoY) * u;
+          const cr = elevLoR + (elevHiR - elevLoR) * u;
+          const cx = babel.x + fdx * cr + ftx * laneOff;
+          const cz = babel.z + fdz * cr + ftz * laneOff;
+          // Dark bronze cab shell + bright glowing incandescent glass cabin (cavity 2.3)
+          pushBox(cx, cy, cz, 3.2, 6.2, 2.6, fyaw, 0, 0.22, 0.24, 0.28, 0.92);
+          pushBox(cx + fdx * 0.35, cy, cz + fdz * 0.35, 2.65, 4.4, 2.5, fyaw, 0, 1.0, 0.88, 0.62, 2.3);
+        }
+      }
     }
 
     // 5. Scheduled Citizens & Shift-Change Workers
