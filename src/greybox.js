@@ -663,6 +663,30 @@
             nz = pz + (oz / d) * minD;
           }
         }
+      } else if (s.shape === "wedge") {
+        // Exact polar-wedge collider around (s.cx, s.cz) with bounds [rMin..rMax], [a0..a1]
+        const dx = nx - s.cx;
+        const dz = nz - s.cz;
+        const rad = Math.hypot(dx, dz);
+        if (rad > 1e-4 && rad > s.rMin - r && rad < s.rMax + r) {
+          let ang = Math.atan2(dz, dx);
+          if (ang < 0) ang += Math.PI * 2;
+          const padA = r / Math.max(rad, 1);
+          if (ang > s.a0 - padA && ang < s.a1 + padA) {
+            const dIn = rad - (s.rMin - r);
+            const dOut = (s.rMax + r) - rad;
+            const dA0 = (ang - (s.a0 - padA)) * rad;
+            const dA1 = ((s.a1 + padA) - ang) * rad;
+            const m = Math.min(dIn, dOut, dA0, dA1);
+            let nRad = rad, nAng = ang;
+            if (m === dIn) nRad = s.rMin - r;
+            else if (m === dOut) nRad = s.rMax + r;
+            else if (m === dA0) nAng = s.a0 - padA;
+            else nAng = s.a1 + padA;
+            nx = s.cx + Math.cos(nAng) * nRad;
+            nz = s.cz + Math.sin(nAng) * nRad;
+          }
+        }
       } else if (s.shape === "obb") {
         // Transform circle center into OBB local frame (matching ARCH_VS yaw convention)
         const cy = Math.cos(s.rotY);
@@ -1288,17 +1312,32 @@
           topY: 0,
         });
         for (const blk of r2) {
-          wallSolids.push({
-            shape: "obb",
-            x: blk.x,
-            z: blk.z,
-            w: blk.w,
-            d: blk.d,
-            rotY: blk.rotY || 0,
-            y0: 0,
-            y1: blk.h,
-            id: blk.id,
-          });
+          if (blk.rMin != null && blk.rMax != null) {
+            wallSolids.push({
+              shape: "wedge",
+              cx: blk.cx,
+              cz: blk.cz,
+              rMin: blk.rMin,
+              rMax: blk.rMax,
+              a0: blk.a0,
+              a1: blk.a1,
+              y0: 0,
+              y1: blk.h,
+              id: blk.id,
+            });
+          } else {
+            wallSolids.push({
+              shape: "obb",
+              x: blk.x,
+              z: blk.z,
+              w: blk.w,
+              d: blk.d,
+              rotY: blk.rotY || 0,
+              y0: 0,
+              y1: blk.h,
+              id: blk.id,
+            });
+          }
         }
         if (globalThis.METROPOLIS_STREETSCAPE?.getColliders) {
           const sc = globalThis.METROPOLIS_STREETSCAPE.getColliders();

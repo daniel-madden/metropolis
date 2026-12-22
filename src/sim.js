@@ -522,21 +522,18 @@
         const dirS = zi === 0 ? 1 : -1;
         const zyaw = Math.atan2(-Math.sin(ang) * dirS, Math.cos(ang) * dirS);
         const fx = Math.sin(zyaw), fz = Math.cos(zyaw);
-        const hullCol = [0.76, 0.74, 0.70];
-        const finCol = [0.46, 0.44, 0.40];
-        const gonCol = [0.22, 0.24, 0.28];
-        // Streamlined multi-section duralumin dirigible hull (48 m long)
-        pushBox(zx, zy, zz, 9.2, 9.2, 26.0, zyaw, 0, hullCol, 0.98);
-        pushBox(zx + fx * 15.5, zy, zz + fz * 15.5, 6.8, 6.8, 12.0, zyaw, 0, hullCol, 1.02);
-        pushBox(zx - fx * 15.5, zy, zz - fz * 15.5, 6.6, 6.6, 12.0, zyaw, 0, hullCol, 0.94);
-        pushBox(zx + fx * 22.5, zy, zz + fz * 22.5, 3.4, 3.4, 5.2, zyaw, 0, finCol, 1.04);
-        pushBox(zx - fx * 22.5, zy, zz - fz * 22.5, 3.2, 3.2, 5.2, zyaw, 0, finCol, 0.92);
+        // Streamlined multi-section duralumin dirigible hull (48 m long) with full aerial fog blending
+        pushBox(zx, zy, zz, 9.2, 9.2, 26.0, zyaw, 0, 0.78, 0.76, 0.72, 0.98);
+        pushBox(zx + fx * 15.5, zy, zz + fz * 15.5, 6.8, 6.8, 12.0, zyaw, 0, 0.80, 0.78, 0.74, 1.02);
+        pushBox(zx - fx * 15.5, zy, zz - fz * 15.5, 6.6, 6.6, 12.0, zyaw, 0, 0.74, 0.72, 0.68, 0.94);
+        pushBox(zx + fx * 22.5, zy, zz + fz * 22.5, 3.4, 3.4, 5.2, zyaw, 0, 0.56, 0.54, 0.50, 1.04);
+        pushBox(zx - fx * 22.5, zy, zz - fz * 22.5, 3.2, 3.2, 5.2, zyaw, 0, 0.52, 0.50, 0.46, 0.92);
         // Cruciform tail fins
-        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 13.5, 0.75, 7.0, zyaw, 0, finCol, 0.94);
-        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 0.75, 13.5, 7.0, zyaw, 0, finCol, 0.94);
+        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 13.5, 0.75, 7.0, zyaw, 0, 0.54, 0.52, 0.48, 0.94);
+        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 0.75, 13.5, 7.0, zyaw, 0, 0.54, 0.52, 0.48, 0.94);
         // Underslung passenger gondola + warm illuminated cabin windows (cavity 2.2)
-        pushBox(zx + fx * 4.0, zy - 5.8, zz + fz * 4.0, 2.8, 2.4, 10.5, zyaw, 0, gonCol, 0.90);
-        pushBox(zx + fx * 4.0, zy - 5.9, zz + fz * 4.0, 2.95, 0.85, 8.2, zyaw, 0, [1.0, 0.86, 0.58], 2.2);
+        pushBox(zx + fx * 4.0, zy - 5.8, zz + fz * 4.0, 2.8, 2.4, 10.5, zyaw, 0, 0.24, 0.26, 0.30, 0.90);
+        pushBox(zx + fx * 4.0, zy - 5.9, zz + fz * 4.0, 2.95, 0.85, 8.2, zyaw, 0, 1.0, 0.86, 0.58, 2.2);
       }
     }
 

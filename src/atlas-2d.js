@@ -439,21 +439,33 @@
       }
     }
 
-    // Subtle Ring 2 city block footprints beneath Ring 1
-    ctx.fillStyle = "rgba(126, 182, 217, 0.05)";
-    ctx.strokeStyle = "rgba(126, 182, 217, 0.14)";
+    // Subtle Ring 2 polar-wedge city block footprints beneath Ring 1
+    ctx.fillStyle = "rgba(126, 182, 217, 0.055)";
+    ctx.strokeStyle = "rgba(126, 182, 217, 0.16)";
     ctx.lineWidth = 0.65;
     for (const blk of fab.getRing2Blocks()) {
-      const [bx, by] = worldToScreen(blk.x, blk.z);
-      const sw = blk.w * view.pxPerM;
-      const sd = blk.d * view.pxPerM;
-      if (sw < 1.2) continue;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(-blk.rotY);
-      ctx.fillRect(-sw * 0.5, -sd * 0.5, sw, sd);
-      ctx.strokeRect(-sw * 0.5, -sd * 0.5, sw, sd);
-      ctx.restore();
+      if (blk.rMin != null && blk.rMax != null) {
+        const rInPx = blk.rMin * view.pxPerM;
+        const rOutPx = blk.rMax * view.pxPerM;
+        if (rOutPx - rInPx < 1.2) continue;
+        ctx.beginPath();
+        ctx.arc(scx, scz, rOutPx, blk.a0, blk.a1, false);
+        ctx.arc(scx, scz, rInPx, blk.a1, blk.a0, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const [bx, by] = worldToScreen(blk.x, blk.z);
+        const sw = blk.w * view.pxPerM;
+        const sd = blk.d * view.pxPerM;
+        if (sw < 1.2) continue;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(-blk.rotY);
+        ctx.fillRect(-sw * 0.5, -sd * 0.5, sw, sd);
+        ctx.strokeRect(-sw * 0.5, -sd * 0.5, sw, sd);
+        ctx.restore();
+      }
     }
     ctx.restore();
   }

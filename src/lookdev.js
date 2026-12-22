@@ -88,7 +88,7 @@
   ]);
 
   const state = {
-    visualModeIdx: 0, // Default: Tinted 1927
+    visualModeIdx: 1, // Default: Nitrate B&W (1927 silver-gelatin monochrome)
     timeIdx: 0,       // Default: High Noon
     weatherIdx: 0,    // Default: Clear
     animTime: 0,
@@ -192,12 +192,15 @@
         float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.48;
         col *= clamp(vig, 0.66, 1.0);
       } else if (mode == 1) {
-        // 1: NITRATE B&W (High-contrast silver-halide orthochromatic monochrome + subtle grain)
+        // 1: NITRATE B&W (High-contrast 1927 UFA silver-gelatin monochrome: ink blacks, luminous silver highlights, fine grain)
         float lum = clamp(dot(col, vec3(0.26, 0.62, 0.12)), 0.0, 1.0);
-        lum = mix(lum, lum * lum * (3.0 - 2.0 * lum), 0.62);
-        float grain = (hash21(gl_FragCoord.xy + fract(time * 24.0) * 197.0) - 0.5) * 0.042;
-        float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.65;
-        col = mix(vec3(0.024, 0.026, 0.030), vec3(0.97, 0.96, 0.93), clamp(lum + grain, 0.0, 1.0));
+        // Silver-gelatin toe & shoulder S-curve for rich ink shadows and crisp silver highlights
+        float sCurve = lum * lum * (3.0 - 2.0 * lum);
+        lum = mix(lum, sCurve, 0.68);
+        lum = pow(clamp(lum * 1.04 - 0.015, 0.0, 1.0), 1.04);
+        float grain = (hash21(gl_FragCoord.xy + fract(time * 24.0) * 197.0) - 0.5) * 0.036;
+        float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.62;
+        col = mix(vec3(0.018, 0.020, 0.024), vec3(0.985, 0.980, 0.965), clamp(lum + grain, 0.0, 1.0));
         col *= clamp(vig, 0.58, 1.0);
       } else if (mode == 2) {
         // 2: KETTELHUT INK (Architectural charcoal edge detection + archival paper crosshatch)

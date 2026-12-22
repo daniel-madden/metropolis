@@ -50,10 +50,20 @@ SHOTS = [
         "mode": "Tinted 1927",
         "time": "High Noon",
         "weather": "Clear",
-        # Elevated aerial view looking down across solid Florence-style zero-lot-line perimeter blocks & internal light-wells (cortili)
+        # Elevated aerial view looking down across solid Florence-style polar-wedge perimeter blocks & internal light-wells (cortili)
         "pos": [155.0, 395.0, -145.0],
         "target": [445.0, 30.0, -55.0],
         "vFovDeg": 64,
+    },
+    {
+        "file": "04-conical-skyline-profile.png",
+        "mode": "Tinted 1927",
+        "time": "Dawn",
+        "weather": "Clear",
+        # Wide low-horizon silhouette from r ≈ 1,100 m looking back across the gradual uphill skyline toward Babel (+632 m)
+        "pos": [960.0, 210.0, 260.0],
+        "target": [0.0, 275.0, -260.0],
+        "vFovDeg": 58,
     },
 ]
 
@@ -113,13 +123,31 @@ def main() -> int:
                 const tel = globalThis.worldAPI.getTelemetry();
                 const cols = globalThis.METROPOLIS_GREYBOX.getColliderCounts();
 
-                // Verify unified OBB perimeter collider ejects player from center of a Ring 2 cortile block
+                // Verify polar-wedge collider ejects player from center of a Ring 2 cortile block
                 const sampleBlk = globalThis.METROPOLIS_FABRIC.getRing2Blocks().find(b => b.hasCortile);
-                let obbStopped = false;
+                let wedgeStopped = false;
                 if (sampleBlk) {
                     const [rx, rz] = globalThis.METROPOLIS_GREYBOX.resolveWalls(sampleBlk.x, sampleBlk.z, 0.0);
                     const moved = Math.hypot(rx - sampleBlk.x, rz - sampleBlk.z);
-                    obbStopped = moved >= Math.min(sampleBlk.w, sampleBlk.d) * 0.5;
+                    wedgeStopped = moved >= 12.0;
+                }
+
+                // Verify concentric ring avenue (r=514 m, completely outside Ring 1 enclaves) & radial spoke (angle=0) are 100% unobstructed for cars!
+                const [fcx, fcz] = globalThis.METROPOLIS_FABRIC.center;
+                let ringRoadHits = 0;
+                for (let k = 0; k < 72; k++) {
+                    const a = (k / 72) * Math.PI * 2;
+                    const rx = fcx + Math.cos(a) * 514;
+                    const rz = fcz + Math.sin(a) * 514;
+                    const [cx, cz] = globalThis.METROPOLIS_GREYBOX.resolveCarWalls(rx, rz, 0.0);
+                    if (Math.hypot(cx - rx, cz - rz) > 0.05) ringRoadHits++;
+                }
+                let spokeRoadHits = 0;
+                for (let r = 240; r <= 940; r += 25) {
+                    const sx = fcx + r;
+                    const sz = fcz;
+                    const [cx, cz] = globalThis.METROPOLIS_GREYBOX.resolveCarWalls(sx, sz, 0.0);
+                    if (Math.hypot(cx - sx, cz - sz) > 0.05) spokeRoadHits++;
                 }
 
                 const t0 = performance.now();
@@ -135,7 +163,9 @@ def main() -> int:
                     sim,
                     tel,
                     cols,
-                    obbStopped,
+                    wedgeStopped,
+                    ringRoadHits,
+                    spokeRoadHits,
                     avgFrameSubmitMs: Number((simAvgMs + submitMs).toFixed(2)),
                 };
             }"""
@@ -186,8 +216,11 @@ def main() -> int:
         and len(console_errors) == 0
         and metrics["contractOk"]
         and metrics["fabAudit"]["ok"]
+        and metrics["fabAudit"]["ring2RoadIntersections"] == 0
         and metrics["arch"]["drawCalls"] == 5
-        and metrics["obbStopped"]
+        and metrics["wedgeStopped"]
+        and metrics["ringRoadHits"] == 0
+        and metrics["spokeRoadHits"] == 0
         and gc01_railing_ok
         and balcony_lift_ok
         and gc01_framed
@@ -207,7 +240,9 @@ def main() -> int:
             "totalDrawCalls": metrics["tel"]["totalDrawCalls"],
             "buildTimeMs": metrics["arch"]["buildTimeMs"],
             "avgFrameSubmitMs": metrics["avgFrameSubmitMs"],
-            "unifiedObbColliderTest": metrics["obbStopped"],
+            "polarWedgeColliderTest": metrics["wedgeStopped"],
+            "ringRoadDrivableHits": metrics["ringRoadHits"],
+            "spokeRoadDrivableHits": metrics["spokeRoadHits"],
         },
         "regressions": {
             "contractOk": metrics["contractOk"],

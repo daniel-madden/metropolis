@@ -1,127 +1,65 @@
 # METROPOLIS (1927)
 
-**An imagined city. A century-old film. One HTML file.**
+An offline, zero-dependency WebGL 2 architectural reconstruction of Fritz Lang's *Metropolis (1927)* compiled into a single playable HTML file.
 
-> **A historically grounded, spatially faithful, film-derived reconstruction of the city of Metropolis as depicted on screen and in surviving production art.**
+![Grand Canyon & New Tower of Babel — Nitrate B&W](screenshots/v4/01-grand-canyon-babel-day.png)
 
-An independent, offline, zero-dependency 3D reconstruction of Fritz Lang's 1927 film—each playable build lives inside a single self-contained HTML file with procedural WebGL rendering and Web Audio.
-
-**[Binding Reconstruction Standard](RECONSTRUCTION.md)** · **[v4.0 Heroic Film-Still Gallery](screenshots/v4-gallery/GALLERY.md)** · **[Evolution Story & Screenshots](docs/EVOLUTION.md)** · **[Archived Donors](candidates/README.md)** · **[Full Archive by AI](releases/README.md)** · **[Contributor Rules](AGENTS.md)**
+**[Play (`index.html`)](index.html)** · **[Changelog](CHANGELOG.md)** · **[Reconstruction Standard](RECONSTRUCTION.md)** · **[Archive (`archive/`)](archive/README.md)**
 
 ---
 
-## v4.0 Unified Studio-Pipeline Build (Current Default)
+## The City
 
-**Playable Single-File Deliverable:** root [`index.html`](index.html) *(exact copy of [`dist/metropolis-v4.html`](dist/metropolis-v4.html) · 362 KB · offline, zero dependencies · compiled from modular `src/` via `python3 tools/build_v4.py`)*
-
-Built cleanly from the ground up through a gated **2D → 2.5D → 3D** studio pipeline, unifying the monumental scale and Tower of Babel presence of `codex-v3.3` with the 5-stratum discipline, visual modes, and Criterion-style UI/dossiers of `antigravity-v3.3` (both v3.3 donors remain untouched in the archive under `candidates/`):
-
-| `GC-01` Grand Canyon · Day (`Tinted 1927`) | `GC-01` Grand Canyon · Metropolis Night | Florence Perimeter Blocks & Light-Wells |
-| :---: | :---: | :---: |
-| ![v4 GC-01 Day](screenshots/v4-final/GC-01-day-final.png) | ![v4 GC-01 Night](screenshots/v4-final/GC-01-night-final.png) | ![v4 Florence Blocks](screenshots/v4-partywall/03-radial-blocks-aerial.png) |
-
-| `S3` Street Intersection · Night Lamps | `S1` Workers' City Crypt · Alarm Gong | Continuous Grand Canyon Party-Wall |
-| :---: | :---: | :---: |
-| ![v4 Street Night](screenshots/v4-ground-and-crypt/02-street-night-lamps.png) | ![v4 Workers Crypt](screenshots/v4-ground-and-crypt/04-workers-plaza-gong.png) | ![v4 Canyon Party-Wall](screenshots/v4-partywall/01-canyon-wall-perspective.png) |
-
-*Browse all 22 HUD-free `1280×960` (`1.33:1`) film-still comparisons across all 5 vertical strata in **[`screenshots/v4-gallery/GALLERY.md`](screenshots/v4-gallery/GALLERY.md)**.*
-
-- **Single Source of Truth (`src/world-contract.js`):** Pure metric data (`1 unit = 1 m`), 5 vertical strata (`S1` `-132 m` to `S5` `+632 m`), 34 canonical Ring 1 parcels (`0` overlaps), 20 film interior portals, 7 closed transit loops (`<= 8.57%` road grade, `0%` adhesion rail grade), 9 parcel-anchored skybridges, 9 vertical lift shafts (`S1 → S5` including `gc01_balcony_lift` right on the `GC-01` deck), and 8 calibrated `1.33:1` Golden Cameras.
-- **Zero-Lot-Line Florence Perimeter Blocks & 3-Ring Scale (`src/kits-3d.js`, `src/hero-babel.js`, `src/city-fabric.js`):** Zero-GC WebGL 2 instancing (`17,487` static + `641` dynamic = `18,128` instances in **5** base / **8** total draw calls, `27.1 ms` build): Ring 1 Hero Core (true `4.2 m` floor-to-floor fenestration, shoulder-to-shoulder canyon party-wall infill wings, Babel's 12-step star-deck corbels & 48-fin drums) + Ring 2 **142** Florence-style zero-lot-line perimeter blocks with carved internal light-wells (*cortili*) and **1,704** abutting party-wall lots (`0` Ring 1 overlaps, unified OBB colliders) + Ring 3 endless horizon carpet (`1,096` blocks, `r = 980 → 2,400 m`).
-- **Tactile `S3` Streetscape & `S1` Subterranean Crypt (`src/streetscape.js`, `src/kits-3d.js`, `src/greybox.js`):** Raised `+0.18 m` stone sidewalks with chamfered corners, recessed gutters, storm grates, manholes, crosswalks, night-illuminated Art Deco streetlights, 1920s traffic signal towers, stop signs, mailboxes, bins, hydrants, bollards, and storefront canopies—backed by hard physical colliders and car curb enforcement. Below ground, `S1` Workers' City is an enclosed brutalist crypt with coffered ceiling beams, 14 battered concrete piers, 20 slit-window tenements on `5.1 m` alleys under overhead pipes & catwalks, harsh cold damp slate-blue lighting, and thick low-lying damp haze.
-- **Look-Dev, Living City & Audio (`src/lookdev.js`, `src/sim.js`, `src/audio.js`):** 4 silent-film visual modes (**Tinted 1927** with backlit 1927 orthochromatic haze, **Nitrate B&W**, **Kettelhut Ink**, **Stratigraphy**), Time of Day (`T`), Weather (`Y`), sweeping volumetric searchlights, world-space `4.2 m × 3.2 m` incandescent night windows with nitrate halation, articulated Hochbahn/Trench/Machine trains, 4 driveable 1920s motorcars (`E`), circling biplanes & 2 slow-gliding 1927 rigid dirigibles/zeppelins, 112 citizens/workers, kinetic Heart Machine machinery, swept vertical anti-tunneling physics + balcony/skybridge safety railings, and stratum-aware procedural Web Audio (`U`).
-- **Criterion UI Shell & Zero-Overlap 2D Atlas (`src/ui-shell.js`, `src/atlas-2d.js`):** Uncluttered HUD (`F3`/`H` toggles engineering telemetry), Pause Menu (`Esc`), scrollable 5-stratum Architectural Dossiers with one-click *"Visit Landmark"*, Provenance Ledger, live 2D Spatial Atlas (`M`) with zero-overlap zoom-tiered labels & floating blueprint tooltips, and `1.33:1` Academy Photo Mode (`P`) with `1280×960` PNG export.
-
-```sh
-# Rebuild dist/metropolis-v4.html from modular src/
-python3 tools/build_v4.py
-# Run Playwright verification & heroic gallery suites
-python3 tools/verify_v4_step8.py
-python3 tools/verify_v4_ground_and_crypt.py
-python3 tools/verify_v4_partywall.py
-python3 tools/capture_hero_gallery.py
-```
+- **Five Walkable Vertical Strata (`S1`–`S5`):** Continuous metric traversal (`1 unit = 1 m`) from the subterranean Workers' City crypt & Catacombs (`-132 m`) and Heart Machine Halls (`-48 m`), up through the Grand Boulevard & historical enclaves (`0 m`) and Hochbahn skybridges, to the New Tower of Babel (`+632 m`) via 9 express lift shafts.
+- **Polar-Wedge Radial Megalopolis:** 34 canonical Ring 1 Hero Core parcels fused with 220 Florence-style polar-wedge perimeter blocks (`3,542` zero-lot-line party-wall lots with internal *cortile* light-wells, `0` road intersections) and 1,128 outer horizon blocks climbing gently toward Babel, plus tactile `S3` civil streetscapes and hard physical colliders.
+- **1927 Silent-Film Presentation:** Launches in high-contrast silver-gelatin **`Nitrate B&W`** (with `Kettelhut Ink`, `Stratigraphy`, and `Tinted 1927` selectable live), paired with volumetric searchlights, world-space incandescent night windows, stratum-aware procedural Web Audio, and `1.33:1` Academy Photo Mode.
 
 ---
 
-## Archived v3.3 Donor Candidates (Read-Only Reference)
+## Gallery
 
-Prior to the v4.0 unified studio-pipeline rebuild, development branched across multiple AI collaborators (**Codex**, **Antigravity**, and **Claude**). Both v3.3 donor candidates are preserved untouched as read-only reference archives under `candidates/`, while all 27 earlier and parallel builds remain archived in [`releases/`](releases/README.md):
-
-| Donor Candidate A (**Codex**) | Donor Candidate B (**Antigravity**) |
+| Night Skyline & Sweeping Searchlights | Radial City Profile & Fog-Blended Zeppelins |
 | :---: | :---: |
-| ![Codex Candidate](screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg) | ![Antigravity Candidate](screenshots/evolution/09-candidate-antigravity-v3.3.jpg) |
-| **[`candidates/codex-v3.3-grand-canyon.html`](candidates/codex-v3.3-grand-canyon.html)** *(421 KB · preserved untouched)* | **[`candidates/antigravity-v3.3-first-person.html`](candidates/antigravity-v3.3-first-person.html)** *(178 KB · preserved untouched)* |
-| **Massive, atmospheric living city** built to aimlessly meander through: 283,771 static instances, all 20 original film interiors, 8 driveable 1920s cars, elevated/trench/cable railways, 16 lifts, scheduled citizens/traffic/aircraft, and the Grand Canyon study. | **Clean-sheet outside test** that established the **UI, menu hierarchy, architectural dossiers, and information/systems management**—plus five walkable vertical strata, Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy modes, weather, 1.33:1 photo capture, and an in-game Provenance Ledger. |
+| ![Night Skyline](screenshots/v4/02-night-skyline-searchlights.png) | ![Radial Profile](screenshots/v4/03-conical-city-profile.png) |
 
-Read the original side-by-side comparison and historical merge rationale in **[`candidates/README.md`](candidates/README.md)**.
-
----
-
-## Visual Evolution
-
-From a 48 KB silent-film timing prototype (*The Heart Machine*) to a multi-AI architectural reconstruction:
-
-| `v0.1.0` Heart Machine *(Codex · 48 KB)* | `v1.2` Living City *(Codex · 168 KB)* | `v2.0` Vertical City *(Codex · 225 KB)* |
-| :---: | :---: | :---: |
-| ![v0.1.0](screenshots/evolution/01-codex-v0.1.0-heart-machine.jpg) | ![v1.2](screenshots/evolution/03-codex-v1.2-monumental.jpg) | ![v2.0](screenshots/evolution/04-codex-v2.0-vertical-city.jpg) |
-
-| `v2.3` Radial City *(Codex · 287 KB)* | `v2.8` Human Scale *(Codex · 354 KB)* | `v3.2` World Recovery *(Codex · 402 KB)* |
-| :---: | :---: | :---: |
-| ![v2.3](screenshots/evolution/05-codex-v2.3-radial.jpg) | ![v2.8](screenshots/evolution/06-codex-v2.8-human-scale.jpg) | ![v3.2](screenshots/evolution/07-codex-v3.2-world-recovery.jpg) |
-
-Read the complete screenshot-by-screenshot chronicle in **[`docs/EVOLUTION.md`](docs/EVOLUTION.md)**.
+| Aerial Polar-Wedge Honeycomb | `S1` Workers' City Crypt & Alarm Gong |
+| :---: | :---: |
+| ![Aerial Honeycomb](screenshots/v4/08-aerial-radial-honeycomb.png) | ![Workers City Crypt](screenshots/v4/07-workers-city-crypt.png) |
 
 ---
 
-## How to Play
+## Quick Start & Controls
 
-Download root [`index.html`](index.html) (or [`dist/metropolis-v4.html`](dist/metropolis-v4.html)) and open it directly in any modern desktop browser with WebGL 2 enabled. No build step, server, package manager, or internet connection is required.
+Download and open [`index.html`](index.html) directly in any modern desktop browser with WebGL 2 enabled—no server, build step, or internet connection required.
 
 | Key | Action |
 | --- | --- |
-| `WASD` / Arrow keys | Move / drive |
-| Mouse / `IJKL` | First-person look (`Esc` opens menu / releases pointer lock) |
-| `Shift` / `Space` | Slow walk / handbrake · Jump |
-| `Tab` | Toggle 1st / 3rd-person driving camera |
-| `E` / `Q` | Interact: enter/exit car, board train, ride lifts up/down |
+| `WASD` / Mouse | Move / drive · First-person look (`Shift` slow/handbrake, `Space` jump, `Tab` driving cam) |
+| `E` / `Q` | Enter/exit 1920s motorcars, board trains, or ride express lifts up/down (`S1`–`S5`) |
 | `1` – `8` | Snap to calibrated `1.33:1` Golden Cameras (`GC-01` – `GC-08`) |
-| `M` | Live 2D Spatial Atlas / Master Plan |
-| `P` | `1.33:1` Academy Photo / Postcard Mode (PNG export) |
-| `G` / `T` / `Y` / `U` | Cycle Film Mode · Time of Day · Weather · Mute Audio |
-| `F` / `V` / `F3` (`H`) | Toggle `1.33:1` Matte · Fly Mode · Engineering Telemetry |
+| `G` / `T` | Cycle Visual Mode (`Nitrate B&W`, `Kettelhut Ink`, `Stratigraphy`, `Tinted 1927`) · Time of Day (`Y` Weather, `U` Audio) |
+| `M` / `P` | Toggle Live 2D Spatial Atlas · `1.33:1` Academy Photo Mode (HUD-free PNG export) |
 
 ---
 
-## Repository Layout
+## Technical Architecture
 
-The root directory is intentionally kept light and organized:
-
-```text
-.
-├── index.html             # Default playable root entry point (v4.0 unified studio-pipeline build)
-├── dist/metropolis-v4.html# Compiled v4.0 single-file offline deliverable (identical to index.html)
-├── src/                   # Modular v4.0 department sources (contract, atlas, kits, babel, fabric, lookdev, sim, audio, ui)
-├── README.md              # Project overview, v4.0 unified build, archived donors & visual evolution
-├── RECONSTRUCTION.md      # Binding film-derived reconstruction standard & acceptance gates
-├── AGENTS.md              # Repository, v4.0 pipeline, and contributor rules
-├── LICENSE                # Apache-2.0 license
-├── candidates/            # Preserved read-only v3.3 donor candidates (Codex & Antigravity)
-├── releases/              # All 27 archived HTML builds organized by originating AI (Codex / Antigravity / Claude)
-├── docs/                  # Evolution narrative (EVOLUTION.md), CHANGELOG.md, CIVIL-SURVEY.md
-├── screenshots/           # Evolution gallery, Civil Survey captures, and v4.0 gate/final captures
-├── world/                 # Canonical 3.0 recovered world baseline, clearance register & CANYON.md
-└── tools/                 # v4.0 builder (build_v4.py) & Playwright verification/regression scripts
-```
+- **WebGL 2 Instanced Renderer:** Renders `32,549` architectural and simulation instances (`31,908` static + `641` dynamic) in **5** static base / **8** total GPU draw calls using zero-GC pre-allocated typed arrays, swept vertical anti-tunneling collision, and exact polar-wedge colliders.
+- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by a pure-data `src/world-contract.js` single source of truth) compile via zero-dependency `python3 tools/build_v4.py` into a single ~368 KB offline deliverable (`dist/metropolis-v4.html` → `index.html`).
+- **Automated Playwright Verification:** Headless Chromium suites (`tools/capture_v4_gallery.py`, `tools/verify_v4_partywall.py`, `tools/verify_v4_ground_and_crypt.py`) assert `0` console/page errors, `0` road/parcel overlaps, full `S1 → S5` lift traversal, and `10/10` HUD-free `1280×960` stills.
 
 ---
 
-## Credits & Historical References
+## Repository Structure
 
-Inspired by *Metropolis* (1927), directed by Fritz Lang, written by Thea von Harbou, with production design by Otto Hunte, Erich Kettelhut, and Karl Vollbrecht, acknowledging the restoration work associated with the Friedrich-Wilhelm-Murnau-Stiftung.
+- [`index.html`](index.html) — Canonical `v4.0` single-file offline build (~368 KB, identical to `dist/metropolis-v4.html`).
+- [`src/`](src/) — Modular `v4.0` engine, architecture, streetscape, look-dev, simulation, audio, and UI modules.
+- [`tools/`](tools/) — Zero-dependency `build_v4.py` compiler and Playwright verification/gallery capture suites.
+- [`screenshots/v4/`](screenshots/v4/) — Curated `1280×960` (`1.33:1`) `Nitrate B&W` release stills.
+- [`archive/`](archive/README.md) — Preserved read-only `v3.3` donor milestones (`archive/v3.3/`, with earlier `v0.1.0`–`v3.2` snapshots in [`releases/`](releases/README.md)).
 
-- [Metropolis architectural reference material (Neugraphic)](https://www.neugraphic.com/metropolis/metropolis-text1.html)
+---
 
-Project direction and iterative design: **Daniel Madden**. AI-assisted development, architectural studies, and testing across **Codex (ChatGPT / OpenAI)**, **Antigravity**, and **Claude**.
+## Tribute & License
 
-This is an independent, unofficial project not affiliated with the film's rights holders, restorers, Criterion Collection, or Kino Lorber. Reconstructed geography is interpretive where historical evidence is incomplete.
+An independent, non-commercial open-source tribute honoring *Metropolis* (1927), directed by **Fritz Lang**, written by **Thea von Harbou**, and designed by **Erich Kettelhut**, **Otto Hunte**, and **Karl Vollbrecht**. Released under the [Apache-2.0 License](LICENSE).
