@@ -238,16 +238,17 @@
     });
   }
 
-  // 10 Circling Biplanes / Air-Taxis around Babel Star Deck & Upper Canyon
+  // 10 Circling Biplanes / Air-Taxis around broadened Babel Star Deck & Upper Canyon
   const babel = C.parcels.find((p) => p.id === "babel_tower");
+  const BC_SIM = C.babelClearance || { BABEL_BASE_R: 165, BABEL_PLAZA_R: 220 };
   const aircraft = [];
   if (babel) {
     for (let i = 0; i < 10; i++) {
       aircraft.push({
         cx: babel.x,
-        cz: babel.z + (i < 4 ? 120 : 0),
+        cz: babel.z + (i < 4 ? 130 : 0),
         alt: babel.starDeckY + 25 + (i % 5) * 34,
-        radius: i < 4 ? 140 + i * 24 : babel.starRadius + 45 + (i % 4) * 32,
+        radius: i < 4 ? 210 + i * 28 : Math.max(BC_SIM.BABEL_BASE_R + 65, babel.starRadius + 95) + (i % 4) * 34,
         angle: (i / 10) * TAU,
         angSpeed: (i % 2 === 0 ? 1 : -1) * (0.14 + (i % 4) * 0.03),
       });
@@ -473,22 +474,27 @@
       }
     }
 
-    // 2. Ambient 1920s Automobiles
+    // 2. Ambient 1920s Automobiles (clamped to continuous S3 roadbeds outside Babel plinth)
     for (let i = 0; i < traffic.length; i++) {
       const v = traffic[i];
       v.dist = (v.dist + v.speed * dt) % v.spline.totalLen;
       sampleSpline(v.spline, v.dist, scratchPose);
       const nx = Math.cos(scratchPose.yaw);
       const nz = -Math.sin(scratchPose.yaw);
-      emitCar(
-        scratchPose.x + nx * v.lane,
-        scratchPose.y,
-        scratchPose.z + nz * v.lane,
-        scratchPose.yaw,
-        scratchPose.pitch,
-        v.col,
-        v.isBus
-      );
+      let cx = scratchPose.x + nx * v.lane;
+      let cz = scratchPose.z + nz * v.lane;
+      let cy = Math.max(0.0, scratchPose.y);
+      if (babel) {
+        const dx = cx - babel.x;
+        const dz = cz - babel.z;
+        const dr = Math.hypot(dx, dz);
+        const minPlazaR = BC_SIM.BABEL_PLAZA_R;
+        if (dr < minPlazaR && dr > 1e-3) {
+          cx = babel.x + (dx / dr) * minPlazaR;
+          cz = babel.z + (dz / dr) * minPlazaR;
+        }
+      }
+      emitCar(cx, cy, cz, scratchPose.yaw, scratchPose.pitch, v.col, v.isBus);
     }
 
     // 3. 4 Interactive Driveable Motorcars
@@ -515,7 +521,7 @@
     if (babel) {
       for (let zi = 0; zi < 2; zi++) {
         const ang = (zi * Math.PI + simTime * (zi === 0 ? 0.032 : -0.025)) % TAU;
-        const rad = zi === 0 ? 250 : 340;
+        const rad = zi === 0 ? 310 : 395;
         const zx = babel.x + Math.cos(ang) * rad;
         const zz = babel.z + (zi === 0 ? 95 : 15) + Math.sin(ang) * rad;
         const zy = (zi === 0 ? 438 : 505) + Math.sin(simTime * 0.45 + zi * 2.1) * 3.5;
@@ -536,11 +542,11 @@
         pushBox(zx + fx * 4.0, zy - 5.9, zz + fz * 4.0, 2.95, 0.85, 8.2, zyaw, 0, 1.0, 0.86, 0.58, 2.2);
       }
 
-      // 4c. 10 Animated Glowing Exterior Elevator Cars in Babel's 5 Recessed Pentagonal Flutes (72° symmetry)
-      const elevLoY = babel.baseY + 8.0;
+      // 4c. 10 Animated Glowing Exterior Elevator Cars tracking Babel's broadened 5 pentagonal flutes
+      const elevLoY = 48.0;
       const elevHiY = babel.starDeckY - 14.0;
-      const elevLoR = 136.5 + 2.5;
-      const elevHiR = 76.5 + 2.5;
+      const elevLoR = 154.0 + 3.0;
+      const elevHiR = 104.0 + 3.0;
       for (let k = 0; k < 5; k++) {
         const fa = -Math.PI * 0.5 + ((k + 0.5) * TAU) / 5;
         const fdx = Math.cos(fa);
@@ -549,7 +555,7 @@
         const ftz = fdx;
         const fyaw = Math.atan2(fdx, fdz);
         for (let cab = 0; cab < 2; cab++) {
-          const laneOff = cab === 0 ? -2.55 : 2.55;
+          const laneOff = cab === 0 ? -2.9 : 2.9;
           const phase = simTime * (0.095 + k * 0.008) + k * 1.25 + cab * Math.PI;
           const u = 0.5 + 0.5 * Math.sin(phase);
           const cy = elevLoY + (elevHiY - elevLoY) * u;
@@ -557,8 +563,8 @@
           const cx = babel.x + fdx * cr + ftx * laneOff;
           const cz = babel.z + fdz * cr + ftz * laneOff;
           // Dark bronze cab shell + bright glowing incandescent glass cabin (cavity 2.3)
-          pushBox(cx, cy, cz, 3.2, 6.2, 2.6, fyaw, 0, 0.22, 0.24, 0.28, 0.92);
-          pushBox(cx + fdx * 0.35, cy, cz + fdz * 0.35, 2.65, 4.4, 2.5, fyaw, 0, 1.0, 0.88, 0.62, 2.3);
+          pushBox(cx, cy, cz, 3.6, 6.6, 2.8, fyaw, 0, 0.22, 0.24, 0.28, 0.92);
+          pushBox(cx + fdx * 0.4, cy, cz + fdz * 0.4, 3.0, 4.8, 2.7, fyaw, 0, 1.0, 0.88, 0.62, 2.3);
         }
       }
     }

@@ -939,17 +939,26 @@
     return pts;
   }
 
+  // Single-source-of-truth Babel ziggurat & S3 plaza clearance constants
+  const BABEL_CLEARANCE = Object.freeze({
+    BABEL_BASE_R: 165,
+    BABEL_BUTTRESS_R: 215,
+    BABEL_PLAZA_R: 220,
+    INNER_SKYLINE_R: 235,
+    BABEL_APEX_Y: 525,
+  });
+
   // Closed transit loops & arterial corridors (all loops mathematically closed: pts[0] === pts[n-1]).
   // Adhesion rail grades strictly <= 4.5%; ordinary road grades strictly <= 10.0%.
   const TRANSIT_CORRIDORS = Object.freeze([
     {
       id: "babel_ring_road",
-      name: "Babel Annular Ring Road (R=205 m)",
+      name: "Babel Annular Plaza Ring Road (R=220 m)",
       kind: "road",
       stratum: "S3",
       widthM: 22,
       closed: true,
-      points: makeRingPoints(0, -260, 205, 48, 48),
+      points: makeRingPoints(0, -260, BABEL_CLEARANCE.BABEL_PLAZA_R, 0, 48),
     },
     {
       id: "grand_boulevard_loop",
@@ -1182,8 +1191,8 @@
       x: 7,
       z: -120,
       yMin: 48,
-      yMax: 563.2,
-      stops: [48, 160, 340, 563.2],
+      yMax: 524,
+      stops: [48, 160, 340, 524],
       strata: ["S3", "S4", "S5"],
     },
     {
@@ -1534,6 +1543,7 @@
   const METROPOLIS_CONTRACT = Object.freeze({
     version: "4.0.0-gate2",
     scale: SCALE,
+    babelClearance: BABEL_CLEARANCE,
     strata: STRATA,
     parcels: PARCELS,
     portals: PORTALS,

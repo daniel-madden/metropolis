@@ -594,12 +594,35 @@
     return -Infinity;
   }
 
+  // Continuous S3 Plaza Collar & Radial Ground Height (Zero Moat / Zero VOID_FALL)
+  const babelForGround = C.parcels.find((p) => p.id === "babel_tower");
+  const babelGX = babelForGround ? babelForGround.x : 0;
+  const babelGZ = babelForGround ? babelForGround.z : -260;
+  const BC_G = C.babelClearance || { BABEL_BASE_R: 165, BABEL_BUTTRESS_R: 215, BABEL_PLAZA_R: 220 };
+  function getContinuousS3Ground(x, z) {
+    const r = Math.hypot(x - babelGX, z - babelGZ);
+    if (r <= BC_G.BABEL_BASE_R - 19) return 78.0;
+    if (r <= BC_G.BABEL_BASE_R - 8)  return 60.0;
+    if (r <= BC_G.BABEL_BASE_R + 8)  return 42.0;
+    if (r <= BC_G.BABEL_BASE_R + 24) return 26.0;
+    if (r <= BC_G.BABEL_BUTTRESS_R)  return 12.0;
+    if (r <= BC_G.BABEL_PLAZA_R)     return 0.35;
+    return 0.0; // Guaranteed solid S3 pavement across the entire radial city
+  }
+  globalThis.worldAPI = Object.assign(globalThis.worldAPI || {}, {
+    getGroundHeight: getContinuousS3Ground,
+  });
+
   function floorHeightAt(x, z, feetY) {
     let best = -Infinity;
     const stepMax = feetY + 0.75;
     for (const f of walkFloors) {
       const y = sampleFloorTopAt(f, x, z);
       if (y <= stepMax && y > best) best = y;
+    }
+    if (feetY >= -4.0) {
+      const s3g = getContinuousS3Ground(x, z);
+      if (s3g <= stepMax && s3g > best) best = s3g;
     }
     return best;
   }
@@ -614,6 +637,10 @@
       if (y <= upper && y >= lower && y > best) {
         best = y;
       }
+    }
+    if (upper >= -4.0) {
+      const s3g = getContinuousS3Ground(x, z);
+      if (s3g <= upper && s3g >= lower && s3g > best) best = s3g;
     }
     return best;
   }

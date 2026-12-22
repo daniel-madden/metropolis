@@ -56,8 +56,11 @@
   const ring3Blocks = []; // { x, z, w, d, h }
   let built = false;
 
-  // Concentric avenues (16 m wide -> roadHalfW = 8.0 m) & 12 radial spokes (every 30 deg)
-  const RING2_RADII = [212, 304, 404, 514, 634, 764, 904, 980];
+  // Concentric avenues driven by METROPOLIS_CONTRACT.babelClearance (INNER_SKYLINE_R = 235 m)
+  const BC = C.babelClearance || { BABEL_PLAZA_R: 220, INNER_SKYLINE_R: 235 };
+  const PLAZA_R = BC.BABEL_PLAZA_R;
+  const INNER_SKYLINE_R = BC.INNER_SKYLINE_R;
+  const RING2_RADII = [PLAZA_R, 322, 422, 530, 646, 774, 912, 988];
   const SPOKE_COUNT = 12;
   const ROAD_HALF_W = 8.0;
   const CURB_INSET = 2.5; // Sidewalk/curb buffer outside building wall (total 10.5 m from road centerline)
@@ -212,9 +215,12 @@
     const rng = makeRng(19270808);
     const { PAL, addBox, addCyl, addTaper, addBeam } = K;
 
-    // 1. Extended S3 drivable ground disk (r = 1,080 m) + outer horizon ground (r = 2,650 m)
-    addCyl(CX, -2.0, CZ, 1080, 1.82, PAL.slate, 0.72);
+    // 1. Continuous S3 Plaza Collar (Zero Moat: r = 0 -> 222 m) + Extended S3 drivable ground disk (r = 1,250 m)
+    addCyl(CX, -2.0, CZ, 1250, 1.92, PAL.slate, 0.74);
     addCyl(CX, -2.4, CZ, 2650, 2.0, PAL.darkStone, 0.62);
+    // Terraced S3 masonry plaza collar merging Babel's 5-fold base seamlessly into the ring road & Grand Canyon
+    addCyl(CX, -0.35, CZ, 224.0, 0.38, PAL.roadDeck, 0.88);
+    addCyl(CX, -0.20, CZ, 204.0, 0.55, PAL.limestone, 0.94);
 
     // 2. Ring 2 Concentric Avenues (16 m wide) & 12 Radial Spokes (16 m wide)
     for (const r of RING2_RADII) {
@@ -244,7 +250,7 @@
     let blockIdx = 0;
 
     for (let bi = 0; bi < RING2_RADII.length - 1; bi++) {
-      const rMin = RING2_RADII[bi] + roadClear;
+      const rMin = Math.max(bi === 0 ? INNER_SKYLINE_R : 0, RING2_RADII[bi] + roadClear);
       const rMax = RING2_RADII[bi + 1] - roadClear;
       const radialSpan = rMax - rMin;
       if (radialSpan < 26) continue;
