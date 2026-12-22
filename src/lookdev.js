@@ -132,17 +132,24 @@
       { p: find("m_machine"),     dy: 12, rad: 85,  col: [1.30, 0.46, 0.22], strength: 2.1 },
       { p: find("clock_hall"),    dy: 12, rad: 65,  col: [1.05, 0.82, 0.48], strength: 1.6 },
       { p: find("rotwang_lab"),   dy: 10, rad: 60,  col: [0.58, 0.88, 1.25], strength: 1.9 },
-      // S1: Harsh cold damp slate-blue overhead cone in Workers' City + tight warm candlelit Catacombs altar
+      // S1: Harsh cold damp slate-blue overhead cone in Workers' City + S0 Maria's Chapel warm candlelight
       { p: find("workers_city"),  dy: 17, dz: 0,   rad: 66,  col: [0.34, 0.48, 0.74], strength: 1.65 },
-      { p: find("catacombs"),     dy: 6,  dz: -14, rad: 44,  col: [1.35, 0.78, 0.30], strength: 2.25 },
+      { pos: [-328, -129, -240],                   rad: 76,  col: [1.55, 0.92, 0.42], strength: 2.85 },
     ];
     const posArr = new Float32Array(6 * 4);
     const colArr = new Float32Array(6 * 4);
     defs.forEach((d, i) => {
-      if (!d.p) return;
-      posArr[i * 4 + 0] = d.p.x;
-      posArr[i * 4 + 1] = d.p.baseY + d.dy;
-      posArr[i * 4 + 2] = d.p.z + (d.dz || 0);
+      if (d.pos) {
+        posArr[i * 4 + 0] = d.pos[0];
+        posArr[i * 4 + 1] = d.pos[1];
+        posArr[i * 4 + 2] = d.pos[2];
+      } else if (d.p) {
+        posArr[i * 4 + 0] = d.p.x;
+        posArr[i * 4 + 1] = d.p.baseY + d.dy;
+        posArr[i * 4 + 2] = d.p.z + (d.dz || 0);
+      } else {
+        return;
+      }
       posArr[i * 4 + 3] = d.rad;
       colArr[i * 4 + 0] = d.col[0];
       colArr[i * 4 + 1] = d.col[1];

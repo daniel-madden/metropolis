@@ -136,16 +136,16 @@ def main() -> int:
             {
                 "file": "03-club-of-the-sons-stadium.png",
                 "time": "High Noon",
-                "pos": [-55.0, 96.0, -455.0],
-                "target": [42.0, 52.0, -650.0],
+                "pos": [28.0, 86.0, -572.0],
+                "target": [48.0, 52.0, -700.0],
                 "fov": 64,
             },
             {
                 "file": "04-s2-heart-machine-10hr-clock.png",
                 "time": "High Noon",
-                "pos": [18.0, -26.0, -220.0],
-                "target": [-38.0, -28.0, -260.0],
-                "fov": 66,
+                "pos": [-16.0, -28.0, -242.0],
+                "target": [-54.0, -27.0, -260.0],
+                "fov": 64,
             },
             {
                 "file": "05-s0-catacombs-marias-chapel.png",

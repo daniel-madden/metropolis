@@ -10,21 +10,25 @@ An offline, zero-dependency WebGL 2 architectural reconstruction of Fritz Lang's
 
 ## The City
 
-- **Five Walkable Vertical Strata (`S1`–`S5`):** Continuous metric traversal (`1 unit = 1 m`) from the subterranean Workers' City crypt & Catacombs (`-132 m`) and Heart Machine Halls (`-48 m`), up through the Grand Boulevard & historical enclaves (`0 m`) and Hochbahn skybridges, to Kettelhut's 5-fold pentagonal **New Tower of Babel (`+632 m`)** with 5 exposed exterior elevator batteries and Joh Fredersen's upper panoptic window band.
-- **Polar-Wedge Radial Megalopolis:** 34 canonical Ring 1 Hero Core parcels fused with 220 Florence-style polar-wedge perimeter blocks (`3,542` zero-lot-line party-wall lots with internal *cortile* light-wells, `0` road intersections) and 1,128 outer horizon blocks climbing gently toward Babel, plus tactile `S3` civil streetscapes and hard physical colliders.
-- **1927 Silent-Film Presentation & Live Weather:** Launches in high-contrast silver-gelatin **`Nitrate B&W`** (with `Kettelhut Ink`, `Stratigraphy`, and `Tinted 1927` selectable live), featuring a 100% procedural sky dome with rolling FBM clouds, visible Sun corona and phased Moon disc, analytic Babel sundial shadows, live **`Clear` / `Overcast` / `Rain` / `Snow`** weather (`R`, culled underground in `S1`/`S2`), volumetric searchlights, procedural Web Audio, and `1.33:1` Academy Photo Mode.
+- **Six Stacked Vertical Strata (`S0`–`S5`):** Continuous metric traversal (`1 unit = 1 m`) via **`LIFT A–D`** from **`S0` Catacombs & Maria's Chapel (`-135 m`)**, **`S1` Workers' City Crypt (`-95 m`)**, and **`S2` Machine Halls (`-40 m`, Moloch Heart Machine & 10-Hour Decimal Clock)** up to **`S3`/`S4`** and Kettelhut's broad-shouldered **New Tower of Babel (`+525 m`, ~2.5:1 ziggurat)** with 5 exposed exterior elevator batteries.
+- **Carved 2D Polar Masterplan & Zero-Moat `S3` Deck:** Explicit polar districts carved cleanly out of the Florence-style radial skyline (`0` overlaps, `0 VOID_FALL`): **Club of the Sons Stadium & Eternal Gardens** (North `S4` `+45 m`), **Old Quarter, Gothic Cathedral & Rotwang's House** (West), **Yoshiwara Pleasure District** (East), and the **Grand Canyon Spine** (South), linked by 3 concentric ring roads (`220 / 520 / 880 m`).
+- **1927 Silent-Film Presentation & Live Weather:** Launches in high-contrast silver-gelatin **`Nitrate B&W`** (with `Kettelhut Ink`, `Stratigraphy`, and `Tinted 1927` selectable live), featuring a 100% procedural sky dome with rolling FBM clouds, visible Sun corona and phased Moon disc, analytic Babel sundial shadows, live **`Clear` / `Overcast` / `Rain` / `Snow`** weather (`R`, culled underground), volumetric searchlights, procedural Web Audio, and `1.33:1` Academy Photo Mode.
 
 ---
 
 ## Gallery
 
-| Night Skyline & Sweeping Searchlights | Phased Moon, Clouds & Babel Crown |
+| 2D Polar Masterplan Atlas (`M`) | Night Skyline & Sweeping Searchlights |
 | :---: | :---: |
-| ![Night Skyline](docs/screenshots/v4/02-night-skyline-searchlights.png) | ![Night Moon Phase](docs/screenshots/v4-weather/03-night-moon-phase.png) |
+| ![2D Masterplan Atlas](docs/screenshots/v4-masterplan/01-atlas-masterplan.png) | ![Night Skyline](docs/screenshots/v4/02-night-skyline-searchlights.png) |
 
-| `S3` Night Rain & Wet-Asphalt Reflections | Kettelhut's 5-Fold Babel & Exterior Lifts |
+| Old Quarter · Gothic Cathedral & Rotwang's House | Club of the Sons · Oval Stadium (`S4` `+45 m`) |
 | :---: | :---: |
-| ![Street Rain Night](docs/screenshots/v4-weather/04-street-rain-night.png) | ![Babel Architectural Audit](docs/screenshots/v4/babel-detail-audit.png) |
+| ![Old Quarter Cathedral](docs/screenshots/v4-masterplan/02-old-quarter-cathedral-rotwang.png) | ![Club of the Sons Stadium](docs/screenshots/v4-masterplan/03-club-of-the-sons-stadium.png) |
+
+| `S2` Machine Halls & 10-Hour Decimal Clock | `S0` Catacombs & Maria's Candlelit Chapel |
+| :---: | :---: |
+| ![S2 10-Hour Clock](docs/screenshots/v4-masterplan/04-s2-heart-machine-10hr-clock.png) | ![S0 Catacombs Chapel](docs/screenshots/v4-masterplan/05-s0-catacombs-marias-chapel.png) |
 
 ---
 
@@ -36,27 +40,27 @@ Download and open [`index.html`](index.html) directly in any modern desktop brow
 | --- | --- |
 | `WASD` / Mouse | Move / drive · Click for Pointer Lock (or left-drag / `Arrows` to look; `Shift` `2.2×` sprint, `Space` jump) |
 | `N` | Toggle **Dev Noclip / Free-Fly** (`W`/`S` 3D look-vector flight, `Space`/`C` vertical, `Shift` `4×` boost, mouse wheel speed `10–250 m/s`) |
-| `E` / `Q` | Enter/exit 1920s motorcars, board trains, or ride express lifts up/down (`S1`–`S5`) |
+| `E` / `Q` | Enter/exit 1920s motorcars, board trains, or ride **`LIFT A–D`** express shafts (`S0`–`S5`) |
 | `1` – `8` | Snap to calibrated `1.33:1` Golden Cameras (`GC-01` – `GC-08`) |
 | `G` / `T` / `R` | Cycle Visual Mode · Time of Day · Live Weather (`Clear`, `Overcast`, `Rain`, `Snow` · `U` Audio) |
-| `M` / `P` | Toggle Live 2D Spatial Atlas · `1.33:1` Academy Photo Mode (HUD-free PNG export) |
+| `M` / `P` | Toggle Live 2D Masterplan Atlas · `1.33:1` Academy Photo Mode (HUD-free PNG export) |
 
 ---
 
 ## Technical Architecture
 
-- **WebGL 2 Instanced Renderer:** Renders `32,800` architectural and simulation instances in **5** static base / **8** total GPU draw calls using zero-GC pre-allocated typed arrays, procedural sky/cloud/celestial shaders, analytic Babel shadows, and exact polar-wedge colliders.
-- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by a pure-data `src/world-contract.js` single source of truth) compile via zero-dependency `python3 tools/build_v4.py` directly into root [`index.html`](index.html) (~397 KB).
+- **WebGL 2 Instanced Renderer:** Renders `20,101` architectural, district, and simulation instances in **5** static base / **8** total GPU draw calls using zero-GC pre-allocated typed arrays, procedural sky/cloud/celestial shaders, analytic Babel shadows, and continuous `S0`–`S5` floor/wall collision.
+- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by `src/world-contract.js`) compile via zero-dependency `python3 tools/build_v4.py` directly into root [`index.html`](index.html) (~429 KB).
 - **Unified 5-Gate Test Suite:** Zero-footprint Playwright runner (`python3 tools/run_all_tests.py`) verifies offline bundle integrity & WebGL context recovery, GLSL shader logs & procedural audio, 200-input UI/resize fuzzing, 20-second performance/heap soak, and Pillow/NumPy `Nitrate B&W` visual regression diffs (`tools/baselines/`).
 
 ---
 
 ## Repository Structure
 
-- [`index.html`](index.html) — Canonical `v4.0` single-file offline build (~397 KB).
-- [`src/`](src/) — Modular `v4.0` engine, architecture, streetscape, look-dev, simulation, audio, and UI modules.
+- [`index.html`](index.html) — Canonical `v4.0` single-file offline build (~429 KB).
+- [`src/`](src/) — Modular `v4.0` engine, Babel, carved districts (`districts.js`), streetscape, look-dev, simulation, audio, and UI modules.
 - [`tools/`](tools/) — Zero-dependency `build_v4.py` compiler, 5-gate test runner (`run_all_tests.py`), and `baselines/`.
-- [`docs/`](docs/) — Reconstruction standard, contributor rules, `CHANGELOG.md`, and curated `v4` screenshots (`docs/screenshots/v4/`).
+- [`docs/`](docs/) — Reconstruction standard, contributor rules, `CHANGELOG.md`, and curated `v4` screenshots (`docs/screenshots/`).
 - [`archive/`](archive/README.md) — Preserved read-only `v3.3` donor milestones (`archive/v3.3/`), historical `releases/` (`v0.1.0`–`v3.2`), and `world/` baseline.
 
 ---
