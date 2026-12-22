@@ -1154,7 +1154,7 @@ html, body {
     </div>
   </div>
 
-  <!-- Build timestamp: 2026-12-22T16:45:01Z -->
+  <!-- Build timestamp: 2026-12-22T17:33:12Z -->
 <script>
 // === world-contract.js ===
 /**
@@ -4227,20 +4227,21 @@ html, body {
 
 // === city-fabric.js ===
 /**
- * METROPOLIS (1927) — v4.0 STEP 8 URBAN DENSIFICATION (Ring 2 & Ring 3)
+ * METROPOLIS (1927) — v4.0 BLOCK-FIRST ZERO-LOT-LINE PARTY-WALL URBAN FABRIC
  *
- * Continuous, wall-to-wall 1927 megalopolis built strictly outside Ring 1:
+ * Florence-Style Perimeter Blocks & Internal Light-Wells (Cortili):
  *   - Ring 2 (r = 215 m -> 980 m around Babel):
- *     Dense radial + concentric city blocks separated by real street widths
- *     (14-22 m avenues, 6-10 m side streets/alleys) with >= 4 m clearance from
- *     all Ring 1 parcels and transit corridors.
- *     3-Layer Urban Massing per Block:
- *       1. Continuous Perimeter Streetwalls (24-65 m) + sidewalk plinths
- *       2. Stepped Mid-Rise Infill (65-140 m)
- *       3. District Skyscraper Clusters (140-290 m) stepping down outward
+ *     Each city block is generated as a 100% solid zero-lot-line perimeter ring
+ *     fused right up to the sidewalk edges (0 m gap between neighboring buildings),
+ *     subdivided into 3–6 abutting party-wall lots along its street frontages,
+ *     with a deep internal courtyard / light-well (cortile) carved out of the
+ *     center of larger blocks so the aerial skyline reads as a dense, honeycomb
+ *     urban crust broken ONLY by real streets and avenues.
+ *   - Unified Perimeter Collider: Each Ring 2 block exports one exact OBB
+ *     (x, z, w, d, rotY, h) for greybox.js so players/cars never squeeze into
+ *     gaps or enter light-wells.
  *   - Ring 3 (r = 980 m -> 2,400 m):
- *     Dense continuous horizon carpet (3x-4x massing blocks, industrial slabs,
- *     clustered mega-towers & smokestacks) fading seamlessly into backlit haze.
+ *     Dense continuous horizon carpet fading seamlessly into backlit haze.
  *
  * Emits exclusively into METROPOLIS_KITS pre-allocated WebGL 2 instance pools
  * (ZERO extra draw calls, ZERO per-frame GC).
@@ -4278,15 +4279,15 @@ html, body {
   }
 
   const ring1Parcels = C.parcels.filter((p) => p.stratum !== "S1" && p.stratum !== "S2");
-  const ring2Blocks = [];     // { id, x, z, w, d, h, rotY, district }
-  const ring2Roads = [];      // { kind: 'ring'|'spoke', r?, angle?, r0?, r1? }
-  const ring3Blocks = [];     // { x, z, w, d, h }
+  const ring2Blocks = []; // { id, x, z, w, d, h, rotY, hasCortile, lotCount }
+  const ring2Roads = [];  // { kind: 'ring'|'spoke', r?, angle?, r0?, r1? }
+  const ring3Blocks = []; // { x, z, w, d, h }
   let built = false;
 
-  // Tight concentric avenues (14-20 m wide) & 12 radial spokes
-  const RING2_RADII = [275, 365, 465, 575, 695, 825, 960];
+  // Concentric avenues (16 m wide) & 12 radial spokes
+  const RING2_RADII = [292, 392, 502, 622, 752, 892, 980];
   const SPOKE_COUNT = 12;
-  const CORRIDOR_MARGIN = 4.4; // Strictly >= 4.0 m clearance
+  const CORRIDOR_MARGIN = 4.5; // Strictly >= 4.0 m clearance from Ring 1 corridors
   const PARCEL_MARGIN = 4.5;
 
   function isClearOfRing1(x, z, blockR) {
@@ -4324,23 +4325,69 @@ html, body {
   }
 
   function isClearOfRing2(x, z, blockR) {
-    // Allow tight 6-9 m side-street / alley separation between neighboring blocks!
+    // Allow tight 11-16 m real avenue/street separation between adjacent perimeter blocks
     for (let i = ring2Blocks.length - 1; i >= 0; i--) {
       const o = ring2Blocks[i];
       const oR = Math.hypot(o.w, o.d) * 0.5;
-      if (Math.hypot(x - o.x, z - o.z) < blockR + oR + 3.2) return false;
+      if (Math.hypot(x - o.x, z - o.z) < blockR + oR + 2.0) return false;
     }
     return true;
   }
 
-  // Organic district height modulation (Commercial Core, Industrial North, Elite West, Old City East)
   function districtProfile(angleRad, r) {
-    const radialDecay = Math.max(0.42, 1.0 - (r - 220) / 1150);
-    // Cluster peaks in 4 architectural quadrants
-    const commercial = Math.pow(Math.max(0, Math.sin(angleRad)), 2) * 0.35;         // South flanking Grand Canyon
-    const industrial = Math.pow(Math.max(0, -Math.sin(angleRad)), 2) * 0.25;        // North industrial sector
-    const eastWest = Math.pow(Math.abs(Math.cos(angleRad)), 2) * 0.22;              // East/West mid-city clusters
-    return radialDecay * (0.85 + commercial + industrial + eastWest);
+    const radialDecay = Math.max(0.45, 1.0 - (r - 220) / 1180);
+    const commercial = Math.pow(Math.max(0, Math.sin(angleRad)), 2) * 0.34;
+    const industrial = Math.pow(Math.max(0, -Math.sin(angleRad)), 2) * 0.24;
+    const eastWest = Math.pow(Math.abs(Math.cos(angleRad)), 2) * 0.22;
+    return radialDecay * (0.86 + commercial + industrial + eastWest);
+  }
+
+  // Emit one zero-lot-line party-wall lot inside a block's local frame (0 m gap to neighbors!)
+  function emitPartyWallLot(K, bx, bz, rotY, lx, lz, lw, ld, lotH, col, rng, hasSignBand) {
+    const { PAL, addBox } = K;
+    const cy = Math.cos(rotY);
+    const sy = Math.sin(rotY);
+    const wx = bx + lx * cy + lz * sy;
+    const wz = bz - lx * sy + lz * cy;
+
+    // Slight +0.18 m overlap on party-wall edges guarantees zero hairline seams under perspective
+    const pw = lw + 0.16;
+    const pd = ld + 0.16;
+
+    // 1. Ground-floor stone podium (0 -> 14 m) fused straight to sidewalk edge
+    const podH = Math.min(14.5, lotH * 0.28);
+    addBox(wx, 0.32, wz, pw, podH, pd, col, rotY, 0.88);
+    addBox(wx, podH + 0.32, wz, pw + 0.45, 0.9, pd + 0.45, PAL.paleStone, rotY, 0.98);
+
+    // Optional crisp 1920s Berlin horizontal Art Deco parapet signage band on streetwall podium
+    if (hasSignBand) {
+      addBox(wx, podH - 1.4, wz, pw + 0.65, 1.6, pd + 0.65, PAL.bronze, rotY, 1.02);
+    }
+
+    // 2. Main zero-lot-line party-wall shaft (recessed glazed metric grid + masonry cornice)
+    const shaftY0 = podH + 1.22;
+    const tier1H = lotH > 135 ? (lotH - shaftY0) * 0.68 : lotH - shaftY0;
+    if (tier1H > 4) {
+      addBox(wx, shaftY0, wz, pw, tier1H, pd, PAL.recessGlass, rotY, 0.58);
+      addBox(wx, shaftY0 + tier1H, wz, pw + 0.5, 1.15, pd + 0.5, col, rotY, 0.96);
+    }
+
+    // 3. Stepped upper Art Deco setback & roof crown on taller party-wall lots (> 135 m)
+    if (lotH > 135) {
+      const t2Y0 = shaftY0 + tier1H + 1.15;
+      const t2H = lotH - t2Y0;
+      if (t2H > 6) {
+        const sw = pw * 0.78;
+        const sd = pd * 0.78;
+        addBox(wx, t2Y0, wz, sw, t2H, sd, PAL.recessGlass, rotY, 0.58);
+        addBox(wx, t2Y0 + t2H, wz, sw + 0.45, 1.2, sd + 0.45, col, rotY, 1.0);
+        // Sculpted crown fin / penthouse lantern
+        if (lotH > 180) {
+          const crH = Math.min(18, lotH * 0.075);
+          addBox(wx, t2Y0 + t2H + 1.2, wz, sw * 0.52, crH, sd * 0.52, PAL.paleStone, rotY, 1.04);
+        }
+      }
+    }
   }
 
   function buildFabric(K) {
@@ -4354,7 +4401,7 @@ html, body {
     addCyl(CX, -2.0, CZ, 1080, 1.82, PAL.slate, 0.72);
     addCyl(CX, -2.4, CZ, 2650, 2.0, PAL.darkStone, 0.62);
 
-    // 2. Ring 2 Concentric Avenues & 12 Radial Spokes (visual ribbons at y = -0.10)
+    // 2. Ring 2 Concentric Avenues & 12 Radial Spokes (visual road ribbons at y = -0.10)
     for (const r of RING2_RADII) {
       ring2Roads.push({ kind: "ring", r });
       const segs = Math.max(48, Math.round(r / 12));
@@ -4364,7 +4411,7 @@ html, body {
         const x0 = CX + Math.cos(a0) * r, z0 = CZ + Math.sin(a0) * r;
         const x1 = CX + Math.cos(a1) * r, z1 = CZ + Math.sin(a1) * r;
         if (Math.abs((x0 + x1) * 0.5) < 42 && (z0 + z1) * 0.5 > -65 && (z0 + z1) * 0.5 < 195) continue;
-        addBeam([x0, -0.10, z0], [x1, -0.10, z1], 15.0, 0.22, PAL.roadDeck, 0.88);
+        addBeam([x0, -0.10, z0], [x1, -0.10, z1], 16.0, 0.22, PAL.roadDeck, 0.88);
       }
     }
     for (let k = 0; k < SPOKE_COUNT; k++) {
@@ -4376,143 +4423,168 @@ html, body {
       addBeam([x0, -0.08, z0], [x1, -0.08, z1], 16.0, 0.24, PAL.roadDeck, 0.9);
     }
 
-    // 3. Ring 2 Dense Wall-to-Wall 3-Layer City Blocks (r = 215 m -> 980 m)
+    // 3. Ring 2 Block-First Florence-Style Zero-Lot-Line Perimeter Blocks with Internal Light-Wells (Cortili)
     const tones = [PAL.limestone, PAL.concrete, PAL.darkStone, PAL.slate, PAL.paleStone, PAL.bronze];
     const bands = [
-      { rIn: 220, rOut: 264, subRings: 1, stepM: 34 },
-      { rIn: 286, rOut: 354, subRings: 2, stepM: 36 },
-      { rIn: 376, rOut: 454, subRings: 2, stepM: 38 },
-      { rIn: 476, rOut: 564, subRings: 2, stepM: 42 },
-      { rIn: 586, rOut: 684, subRings: 2, stepM: 46 },
-      { rIn: 706, rOut: 814, subRings: 2, stepM: 52 },
-      { rIn: 836, rOut: 950, subRings: 2, stepM: 58 },
+      { rIn: 222, rOut: 280, blockStepM: 64 },
+      { rIn: 304, rOut: 380, blockStepM: 74 },
+      { rIn: 404, rOut: 490, blockStepM: 84 },
+      { rIn: 514, rOut: 610, blockStepM: 94 },
+      { rIn: 634, rOut: 740, blockStepM: 102 },
+      { rIn: 764, rOut: 880, blockStepM: 110 },
+      { rIn: 902, rOut: 968, blockStepM: 112 },
     ];
 
     let blockIdx = 0;
     for (const band of bands) {
-      const radialSpan = band.rOut - band.rIn;
-      for (let sr = 0; sr < band.subRings; sr++) {
-        const r = band.subRings === 1
-          ? (band.rIn + band.rOut) * 0.5
-          : band.rIn + radialSpan * (sr === 0 ? 0.26 : 0.74);
-        const circum = TAU * r;
-        const count = Math.max(24, Math.floor(circum / band.stepM));
-        const dMax = Math.min(34, (radialSpan / band.subRings) * 0.84);
+      const rMid = (band.rIn + band.rOut) * 0.5;
+      const blockD = Math.min(72, band.rOut - band.rIn - 2.0);
+      const circum = TAU * rMid;
+      const sectorBlocks = Math.max(12, Math.floor(circum / band.blockStepM));
 
-        for (let i = 0; i < count; i++) {
-          const a = ((i + (sr % 2) * 0.35) / count) * TAU;
-          // Leave clean radial spoke avenues every 30 deg (12 spokes)
-          const deg = ((a * 180) / Math.PI) % 30;
-          if (deg < 2.2 || deg > 27.8) continue;
+      for (let i = 0; i < sectorBlocks; i++) {
+        const a = ((i + 0.5) / sectorBlocks) * TAU;
+        // Keep the 12 radial spoke avenues cleanly open
+        const deg = ((a * 180) / Math.PI) % 30;
+        if (deg < 1.8 || deg > 28.2) continue;
 
-          const x = CX + Math.cos(a) * r;
-          const z = CZ + Math.sin(a) * r;
-          const w = Math.min(38, band.stepM * (0.72 + rng() * 0.14));
-          const d = dMax * (0.76 + rng() * 0.18);
-          const blockR = Math.hypot(w, d) * 0.5;
+        const x = CX + Math.cos(a) * rMid;
+        const z = CZ + Math.sin(a) * rMid;
+        // Extend perimeter block right up to the avenue/sidewalk curb edges
+        const arcW = (TAU * rMid) / sectorBlocks - 13.5;
+        const w = Math.max(32, Math.min(82, arcW));
+        const d = Math.max(30, blockD);
+        const blockR = Math.hypot(w, d) * 0.5;
 
-          if (!isClearOfRing1(x, z, blockR)) continue;
-          if (!isClearOfRing2(x, z, blockR)) continue;
+        if (!isClearOfRing1(x, z, blockR)) continue;
+        if (!isClearOfRing2(x, z, blockR)) continue;
 
-          const distScale = districtProfile(a, r);
-          const roll = rng();
-          // Layer 1: Perimeter Streetwall (24-65 m) ALWAYS present on every block!
-          const wallH = 26 + rng() * 38;
-          // Layer 2: Mid-Rise Infill (65-140 m) on ~72% of blocks
-          const hasMid = roll > 0.24;
-          const midH = hasMid ? 68 + rng() * 72 * distScale : wallH;
-          // Layer 3: District Skyscraper Cluster (140-290 m) on ~34% of blocks
-          const hasTower = roll > 0.64;
-          const towerH = hasTower ? Math.min(290, (145 + rng() * 145) * distScale) : midH;
-          const maxH = Math.max(wallH, midH, towerH);
+        const distScale = districtProfile(a, rMid);
+        const rotY = -a + Math.PI * 0.5;
 
-          const col = tones[Math.floor(rng() * tones.length)];
-          const rotY = -a + Math.PI * 0.5;
+        // Raised continuous block sidewalk plinth extending 2.2 m beyond building wall to curb
+        addBox(x, 0, z, w + 4.4, 0.32, d + 4.4, PAL.concrete, rotY, 0.86);
 
-          ring2Blocks.push({ id: `r2_${blockIdx++}`, x, z, w, d, h: maxH, rotY });
+        const hasCortile = w >= 40 && d >= 38;
+        const wingD = hasCortile ? Math.min(15.5, w * 0.25, d * 0.26) : d;
+        let maxH = 0;
+        let lotCount = 0;
 
-          // Sidewalk curb plinth + Layer 1 Perimeter Streetwall (eliminates barren gaps!)
-          addBox(x, 0, z, w + 2.4, 0.35, d + 2.4, PAL.concrete, rotY, 0.85);
-          addBox(x, 0.35, z, w, wallH, d, PAL.recessGlass, rotY, 0.58);
-          addBox(x, wallH, z, w + 0.8, 1.2, d + 0.8, col, rotY, 0.96);
+        if (hasCortile) {
+          // FLORENCE PERIMETER BLOCK: 4 fused zero-lot-line streetwall wings around a deep central light-well (cortile)!
+          const innerSpanD = d - wingD * 2;
+          // Dark stone courtyard floor inside the light-well
+          addBox(x, 0.33, z, w - wingD * 2 + 0.4, 0.14, innerSpanD + 0.4, PAL.darkStone, rotY, 0.52);
 
-          // Layer 2 Stepped Mid-Rise Infill Slab
-          if (hasMid && midH > wallH + 10) {
-            addBox(x, wallH + 1.2, z, w * 0.82, midH - wallH - 1.2, d * 0.82, PAL.recessGlass, rotY, 0.58);
-            addBox(x, midH, z, w * 0.85, 1.3, d * 0.85, col, rotY, 1.0);
+          // North (+d/2 - wingD/2) & South (-d/2 + wingD/2) streetwall frontages: 3-4 abutting party-wall lots each
+          const nCols = w >= 60 ? 4 : 3;
+          const lotW = w / nCols;
+          for (const sideZ of [-1, 1]) {
+            const lz = sideZ * (d * 0.5 - wingD * 0.5);
+            for (let ci = 0; ci < nCols; ci++) {
+              const lx = -w * 0.5 + (ci + 0.5) * lotW;
+              const isCorner = ci === 0 || ci === nCols - 1;
+              const baseH = isCorner ? 78 + rng() * 145 : 52 + rng() * 165;
+              const lotH = Math.max(45, Math.min(260, baseH * distScale));
+              maxH = Math.max(maxH, lotH);
+              const col = tones[Math.floor(rng() * tones.length)];
+              emitPartyWallLot(K, x, z, rotY, lx, lz, lotW, wingD, lotH, col, rng, rng() < 0.28);
+              lotCount++;
+            }
           }
 
-          // Layer 3 District Art Deco Skyscraper Crown
-          if (hasTower && towerH > midH + 18) {
-            const topW = w * 0.58;
-            const topD = d * 0.58;
-            addBox(x, midH + 1.3, z, topW, towerH - midH - 1.3, topD, PAL.recessGlass, rotY, 0.58);
-            addBox(x, midH + 1.3, z, topW * 1.04, towerH - midH - 1.3, topD * 0.34, col, rotY, 0.96);
-            addBox(x, towerH, z, topW * 0.56, Math.min(20, towerH * 0.08), topD * 0.56, PAL.paleStone, rotY, 1.04);
+          // West (-w/2 + wingD/2) & East (+w/2 - wingD/2) side frontages filling exact innerSpanD (0 m corner gaps!)
+          if (innerSpanD > 4) {
+            const nRows = innerSpanD >= 32 ? 2 : 1;
+            const lotD = innerSpanD / nRows;
+            for (const sideX of [-1, 1]) {
+              const lx = sideX * (w * 0.5 - wingD * 0.5);
+              for (let ri = 0; ri < nRows; ri++) {
+                const lz = -innerSpanD * 0.5 + (ri + 0.5) * lotD;
+                const lotH = Math.max(45, Math.min(240, (50 + rng() * 145) * distScale));
+                maxH = Math.max(maxH, lotH);
+                const col = tones[Math.floor(rng() * tones.length)];
+                emitPartyWallLot(K, x, z, rotY, lx, lz, wingD, lotD, lotH, col, rng, rng() < 0.22);
+                lotCount++;
+              }
+            }
+          }
+        } else {
+          // Compact zero-lot-line party-wall block: 3 abutting lots fused shoulder-to-shoulder (0 m gap)
+          const nCols = 3;
+          const lotW = w / nCols;
+          for (let ci = 0; ci < nCols; ci++) {
+            const lx = -w * 0.5 + (ci + 0.5) * lotW;
+            const lotH = Math.max(45, Math.min(250, (58 + rng() * 165) * distScale));
+            maxH = Math.max(maxH, lotH);
+            const col = tones[Math.floor(rng() * tones.length)];
+            emitPartyWallLot(K, x, z, rotY, lx, 0, lotW, d, lotH, col, rng, rng() < 0.25);
+            lotCount++;
           }
         }
+
+        ring2Blocks.push({
+          id: `r2_blk_${blockIdx++}`,
+          x,
+          z,
+          w,
+          d,
+          h: maxH,
+          rotY,
+          hasCortile,
+          lotCount,
+        });
       }
     }
 
-    // 4. Elevated Cross-Avenue Viaducts between neighboring tall Ring 2 blocks
+    // 4. Elevated Cross-Avenue Skybridges between neighboring tall Ring 2 perimeter blocks
     let bridgeCount = 0;
-    for (let i = 0; i < ring2Blocks.length && bridgeCount < 54; i += 7) {
+    for (let i = 0; i < ring2Blocks.length && bridgeCount < 48; i += 4) {
       const a = ring2Blocks[i];
-      if (a.h < 95) continue;
-      let best = null, bestD = 76;
-      for (let j = i + 1; j < Math.min(ring2Blocks.length, i + 45); j++) {
+      if (a.h < 100) continue;
+      let best = null, bestD = 120;
+      for (let j = i + 1; j < Math.min(ring2Blocks.length, i + 32); j++) {
         const b = ring2Blocks[j];
-        if (b.h < 95) continue;
+        if (b.h < 100) continue;
         const dist = Math.hypot(a.x - b.x, a.z - b.z);
-        if (dist > 34 && dist < bestD) {
+        if (dist > 48 && dist < bestD) {
           bestD = dist;
           best = b;
         }
       }
       if (best) {
-        const by = Math.min(a.h, best.h) * (0.38 + (bridgeCount % 3) * 0.14);
-        if (by >= 34) {
-          addBeam([a.x, by, a.z], [best.x, by, best.z], 4.6, 2.4, PAL.steel, 0.92);
+        const by = Math.min(a.h, best.h) * (0.40 + (bridgeCount % 3) * 0.14);
+        if (by >= 36) {
+          addBeam([a.x, by, a.z], [best.x, by, best.z], 4.8, 2.4, PAL.steel, 0.92);
           bridgeCount++;
         }
       }
     }
 
-    // 5. Ring 3 — Dense Endless Horizon Urban Carpet (r = 980 m -> 2,400 m)
-    //    Continuous low-rise carpet + clustered mega-towers + industrial smokestacks (3x-4x density!)
-    const horizonRings = [
-      { r: 1030, count: 92,  hMin: 55,  hMax: 270, wBase: 54 },
-      { r: 1160, count: 104, hMin: 60,  hMax: 300, wBase: 60 },
-      { r: 1310, count: 112, hMin: 65,  hMax: 330, wBase: 66 },
-      { r: 1480, count: 120, hMin: 70,  hMax: 360, wBase: 72 },
-      { r: 1670, count: 126, hMin: 75,  hMax: 380, wBase: 78 },
-      { r: 1880, count: 132, hMin: 80,  hMax: 400, wBase: 84 },
-      { r: 2110, count: 136, hMin: 80,  hMax: 410, wBase: 92 },
-      { r: 2350, count: 136, hMin: 75,  hMax: 380, wBase: 98 },
-    ];
-
-    for (let ri = 0; ri < horizonRings.length; ri++) {
-      const hr = horizonRings[ri];
-      for (let k = 0; k < hr.count; k++) {
-        const a = ((k + (rng() - 0.5) * 0.35) / hr.count) * TAU;
-        const r = hr.r + (rng() - 0.5) * 48;
-        const x = CX + Math.cos(a) * r;
-        const z = CZ + Math.sin(a) * r;
-        const w = hr.wBase * (0.78 + rng() * 0.45);
-        const d = hr.wBase * (0.72 + rng() * 0.42);
-        const cluster = 0.65 + 0.55 * Math.pow(Math.sin(a * 3.0 + ri * 0.7) * 0.5 + 0.5, 1.6);
-        const h = (hr.hMin + rng() * (hr.hMax - hr.hMin)) * cluster;
+    // 5. Ring 3 — Endless Horizon Megalopolis Carpet (r = 995 m -> 2,400 m)
+    const ring3Radii = [1040, 1170, 1320, 1490, 1680, 1890, 2120, 2360];
+    for (let ri = 0; ri < ring3Radii.length; ri++) {
+      const r = ring3Radii[ri];
+      const count = 88 + ri * 14;
+      for (let i = 0; i < count; i++) {
+        const a = ((i + (ri % 2) * 0.5) / count) * TAU;
+        const rr = r + (rng() - 0.5) * 44;
+        const x = CX + Math.cos(a) * rr;
+        const z = CZ + Math.sin(a) * rr;
+        const w = 48 + rng() * 54;
+        const d = 44 + rng() * 50;
+        const radialFade = Math.max(0.42, 1.0 - (rr - 980) / 2100);
+        const clusterBoost = 0.72 + 0.52 * Math.pow(Math.abs(Math.sin(a * 3.0 + ri * 0.6)), 2);
+        const h = (78 + rng() * 215) * radialFade * clusterBoost;
+        const rotY = -a + Math.PI * 0.5;
         const col = tones[Math.floor(rng() * tones.length)];
-        const rotY = -a;
 
         ring3Blocks.push({ x, z, w, d, h });
 
         if (rng() < 0.10) {
-          // Industrial factory slab + twin smokestacks
           addBox(x, 0, z, w, h * 0.36, d, PAL.darkStone, rotY, 0.80);
           addTaper(x, h * 0.36, z, 5.8, h * 0.64, PAL.iron, 0.88);
         } else {
-          // Continuous urban carpet base + stepped skyscraper silhouette
           const t1 = h * 0.68;
           addBox(x, 0, z, w, t1, d, PAL.recessGlass, rotY, 0.58);
           addBox(x, t1, z, w * 0.62, h - t1, d * 0.62, col, rotY, 0.92);
@@ -4524,7 +4596,11 @@ html, body {
   function validateClearances() {
     let parcelOverlaps = 0;
     let corridorViolations = 0;
+    let cortileCount = 0;
+    let totalLots = 0;
     for (const b of ring2Blocks) {
+      if (b.hasCortile) cortileCount++;
+      totalLots += b.lotCount || 0;
       const bR = Math.hypot(b.w, b.d) * 0.5;
       for (const p of ring1Parcels) {
         if (p.shape === "circle" || p.shape === "star5") {
@@ -4549,6 +4625,8 @@ html, body {
     return {
       ok: parcelOverlaps === 0 && corridorViolations === 0,
       ring2BlockCount: ring2Blocks.length,
+      ring2CortileBlocks: cortileCount,
+      ring2PartyWallLots: totalLots,
       ring3BlockCount: ring3Blocks.length,
       parcelOverlaps,
       corridorViolations,
@@ -4562,6 +4640,379 @@ html, body {
     getRing2Blocks: () => ring2Blocks,
     getRing2Roads: () => ring2Roads,
     validateClearances,
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);
+
+// === streetscape.js ===
+/**
+ * METROPOLIS (1927) — v4.0 S3 GROUND-LEVEL CIVIL INFRASTRUCTURE & URBAN FURNITURE
+ *
+ * Pure zero-GC geometry emitter feeding into METROPOLIS_KITS pre-allocated WebGL 2
+ * instance pools (0 extra draw calls) + hard physical collider registry for
+ * METROPOLIS_GREYBOX (solid poles, bollards, mailboxes, bins, hydrants, and
+ * car-only curb boundaries).
+ *
+ * Reads all parcel & corridor anchors from METROPOLIS_CONTRACT.
+ */
+(function (root) {
+  "use strict";
+
+  const C = root.METROPOLIS_CONTRACT;
+  if (!C) throw new Error("METROPOLIS_CONTRACT is required before streetscape.js");
+
+  const PAL_S3 = Object.freeze({
+    sidewalk: [0.58, 0.56, 0.52],
+    curbStone: [0.70, 0.67, 0.62],
+    gutter: [0.16, 0.17, 0.19],
+    castIron: [0.14, 0.15, 0.17],
+    grateBar: [0.24, 0.25, 0.28],
+    crosswalk: [0.80, 0.77, 0.70],
+    laneLine: [0.74, 0.68, 0.52],
+    lampGlobe: [1.0, 0.875, 0.659], // #ffdfa8 warm incandescent
+    signalRed: [0.96, 0.22, 0.16],
+    signalAmber: [0.98, 0.72, 0.18],
+    signalGreen: [0.22, 0.86, 0.44],
+    stopRed: [0.74, 0.16, 0.14],
+    mailboxBlue: [0.18, 0.30, 0.46],
+    hydrantRed: [0.68, 0.18, 0.14],
+    bronzeTrim: [0.54, 0.46, 0.34],
+    storeGlass: [0.98, 0.84, 0.58],
+    canopyIron: [0.22, 0.24, 0.27],
+  });
+
+  const CURB_H = 0.18;
+  const colliders = [];
+  const walkFloors = [];
+
+  function regCircleCollider(x, z, r, y0, y1, id, carOnly = false) {
+    colliders.push({ shape: "circle", x, z, r, y0, y1, id, carOnly });
+  }
+
+  function regBoxCollider(x, z, w, d, y0, y1, id, carOnly = false) {
+    colliders.push({ shape: "rect", x, z, w, d, y0, y1, id, carOnly });
+  }
+
+  function regWalkFloor(x, z, w, d, topY) {
+    walkFloors.push({ shape: "rect", x, z, w, d, topY });
+  }
+
+  // ---------------------------------------------------------------------------
+  // URBAN FURNITURE PREFABS (Human-Scale, Instanced + Collided)
+  // ---------------------------------------------------------------------------
+  function placeArtDecoLamp(K, x, z, armDirX, armDirZ, id) {
+    const { addBox, addCyl, addTaper } = K;
+    // Heavy octagonal/cylindrical fluted cast-iron base + tapered column (5.6 m tall)
+    addCyl(x, CURB_H, z, 0.26, 0.75, PAL_S3.castIron, 0.90);
+    addTaper(x, CURB_H + 0.75, z, 0.16, 4.45, PAL_S3.castIron, 0.92);
+    addCyl(x, CURB_H + 5.15, z, 0.22, 0.22, PAL_S3.bronzeTrim, 1.02);
+    // Cantilevered Art Deco scroll bracket arm
+    const ax = x + armDirX * 0.75;
+    const az = z + armDirZ * 0.75;
+    addBox(x + armDirX * 0.42, CURB_H + 5.05, z + armDirZ * 0.42, Math.abs(armDirX) > 0.5 ? 0.95 : 0.14, 0.14, Math.abs(armDirZ) > 0.5 ? 0.95 : 0.14, PAL_S3.castIron, 0, 0.95);
+    // Bronze lantern cap + warm incandescent globe (cavity 3.85 = lights up at Dusk/Night!)
+    addTaper(ax, CURB_H + 5.12, az, 0.34, 0.24, PAL_S3.bronzeTrim, 1.0);
+    addCyl(ax, CURB_H + 4.58, az, 0.22, 0.54, PAL_S3.lampGlobe, 3.85);
+    addCyl(ax, CURB_H + 4.48, az, 0.14, 0.10, PAL_S3.castIron, 0.92);
+    regCircleCollider(x, z, 0.28, 0, 5.6, id, false);
+  }
+
+  function placeTrafficSignalTower(K, x, z, faceYaw, id) {
+    const { addBox, addCyl } = K;
+    // 1920s Metropolis/Berlin-style steel intersection traffic tower (4.8 m tall)
+    addBox(x, CURB_H, z, 0.68, 0.75, 0.68, PAL_S3.castIron, faceYaw, 0.88);
+    addCyl(x, CURB_H + 0.75, z, 0.14, 3.45, PAL_S3.castIron, 0.92);
+    // Signal housing head with bronze Art Deco crown
+    addBox(x, CURB_H + 3.45, z, 0.52, 1.38, 0.52, PAL_S3.castIron, faceYaw, 0.95);
+    addBox(x, CURB_H + 4.83, z, 0.66, 0.18, 0.66, PAL_S3.bronzeTrim, faceYaw, 1.04);
+    // Glowing red / amber / green indicator lenses on all 4 faces (always-on emissive cavity 2.15)
+    addBox(x, CURB_H + 4.42, z, 0.56, 0.22, 0.56, PAL_S3.signalRed, faceYaw, 2.15);
+    addBox(x, CURB_H + 4.04, z, 0.56, 0.22, 0.56, PAL_S3.signalAmber, faceYaw, 2.05);
+    addBox(x, CURB_H + 3.66, z, 0.56, 0.22, 0.56, PAL_S3.signalGreen, faceYaw, 2.15);
+    regBoxCollider(x, z, 0.72, 0.72, 0, 5.0, id, false);
+  }
+
+  function placeStopSign(K, x, z, yaw, id) {
+    const { addBox, addCyl } = K;
+    addCyl(x, CURB_H, z, 0.06, 2.35, PAL_S3.castIron, 0.92);
+    // Octagonal-profile stop plate (crossed square + 45-deg diamond backing)
+    addBox(x, CURB_H + 2.05, z, 0.62, 0.62, 0.07, PAL_S3.stopRed, yaw, 1.02);
+    addBox(x, CURB_H + 2.28, z, 0.44, 0.12, 0.09, PAL_S3.crosswalk, yaw, 1.06);
+    regCircleCollider(x, z, 0.18, 0, 2.7, id, false);
+  }
+
+  function placeTrashBin(K, x, z, id) {
+    const { addCyl } = K;
+    addCyl(x, CURB_H, z, 0.28, 0.92, PAL_S3.castIron, 0.86);
+    addCyl(x, CURB_H + 0.92, z, 0.31, 0.12, PAL_S3.bronzeTrim, 0.98);
+    regCircleCollider(x, z, 0.32, 0, 1.15, id, false);
+  }
+
+  function placeMailbox(K, x, z, yaw, id) {
+    const { addBox } = K;
+    // Period 1920s cast-iron pedestal postbox
+    addBox(x, CURB_H, z, 0.36, 0.58, 0.36, PAL_S3.castIron, yaw, 0.88);
+    addBox(x, CURB_H + 0.58, z, 0.52, 0.72, 0.42, PAL_S3.mailboxBlue, yaw, 0.98);
+    addBox(x, CURB_H + 1.30, z, 0.58, 0.14, 0.48, PAL_S3.bronzeTrim, yaw, 1.04);
+    regBoxCollider(x, z, 0.54, 0.46, 0, 1.5, id, false);
+  }
+
+  function placeFireHydrant(K, x, z, id) {
+    const { addCyl, addBox } = K;
+    addCyl(x, CURB_H, z, 0.20, 0.72, PAL_S3.hydrantRed, 0.96);
+    addCyl(x, CURB_H + 0.72, z, 0.14, 0.14, PAL_S3.bronzeTrim, 1.04);
+    addBox(x, CURB_H + 0.44, z, 0.48, 0.14, 0.14, PAL_S3.hydrantRed, 0, 0.96);
+    regCircleCollider(x, z, 0.24, 0, 0.95, id, false);
+  }
+
+  function placeBollard(K, x, z, id) {
+    const { addCyl } = K;
+    addCyl(x, CURB_H, z, 0.16, 0.88, PAL_S3.castIron, 0.88);
+    addCyl(x, CURB_H + 0.88, z, 0.19, 0.10, PAL_S3.bronzeTrim, 1.04);
+    regCircleCollider(x, z, 0.20, 0, 1.05, id, false);
+  }
+
+  function placeStormGrate(K, x, z, alongZ = true) {
+    const { addBox } = K;
+    // Recessed gutter frame + iron grate slats
+    const gw = alongZ ? 0.62 : 1.15;
+    const gd = alongZ ? 1.15 : 0.62;
+    addBox(x, 0.005, z, gw, 0.03, gd, PAL_S3.gutter, 0, 0.55);
+    for (let k = -2; k <= 2; k++) {
+      if (alongZ) {
+        addBox(x, 0.032, z + k * 0.20, gw - 0.10, 0.02, 0.07, PAL_S3.grateBar, 0, 0.85);
+      } else {
+        addBox(x + k * 0.20, 0.032, z, 0.07, 0.02, gd - 0.10, PAL_S3.grateBar, 0, 0.85);
+      }
+    }
+  }
+
+  function placeManhole(K, x, z) {
+    const { addCyl } = K;
+    addCyl(x, 0.01, z, 0.48, 0.03, PAL_S3.castIron, 0.78);
+    addCyl(x, 0.035, z, 0.38, 0.015, PAL_S3.grateBar, 0.88);
+  }
+
+  function placeCrosswalk(K, cx, cz, spanW, alongX = true) {
+    const { addBox } = K;
+    const count = Math.max(4, Math.floor(spanW / 1.15));
+    for (let i = 0; i < count; i++) {
+      const off = -spanW * 0.5 + 0.6 + (i + 0.5) * ((spanW - 1.2) / count);
+      if (alongX) {
+        addBox(cx + off, 0.015, cz, 0.52, 0.025, 3.2, PAL_S3.crosswalk, 0, 0.96);
+      } else {
+        addBox(cx, 0.015, cz + off, 3.2, 0.025, 0.52, PAL_S3.crosswalk, 0, 0.96);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // RAISED SIDEWALK SEGMENT WITH CHAMFERED CORNERS, GUTTER & CAR CURB BOUNDARY
+  // ---------------------------------------------------------------------------
+  function addSidewalkBlock(K, x, z, w, d, id, gutterSide = "none") {
+    const { addBox } = K;
+    // Main raised stone slab (+0.18 m) + bevelled curbstone lip
+    addBox(x, 0, z, w, CURB_H, d, PAL_S3.sidewalk, 0, 0.88);
+    addBox(x, 0, z, w + 0.16, CURB_H - 0.02, d + 0.16, PAL_S3.curbStone, 0, 0.94);
+    // Chamfered 45-degree corner kerbstones
+    const ch = 0.55;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addBox(x + sx * (w * 0.5 - ch * 0.45), 0, z + sz * (d * 0.5 - ch * 0.45), ch, CURB_H + 0.01, ch, PAL_S3.curbStone, Math.PI * 0.25, 0.96);
+      }
+    }
+    // Recessed dark drainage gutter strip along roadway curb edge
+    if (gutterSide === "east") {
+      addBox(x + w * 0.5 + 0.32, 0.004, z, 0.58, 0.02, d, PAL_S3.gutter, 0, 0.62);
+    } else if (gutterSide === "west") {
+      addBox(x - w * 0.5 - 0.32, 0.004, z, 0.58, 0.02, d, PAL_S3.gutter, 0, 0.62);
+    } else if (gutterSide === "north") {
+      addBox(x, 0.004, z - d * 0.5 - 0.32, w, 0.02, 0.58, PAL_S3.gutter, 0, 0.62);
+    } else if (gutterSide === "south") {
+      addBox(x, 0.004, z + d * 0.5 + 0.32, w, 0.02, 0.58, PAL_S3.gutter, 0, 0.62);
+    }
+    regWalkFloor(x, z, w, d, CURB_H);
+    // Hard physical curb boundary for driveable cars (pedestrians can step up onto +0.18 m curb!)
+    regBoxCollider(x, z, w + 0.25, d + 0.25, 0, 1.8, `${id}_curb`, true);
+  }
+
+  // ---------------------------------------------------------------------------
+  // GROUND-FLOOR STOREFRONT PLINTHS, ARCADE COLUMNS & ENTRANCE CANOPIES
+  // ---------------------------------------------------------------------------
+  function buildStorefrontFrontages(K) {
+    const { addBox, PAL } = K;
+    const frontIds = ["west_fin", "west_glass", "west_bank", "east_grid", "east_sign", "east_court"];
+    for (const pid of frontIds) {
+      const p = C.parcels.find((x) => x.id === pid);
+      if (!p) continue;
+      const facesEast = p.x < 0;
+      const edgeX = facesEast ? p.x + p.w * 0.5 : p.x - p.w * 0.5;
+      const dir = facesEast ? 1 : -1;
+
+      // Ground-floor dark bronze storefront fascia + warm night-illuminated display bays (y = 0.6..4.4 m)
+      const bayCount = Math.max(3, Math.floor((p.d - 3.0) / 4.2));
+      const baySpan = (p.d - 3.0) / bayCount;
+      for (let i = 0; i < bayCount; i++) {
+        const bz = p.z - (p.d - 3.0) * 0.5 + (i + 0.5) * baySpan;
+        // Recessed storefront display window (ignites warmly at Dusk/Night via cavity 3.55)
+        addBox(edgeX + dir * 0.26, 0.75, bz, 0.32, 3.3, baySpan * 0.68, PAL_S3.storeGlass, 0, 3.55);
+        // Stone arcade pier between shopfronts
+        addBox(edgeX + dir * 0.55, 0, bz - baySpan * 0.5, 0.85, 5.2, 0.72, PAL.limestone, 0, 0.94);
+      }
+      // End arcade pier + cantilevered steel-and-bronze entrance canopy (y = 4.9 m)
+      addBox(edgeX + dir * 0.55, 0, p.z + (p.d - 3.0) * 0.5, 0.85, 5.2, 0.72, PAL.limestone, 0, 0.94);
+      addBox(edgeX + dir * 1.15, 4.85, p.z, 2.1, 0.42, p.d - 1.2, PAL_S3.canopyIron, 0, 0.92);
+      addBox(edgeX + dir * 2.18, 4.78, p.z, 0.16, 0.56, p.d - 1.2, PAL_S3.bronzeTrim, 0, 1.04);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // MAIN BUILD ENTRYPOINT
+  // ---------------------------------------------------------------------------
+  function buildStreetscape(K) {
+    colliders.length = 0;
+    walkFloors.length = 0;
+
+    const { addBox } = K;
+
+    // 1. GRAND BOULEVARD RAISED SIDEWALKS (+0.18 m), GUTTERS, GRATES & MANHOLES
+    //    Divided cleanly by crosswalk intersections at Z = 165, 124, 92, 60
+    const westSegments = [
+      { z0: 127, z1: 162, id: "sw_west_south" },
+      { z0: 95,  z1: 121, id: "sw_west_mid" },
+      { z0: 63,  z1: 89,  id: "sw_west_north" },
+    ];
+    for (const seg of westSegments) {
+      const cz = (seg.z0 + seg.z1) * 0.5;
+      const d = seg.z1 - seg.z0;
+      // Keep sidewalk flush inside X = [-18.2, -14.2] (clear of west_glass at -16 -> clamp outer edge to -15.9 on mid)
+      const outerX = seg.id === "sw_west_mid" ? -15.9 : -18.4;
+      const innerX = -14.0;
+      const w = innerX - outerX;
+      addSidewalkBlock(K, (outerX + innerX) * 0.5, cz, w, d, seg.id, "east");
+      // Corner bollards protecting pedestrian crossings
+      placeBollard(K, innerX - 0.35, seg.z1 - 0.5, `${seg.id}_bol_n`);
+      placeBollard(K, innerX - 0.35, seg.z0 + 0.5, `${seg.id}_bol_s`);
+    }
+
+    const eastSegments = [
+      { z0: 127, z1: 162, id: "sw_east_south" },
+      { z0: 95,  z1: 121, id: "sw_east_mid" },
+      { z0: 63,  z1: 89,  id: "sw_east_north" },
+    ];
+    for (const seg of eastSegments) {
+      const cz = (seg.z0 + seg.z1) * 0.5;
+      const d = seg.z1 - seg.z0;
+      const innerX = 14.0;
+      const outerX = 18.2;
+      const w = outerX - innerX;
+      addSidewalkBlock(K, (innerX + outerX) * 0.5, cz, w, d, seg.id, "west");
+      placeBollard(K, innerX + 0.35, seg.z1 - 0.5, `${seg.id}_bol_n`);
+      placeBollard(K, innerX + 0.35, seg.z0 + 0.5, `${seg.id}_bol_s`);
+    }
+
+    // South Grand Boulevard & Domplatz approach sidewalks (Z = 183..186.5)
+    addSidewalkBlock(K, -35, 185.0, 42, 3.4, "sw_south_west", "north");
+    addSidewalkBlock(K, 35, 185.0, 42, 3.4, "sw_south_east", "north");
+    // Domplatz cathedral western parvis sidewalk (X = 72..82, Z = 128..168)
+    addSidewalkBlock(K, 76.5, 148.0, 9.0, 38.0, "sw_domplatz", "west");
+    for (let bz = 132; bz <= 164; bz += 8) {
+      placeBollard(K, 72.4, bz, `domplatz_bol_${bz}`);
+    }
+
+    // 2. ROADWAY LANE DIVIDERS, MANHOLES, STORM GRATES & CROSSWALKS (Grand Boulevard)
+    for (let z = 62; z <= 162; z += 8) {
+      // Dashed period lane dividers along West (-9.5) and East (+9.5) motorways
+      addBox(-9.5, 0.015, z, 0.16, 0.02, 3.4, PAL_S3.laneLine, 0, 0.94);
+      addBox(9.5, 0.015, z, 0.16, 0.02, 3.4, PAL_S3.laneLine, 0, 0.94);
+    }
+    for (let z = 68; z <= 160; z += 18) {
+      placeManhole(K, -9.5, z);
+      placeManhole(K, 9.5, z);
+      placeStormGrate(K, -13.65, z - 4, true);
+      placeStormGrate(K, 13.65, z - 4, true);
+    }
+    // Crosswalks at major boulevard intersections
+    for (const cz of [165.0, 124.0, 92.0]) {
+      placeCrosswalk(K, -9.5, cz, 8.2, true);
+      placeCrosswalk(K, 9.5, cz, 8.2, true);
+    }
+    // South Boulevard crosswalks & manholes
+    placeCrosswalk(K, -17.5, 175.0, 11.0, false);
+    placeCrosswalk(K, 17.5, 175.0, 11.0, false);
+    placeCrosswalk(K, 62.0, 166.5, 10.0, true);
+    for (let x = -48; x <= 56; x += 20) {
+      if (Math.abs(x) < 6) continue;
+      placeManhole(K, x, 175.0);
+      placeStormGrate(K, x + 5, 182.9, false);
+    }
+
+    // 3. ART DECO STREETLIGHTS (Every 18-22 m along curbs — ignite warmly at Dusk/Night)
+    let lampIdx = 0;
+    for (const z of [158, 138, 116, 98, 84, 66]) {
+      placeArtDecoLamp(K, -14.45, z, 1, 0, `lamp_w_${lampIdx++}`);
+      placeArtDecoLamp(K, 14.45, z, -1, 0, `lamp_e_${lampIdx++}`);
+    }
+    for (const x of [-48, -26, 26, 48]) {
+      placeArtDecoLamp(K, x, 183.7, 0, -1, `lamp_s_${lampIdx++}`);
+    }
+    for (const z of [134, 148, 162]) {
+      placeArtDecoLamp(K, 72.6, z, -1, 0, `lamp_dom_${lampIdx++}`);
+    }
+
+    // Inner Ring 2 radial avenue streetlights (r = 250 m & r = 340 m) for visual continuity
+    const babel = C.parcels.find((p) => p.id === "babel_tower");
+    if (babel) {
+      for (let s = 0; s < 12; s++) {
+        const a = (s / 12) * Math.PI * 2;
+        for (const r of [255, 340]) {
+          const lx = babel.x + Math.cos(a) * r + Math.sin(a) * 11;
+          const lz = babel.z + Math.sin(a) * r - Math.cos(a) * 11;
+          // Skip Ring 1 canyon overlap
+          if (Math.abs(lx) < 125 && lz > -120 && lz < 210) continue;
+          placeArtDecoLamp(K, lx, lz, -Math.sin(a), Math.cos(a), `lamp_r2_${lampIdx++}`);
+        }
+      }
+    }
+
+    // 4. 1920s TRAFFIC SIGNAL TOWERS & CORNER STOP SIGNS
+    placeTrafficSignalTower(K, -14.55, 161.2, 0, "signal_gb_sw");
+    placeTrafficSignalTower(K, 14.55, 161.2, 0, "signal_gb_se");
+    placeTrafficSignalTower(K, -14.55, 127.8, 0, "signal_gb_mw");
+    placeTrafficSignalTower(K, 14.55, 127.8, 0, "signal_gb_me");
+    placeTrafficSignalTower(K, 72.6, 166.2, Math.PI * 0.5, "signal_domplatz");
+
+    placeStopSign(K, -14.6, 159.0, 0, "stop_gb_sw");
+    placeStopSign(K, 14.6, 159.0, Math.PI, "stop_gb_se");
+    placeStopSign(K, -14.6, 120.2, 0, "stop_gb_mw");
+    placeStopSign(K, 14.6, 120.2, Math.PI, "stop_gb_me");
+    placeStopSign(K, 72.8, 163.5, Math.PI * 0.5, "stop_domplatz");
+
+    // 5. STREET PROPS: TRASH BINS, MAILBOXES & FIRE HYDRANTS
+    placeMailbox(K, -15.2, 156.2, Math.PI * 0.5, "mailbox_w1");
+    placeMailbox(K, 15.2, 156.2, -Math.PI * 0.5, "mailbox_e1");
+    placeMailbox(K, -15.0, 114.0, Math.PI * 0.5, "mailbox_w2");
+    placeMailbox(K, 73.4, 151.0, -Math.PI * 0.5, "mailbox_dom");
+
+    placeTrashBin(K, -14.8, 154.0, "bin_w1");
+    placeTrashBin(K, 14.8, 154.0, "bin_e1");
+    placeTrashBin(K, -14.8, 134.0, "bin_w2");
+    placeTrashBin(K, 14.8, 134.0, "bin_e2");
+    placeTrashBin(K, 14.8, 102.0, "bin_e3");
+    placeTrashBin(K, 73.2, 143.0, "bin_dom");
+
+    placeFireHydrant(K, -14.4, 149.5, "hydrant_w1");
+    placeFireHydrant(K, 14.4, 149.5, "hydrant_e1");
+    placeFireHydrant(K, -14.4, 108.5, "hydrant_w2");
+    placeFireHydrant(K, 14.4, 108.5, "hydrant_e2");
+    placeFireHydrant(K, 72.5, 138.0, "hydrant_dom");
+
+    // 6. GROUND-FLOOR STOREFRONT PLINTHS, ARCADE COLUMNS & ENTRANCE CANOPIES
+    buildStorefrontFrontages(K);
+  }
+
+  root.METROPOLIS_STREETSCAPE = {
+    buildStreetscape,
+    getColliders: () => ({ wallSolids: colliders, walkFloors }),
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);
 
@@ -4927,58 +5378,266 @@ html, body {
   // ---------------------------------------------------------------------------
   // SUBTERRANEAN STRATA KITS (S2 MACHINE HALLS & S1 WORKERS' CITY / CATACOMBS)
   // ---------------------------------------------------------------------------
+  const subterraneanColliders = [];
+
   function buildSubterraneanHall(p) {
     const h = p.roofY - p.baseY;
 
     if (p.id === "workers_city") {
-      // Stratum I: 12-block brutalist tenement ring around central Alarm Gong plaza
-      addBox(p.x, p.baseY - 1.2, p.z, p.w, 1.2, p.d, PAL.tenement, 0, 0.72);
-      addBox(p.x, p.roofY, p.z, p.w + 8, 1.8, p.d + 8, PAL.darkStone, 0, 0.55);
+      // Stratum I: Crushing Brutalist Subterranean Crypt (Workers' City)
+      const y0 = p.baseY;   // -97.5 m
+      const y1 = p.roofY;   // -74.0 m
+      const x0 = p.x, z0 = p.z; // (0, 40)
+      const hw = p.w * 0.5, hd = p.d * 0.5; // 58, 52
 
-      // 12 uniform tenement monoliths (4 west, 4 east, 2 north, 2 south) leaving central plaza clear
-      const bw = 15, bd = 16, bh = h - 1.5;
-      const slots = [
-        [-44, -32], [-44, -10], [-44, 12], [-44, 34],
-        [44, -32],  [44, -10],  [44, 12],  [44, 34],
-        [-18, -36], [18, -36],
-        [-22, 38],  [22, 38],
+      // Damp concrete cavern floor & heavy coffered ceiling slab
+      addBox(x0, y0 - 1.4, z0, p.w + 16, 1.4, p.d + 16, PAL.darkStone, 0, 0.56);
+      addBox(x0, y1, z0, p.w + 18, 2.4, p.d + 18, PAL.darkStone, 0, 0.44);
+
+      // Enclosing windowless battered cavern retaining walls (north, west, east + split south for lift concourse)
+      addBox(x0, y0, z0 - hd - 1.5, p.w + 6, h, 3.0, PAL.darkStone, 0, 0.52);
+      addBox(x0 - hw - 1.5, y0, z0, 3.0, h, p.d + 6, PAL.darkStone, 0, 0.52);
+      addBox(x0 + hw + 1.5, y0, z0, 3.0, h, p.d + 6, PAL.darkStone, 0, 0.52);
+      // South wall leaves X = [-24..+24] open for workers_shift_lift_w (-18, 96) & workers_shift_lift_e (+18, 96)
+      addBox(x0 - 41, y0, z0 + hd + 1.5, 34, h, 3.0, PAL.darkStone, 0, 0.52);
+      addBox(x0 + 41, y0, z0 + hd + 1.5, 34, h, 3.0, PAL.darkStone, 0, 0.52);
+      // Overhead concrete lintel & caged shift-gate header above south lift concourse
+      addBox(x0, y1 - 6.0, z0 + hd + 1.0, 48, 6.0, 2.8, PAL.concrete, 0, 0.62);
+
+      // Deep coffered/ribbed ceiling beams spanning the entire cavern every 16 m
+      for (let gx = -48; gx <= 48; gx += 16) {
+        addBox(x0 + gx, y1 - 2.4, z0, 2.2, 2.4, p.d + 4, PAL.concrete, 0, 0.62);
+      }
+      for (let gz = -44; gz <= 44; gz += 16) {
+        addBox(x0, y1 - 2.2, z0 + gz, p.w + 4, 2.2, 2.2, PAL.concrete, 0, 0.60);
+      }
+
+      // Massive battered concrete support piers & low-slung concrete arches pressing down on the plaza & alleys
+      const pierCoords = [
+        [-20, -24], [20, -24], [-20, 0], [20, 0], [-20, 24], [20, 24],
+        [-37, -36], [-37, -12], [-37, 12], [-37, 36],
+        [37, -36],  [37, -12],  [37, 12],  [37, 36],
       ];
-      for (const [ox, oz] of slots) {
-        const bx = p.x + ox, bz = p.z + oz;
-        addBox(bx, p.baseY, bz, bw - 0.6, bh, bd - 0.6, PAL.recessGlass, 0, 0.55);
+      const amberLamp = [0.95, 0.68, 0.28];
+      for (let pi = 0; pi < pierCoords.length; pi++) {
+        const [px, pz] = pierCoords[pi];
+        const wx = x0 + px, wz = z0 + pz;
+        // Battered monolithic pier shaft + flared capital & concrete arch haunches
+        addTaper(wx, y0, wz, 2.15, h - 2.2, PAL.concrete, 0.72);
+        addBox(wx, y0, wz, 4.2, 2.2, 4.2, PAL.darkStone, 0, 0.66);
+        addBox(wx, y1 - 4.4, wz, 5.2, 2.4, 5.2, PAL.concrete, 0, 0.68);
+        // Haunch arch brackets radiating from inner plaza piers
+        if (Math.abs(px) === 20) {
+          const dir = px < 0 ? 1 : -1;
+          addBeam([wx + dir * 1.4, y1 - 7.8, wz], [wx + dir * 8.5, y1 - 2.2, wz], 1.6, 2.0, PAL.concrete, 0.66);
+          // Dim sickly amber work-lamp mounted on inner plaza piers (y = y0 + 5.8 m)
+          addBox(wx + dir * 2.05, y0 + 5.4, wz, 0.42, 0.56, 0.42, amberLamp, 0, 2.08);
+        }
+        subterraneanColliders.push({
+          shape: "rect",
+          x: wx,
+          z: wz,
+          w: 4.2,
+          d: 4.2,
+          y0,
+          y1,
+          id: `s1_pier_${pi}`,
+        });
+      }
+
+      // Dense claustrophobic labyrinth of 20 monolithic concrete residential slabs (4.8 m cramped alleys!)
+      const bw = 13.4, bd = 14.8, bh = h - 2.6;
+      const slots = [
+        // West outer row (x = -47.5) & West inner row (x = -29.0) -> 5.1 m alley at x = -38.2
+        [-47.5, -36], [-47.5, -16], [-47.5, 4], [-47.5, 24], [-47.5, 42],
+        [-29.0, -36], [-29.0, -16], [-29.0, 4], [-29.0, 24],
+        // East inner row (x = +29.0) & East outer row (x = +47.5) -> 5.1 m alley at x = +38.2
+        [29.0, -36],  [29.0, -16],  [29.0, 4],  [29.0, 24],
+        [47.5, -36],  [47.5, -16],  [47.5, 4],  [47.5, 24],  [47.5, 42],
+        // North wall flanking slabs (z = -38 -> z = 2)
+        [-11.0, -38], [11.0, -38],
+      ];
+      for (let bi = 0; bi < slots.length; bi++) {
+        const [ox, oz] = slots[bi];
+        const bx = x0 + ox, bz = z0 + oz;
+        // Recessed dark interior slit-window core
+        addBox(bx, y0, bz, bw - 1.1, bh, bd - 1.1, PAL.recessGlass, 0, 0.36);
+        // Heavy battered concrete corner buttresses
         for (const sx of [-1, 1]) {
           for (const sz of [-1, 1]) {
-            addBox(bx + sx * (bw * 0.5 - 1.1), p.baseY, bz + sz * (bd * 0.5 - 1.1), 2.2, bh, 2.2, PAL.tenement, 0, 0.9);
+            addBox(bx + sx * (bw * 0.5 - 1.0), y0, bz + sz * (bd * 0.5 - 1.0), 2.1, bh, 2.1, PAL.tenement, 0, 0.78);
           }
         }
-        for (let fy = p.baseY + 4.5; fy < p.roofY - 1; fy += 4.5) {
-          addBox(bx, fy, bz, bw, 1.1, bd, PAL.tenement, 0, 0.88);
+        // Dense vertical concrete cell mullions creating prison-like slit windows
+        for (let m = -1; m <= 1; m++) {
+          const mx = bx + m * 3.1;
+          addBox(mx, y0, bz + bd * 0.5 - 0.45, 1.35, bh, 0.95, PAL.tenement, 0, 0.76);
+          addBox(mx, y0, bz - bd * 0.5 + 0.45, 1.35, bh, 0.95, PAL.tenement, 0, 0.76);
+          const mz = bz + m * 3.4;
+          addBox(bx + bw * 0.5 - 0.45, y0, mz, 0.95, bh, 1.35, PAL.tenement, 0, 0.76);
+          addBox(bx - bw * 0.5 + 0.45, y0, mz, 0.95, bh, 1.35, PAL.tenement, 0, 0.76);
+        }
+        // Tight 3.4 m floor-to-floor heavy concrete lintel bands + exterior iron-railed access galleries
+        for (let fy = y0 + 3.4; fy < y1 - 2.6; fy += 3.4) {
+          addBox(bx, fy, bz, bw + 0.25, 1.45, bd + 0.25, PAL.tenement, 0, 0.72);
+          // Iron exterior walkway gallery on lower 3 tiers facing the alleys
+          if (fy < y0 + 11.5) {
+            addBox(bx, fy + 0.05, bz, bw + 1.15, 0.16, bd + 1.15, PAL.iron, 0, 0.68);
+          }
+        }
+        // Ground-floor recessed iron blast door on inward-facing side
+        const doorDir = ox < 0 ? 1 : -1;
+        addBox(bx + doorDir * (bw * 0.5 + 0.05), y0, bz, 0.45, 2.8, 2.4, PAL.iron, 0, 0.62);
+        addBox(bx + doorDir * (bw * 0.5 + 0.25), y0 + 2.8, bz, 0.85, 0.55, 3.0, PAL.concrete, 0, 0.74);
+
+        subterraneanColliders.push({
+          shape: "rect",
+          x: bx,
+          z: bz,
+          w: bw,
+          d: bd,
+          y0,
+          y1,
+          id: `s1_tenement_${bi}`,
+        });
+      }
+
+      // Overhead industrial utility pipes, conduits & iron catwalks spanning the narrow East/West alleys!
+      for (const alleyX of [-38.2, 38.2]) {
+        // Longitudinal steam mains & conduit runs overhead at y0 + 10.5 m and y0 + 15.2 m
+        addBeam([x0 + alleyX - 1.1, y0 + 10.5, z0 - 44], [x0 + alleyX - 1.1, y0 + 10.5, z0 + 42], 0.65, 0.65, PAL.iron, 0.72);
+        addBeam([x0 + alleyX + 1.1, y0 + 11.4, z0 - 44], [x0 + alleyX + 1.1, y0 + 11.4, z0 + 42], 0.48, 0.48, PAL.bronze, 0.78);
+        addBeam([x0 + alleyX, y0 + 15.2, z0 - 44], [x0 + alleyX, y0 + 15.2, z0 + 42], 0.85, 0.85, PAL.steel, 0.68);
+        // Cross-alley iron catwalks & pipe hangers every 16 m + dim alley work-lamps
+        for (let az = -36; az <= 32; az += 16) {
+          addBox(x0 + alleyX, y0 + 7.2, z0 + az, 5.4, 0.24, 1.8, PAL.iron, 0, 0.70);
+          addBox(x0 + alleyX, y0 + 8.1, z0 + az + 0.85, 5.4, 0.12, 0.10, PAL.steel, 0, 0.75);
+          addBox(x0 + alleyX, y0 + 8.1, z0 + az - 0.85, 5.4, 0.12, 0.10, PAL.steel, 0, 0.75);
+          // Dim sickly amber alley work-lamp beneath catwalk
+          addBox(x0 + alleyX, y0 + 6.75, z0 + az, 0.36, 0.28, 0.36, amberLamp, 0, 2.02);
         }
       }
-      // Central bronze Alarm Gong plinth & frame
-      addCyl(p.x, p.baseY, p.z, 6.5, 1.6, PAL.concrete, 0.9);
-      addBox(p.x - 2.6, p.baseY + 1.6, p.z, 0.9, 7.5, 0.9, PAL.bronze, 0, 1.0);
-      addBox(p.x + 2.6, p.baseY + 1.6, p.z, 0.9, 7.5, 0.9, PAL.bronze, 0, 1.0);
-      addBox(p.x, p.baseY + 8.6, p.z, 6.4, 0.9, 1.1, PAL.bronze, 0, 1.0);
-      addCyl(p.x, p.baseY + 4.2, p.z, 2.1, 0.45, PAL.portalTrim, 1.08);
+
+      // Sunken Alarm Gong Amphitheater Plaza: recessed floor drainage channels, iron crowd barriers & bronze Gong
+      for (const side of [-1, 1]) {
+        // Drainage gutter channels & cast-iron grates flanking the central shift-march concourse
+        addBox(x0 + side * 12.2, y0 + 0.01, z0 + 4, 0.95, 0.04, 68, PAL.darkStone, 0, 0.42);
+        for (let gz = -26; gz <= 34; gz += 6) {
+          addBox(x0 + side * 12.2, y0 + 0.045, z0 + gz, 0.78, 0.03, 1.2, PAL.iron, 0, 0.72);
+        }
+        // Iron crowd-control barriers defining the shift-change lanes around the Alarm Gong
+        addBox(x0 + side * 9.5, y0, z0, 0.28, 1.15, 16.0, PAL.iron, 0, 0.76);
+        subterraneanColliders.push({
+          shape: "rect",
+          x: x0 + side * 9.5,
+          z: z0,
+          w: 0.45,
+          d: 16.0,
+          y0,
+          y1: y0 + 1.3,
+          id: `s1_plaza_barrier_${side < 0 ? "w" : "e"}`,
+        });
+      }
+
+      // Stark stepped concrete Alarm Gong dais + colossal bronze Gong monolith
+      addCyl(x0, y0, z0, 7.6, 0.65, PAL.darkStone, 0.72);
+      addCyl(x0, y0 + 0.65, z0, 5.8, 0.95, PAL.concrete, 0.82);
+      addBox(x0 - 2.8, y0 + 1.6, z0, 1.05, 8.2, 1.05, PAL.bronze, 0, 0.95);
+      addBox(x0 + 2.8, y0 + 1.6, z0, 1.05, 8.2, 1.05, PAL.bronze, 0, 0.95);
+      addBox(x0, y0 + 9.2, z0, 7.2, 1.1, 1.35, PAL.bronze, 0, 0.98);
+      addCyl(x0, y0 + 4.8, z0, 2.4, 0.52, PAL.portalTrim, 1.08);
+      subterraneanColliders.push({
+        shape: "circle",
+        x: x0,
+        z: z0,
+        r: 5.8,
+        y0,
+        y1: y0 + 10.0,
+        id: "s1_alarm_gong_dais",
+      });
       return;
     }
 
     if (p.id === "catacombs") {
-      // Stratum I: Ancient rock-cut limestone vaults & columns
-      addBox(p.x, p.baseY - 1.2, p.z, p.w, 1.2, p.d, PAL.catacomb, 0, 0.72);
-      addBox(p.x, p.roofY, p.z, p.w, 1.6, p.d, PAL.catacomb, 0, 0.52);
-      for (let ix = -2; ix <= 2; ix++) {
-        for (let iz = -2; iz <= 2; iz++) {
-          if (Math.abs(ix) <= 1 && Math.abs(iz) <= 1) continue;
-          const cx = p.x + ix * 10.5;
-          const cz = p.z + iz * 9.0;
-          addCyl(cx, p.baseY, cz, 1.35, h, PAL.catacomb, 0.85);
-          addBox(cx, p.roofY - 2.4, cz, 3.8, 2.4, 3.8, PAL.catacomb, 0, 0.78);
+      // Stratum I: Ancient Rock-Cut Subterranean Crypt, Stepped Alcoves, Low Vaulted Ribs & Maria's Shrine
+      const y0 = p.baseY; // -126 m
+      const y1 = p.roofY; // -104 m
+      const x0 = p.x, z0 = p.z; // (92, -24)
+      const hw = p.w * 0.5, hd = p.d * 0.5; // 28, 24
+
+      addBox(x0, y0 - 1.4, z0, p.w + 4, 1.4, p.d + 4, PAL.catacomb, 0, 0.62);
+      addBox(x0, y1, z0, p.w + 4, 2.2, p.d + 4, PAL.darkStone, 0, 0.42);
+
+      // Enclosed dark rock-cut limestone crypt perimeter walls (zero bright sky leak!)
+      addBox(x0, y0, z0 - hd - 1.0, p.w + 4, h, 2.2, PAL.catacomb, 0, 0.54);
+      addBox(x0, y0, z0 + hd + 1.0, p.w + 4, h, 2.2, PAL.catacomb, 0, 0.54);
+      addBox(x0 - hw - 1.0, y0, z0, 2.2, h, p.d + 4, PAL.catacomb, 0, 0.54);
+      addBox(x0 + hw + 1.0, y0, z0, 2.2, h, p.d + 4, PAL.catacomb, 0, 0.54);
+
+      // Stepped stone crypt alcoves & buttress bays along West and East walls
+      for (let az = -18; az <= 18; az += 9) {
+        for (const side of [-1, 1]) {
+          const ax = x0 + side * (hw - 2.0);
+          addBox(ax, y0, z0 + az, 3.6, h, 2.6, PAL.catacomb, 0, 0.64);
+          // Stepped tomb ledge inside each alcove
+          addBox(ax - side * 0.6, y0, z0 + az + 4.5, 2.2, 1.35, 5.2, PAL.warmSand, 0, 0.70);
+        }
+        // Low-slung vaulted stone ceiling ribs spanning across the crypt nave
+        addBox(x0, y1 - 3.2, z0 + az, p.w - 2.0, 2.6, 1.8, PAL.catacomb, 0, 0.58);
+        addBeam([x0 - hw + 2.5, y1 - 8.5, z0 + az], [x0 - 8, y1 - 2.2, z0 + az], 1.6, 2.0, PAL.catacomb, 0.60);
+        addBeam([x0 + hw - 2.5, y1 - 8.5, z0 + az], [x0 + 8, y1 - 2.2, z0 + az], 1.6, 2.0, PAL.catacomb, 0.60);
+      }
+
+      // Rough monolithic stepped stone pillars framing the central nave
+      let cpi = 0;
+      for (const ix of [-1, 1]) {
+        for (const iz of [-1.4, -0.45, 0.55, 1.45]) {
+          const cx = x0 + ix * 10.5;
+          const cz = z0 + iz * 9.5;
+          addBox(cx, y0, cz, 3.6, 1.8, 3.6, PAL.darkStone, 0, 0.64);
+          addTaper(cx, y0 + 1.8, cz, 1.55, h - 4.4, PAL.catacomb, 0.76);
+          addBox(cx, y1 - 3.0, cz, 4.2, 2.6, 4.2, PAL.catacomb, 0, 0.68);
+          subterraneanColliders.push({
+            shape: "rect",
+            x: cx,
+            z: cz,
+            w: 3.6,
+            d: 3.6,
+            y0,
+            y1,
+            id: `s1_catacomb_pillar_${cpi++}`,
+          });
         }
       }
-      // Maria's central stone pulpit plinth
-      addBox(p.x, p.baseY, p.z - 8, 8.0, 2.2, 5.0, PAL.warmSand, 0, 0.95);
+
+      // Maria's stark stone altar dais + cluster of weathered crosses + glowing wax candle clusters (clear of shaft at z=-32!)
+      const altarZ = z0 - 16.5; // z = -40.5
+      addBox(x0, y0, altarZ, 11.0, 1.1, 6.2, PAL.catacomb, 0, 0.78);
+      addBox(x0, y0 + 1.1, altarZ - 0.5, 7.6, 1.4, 4.0, PAL.warmSand, 0, 0.88);
+      // Central tall cross + flanking smaller wooden crosses
+      const crossDefs = [
+        [0, 7.8, 3.2], [-2.8, 5.2, 2.1], [2.8, 5.4, 2.2], [-4.8, 4.2, 1.6], [4.8, 4.0, 1.6],
+      ];
+      for (const [cxOff, ch, cw] of crossDefs) {
+        addBox(x0 + cxOff, y0 + 2.5, altarZ - 1.4, 0.34, ch, 0.34, PAL.timber, 0, 0.84);
+        addBox(x0 + cxOff, y0 + 2.5 + ch * 0.66, altarZ - 1.4, cw, 0.30, 0.30, PAL.timber, 0, 0.86);
+      }
+      // Warm glowing candle clusters (always-on emissive cavity 2.35)
+      const candleCol = [1.0, 0.78, 0.38];
+      for (const [kx, kz] of [[-3.2, 1.4], [-1.6, 1.8], [0, 1.9], [1.6, 1.8], [3.2, 1.4], [-5.2, 0.2], [5.2, 0.2]]) {
+        addCyl(x0 + kx, y0 + 1.1, altarZ + kz, 0.12, 0.72, PAL.paleStone, 0.92);
+        addCyl(x0 + kx, y0 + 1.82, altarZ + kz, 0.14, 0.28, candleCol, 2.38);
+      }
+      subterraneanColliders.push({
+        shape: "rect",
+        x: x0,
+        z: altarZ,
+        w: 11.0,
+        d: 6.2,
+        y0,
+        y1: y0 + 5.0,
+        id: "s1_catacomb_altar",
+      });
       return;
     }
 
@@ -5229,9 +5888,82 @@ html, body {
 
   let buildTimeMs = 0;
 
+  // ---------------------------------------------------------------------------
+  // RING 1 GRAND CANYON ZERO-LOT-LINE PARTY-WALL INFILL WINGS
+  // ---------------------------------------------------------------------------
+  function buildCanyonPartyWallInfill() {
+    const find = (id) => C.parcels.find((p) => p.id === id);
+    const pairs = [
+      // West Canyon Wall (shoulder-to-shoulder unbroken vertical chasm)
+      ["west_fin", "west_glass", 118, PAL.darkStone],
+      ["west_glass", "west_bank", 104, PAL.slate],
+      ["west_bank", "inner_west", 88, PAL.concrete],
+      ["inner_west", "north_steps", 102, PAL.limestone],
+      ["north_steps", "west_drum", 96, PAL.slate],
+      // East Canyon Wall (shoulder-to-shoulder unbroken vertical chasm)
+      ["east_grid", "east_sign", 126, PAL.concrete],
+      ["east_sign", "east_court", 114, PAL.bronze],
+      ["east_court", "east_ribs", 108, PAL.paleStone],
+      ["east_ribs", "inner_east", 94, PAL.darkStone],
+      ["inner_east", "north_press", 112, PAL.limestone],
+      ["north_press", "east_drum", 92, PAL.bronze],
+    ];
+
+    let idx = 0;
+    for (const [idA, idB, h, col] of pairs) {
+      const a = find(idA), b = find(idB);
+      if (!a || !b) continue;
+      // Compute exact Z span between the two adjacent parcels (a is south, b is north)
+      const aSouth = a.z - a.d * 0.5;
+      const bNorth = b.z + b.d * 0.5;
+      const gapD = aSouth - bNorth;
+      if (gapD <= 0.2) continue;
+
+      const cz = (aSouth + bNorth) * 0.5;
+      const d = gapD + 1.2; // +0.6 m socket into each neighboring tower (0 m party-wall seam!)
+      const isWest = a.x < 0;
+      const innerFace = isWest
+        ? Math.min(a.x + a.w * 0.5, b.x + b.w * 0.5)
+        : Math.max(a.x - a.w * 0.5, b.x - b.w * 0.5);
+      const w = Math.min(a.w, b.w) * 0.88;
+      const cx = isWest ? innerFace - w * 0.5 : innerFace + w * 0.5;
+      const y0 = Math.max(0, Math.min(a.baseY, b.baseY));
+      const height = h - y0;
+      if (height <= 8) continue;
+
+      // Ground podium + crisp 1920s Berlin horizontal Art Deco parapet signage band
+      const podH = Math.min(15.5, height * 0.3);
+      addBox(cx, y0, cz, w + 0.3, podH, d, PAL.darkStone, 0, 0.86);
+      addBox(cx, y0 + podH - 1.6, cz, w + 0.9, 1.5, d + 0.2, PAL.bronze, 0, 1.02);
+      addBox(cx, y0 + podH, cz, w + 1.1, 1.1, d + 0.2, PAL.paleStone, 0, 1.04);
+
+      // Recessed glazed party-wall infill shaft + horizontal 4.2 m spandrel bands + setback crown
+      const shY0 = y0 + podH + 1.1;
+      const shH = height - podH - 1.1;
+      addBox(cx, shY0, cz, w - 0.5, shH, d, PAL.recessGlass, 0, 0.58);
+      for (let fy = shY0 + 4.2; fy < h - 1.5; fy += 4.2) {
+        addBox(cx, fy, cz, w + 0.15, 1.0, d, col, 0, 0.90);
+      }
+      addBox(cx, h - 1.2, cz, w + 0.8, 1.4, d + 0.2, PAL.paleStone, 0, 1.02);
+
+      // Register solid physical collider for the party-wall infill wing
+      subterraneanColliders.push({
+        shape: "rect",
+        x: cx,
+        z: cz,
+        w,
+        d,
+        y0,
+        y1: h,
+        id: `canyon_infill_${idx++}`,
+      });
+    }
+  }
+
   function populateAll() {
     const t0 = performance.now();
     cursors.fill(0);
+    subterraneanColliders.length = 0;
 
     buildInfrastructure();
 
@@ -5247,8 +5979,13 @@ html, body {
       }
     }
 
+    buildCanyonPartyWallInfill();
+
     if (root.METROPOLIS_FABRIC?.buildFabric) {
       root.METROPOLIS_FABRIC.buildFabric(api);
+    }
+    if (root.METROPOLIS_STREETSCAPE?.buildStreetscape) {
+      root.METROPOLIS_STREETSCAPE.buildStreetscape(api);
     }
 
     buildTimeMs = Number((performance.now() - t0).toFixed(2));
@@ -5456,6 +6193,7 @@ html, body {
     draw,
     drawWithProgram,
     getStats,
+    getSubterraneanColliders: () => subterraneanColliders,
   };
 
   root.METROPOLIS_KITS = api;
@@ -5779,22 +6517,39 @@ html, body {
       });
     }
   }
-  // S3: 40 strolling pedestrians along Grand Boulevard promenades near GC-02 & Domplatz
+  // S3: 40 strolling pedestrians strictly on raised (+0.18 m) Grand Boulevard sidewalks, crosswalks & Domplatz parvis
   if (gc02) {
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 24; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const px = side * (14.5 + (i % 3) * 1.1);
+      // Keep strictly inside raised sidewalk corridors (West: -15.6..-14.9, East: +15.0..+16.8)
+      const px = side < 0 ? -15.55 + (i % 2) * 0.45 : 15.2 + (i % 3) * 0.65;
       citizens.push({
         kind: "pedestrian",
         stratum: "S3",
         x0: px,
-        z0: 45,
+        z0: 66,
         x1: px,
-        z1: 168,
-        y: 0.0,
+        z1: 160,
+        y: 0.18,
         t: (i * 0.073) % 1,
-        speed: (i % 4 < 2 ? 1 : -1) * 0.015,
+        speed: (i % 4 < 2 ? 1 : -1) * 0.014,
         col: i % 3 === 0 ? [0.34, 0.30, 0.26] : [0.24, 0.26, 0.30],
+      });
+    }
+    // 4 pedestrians crossing at the Z = 165 m Grand Boulevard crosswalk
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      citizens.push({
+        kind: "pedestrian",
+        stratum: "S3",
+        x0: side * 14.2,
+        z0: 164.5 + (i % 2) * 1.0,
+        x1: side * 5.6,
+        z1: 164.5 + (i % 2) * 1.0,
+        y: 0.02,
+        t: (i * 0.27) % 1,
+        speed: (i % 2 === 0 ? 1 : -1) * 0.045,
+        col: [0.30, 0.28, 0.26],
       });
     }
   }
@@ -5803,13 +6558,13 @@ html, body {
       citizens.push({
         kind: "pedestrian",
         stratum: "S3",
-        x0: cathedral.x - cathedral.w * 0.5 - 12,
-        z0: cathedral.z - 16,
-        x1: cathedral.x - cathedral.w * 0.5 - 4,
-        z1: cathedral.z + 16,
-        y: 0.0,
+        x0: 74.5 + (i % 3) * 1.8,
+        z0: 132,
+        x1: 74.5 + (i % 3) * 1.8,
+        z1: 164,
+        y: 0.18,
         t: i / 12,
-        speed: (i % 2 === 0 ? 1 : -1) * 0.025,
+        speed: (i % 2 === 0 ? 1 : -1) * 0.022,
         col: [0.28, 0.26, 0.28],
       });
     }
@@ -5956,6 +6711,35 @@ html, body {
       const yaw = Math.atan2(tx, tz);
       const bobY = Math.sin(simTime * 1.4 + i) * 2.2;
       emitBiplane(x, ac.alt + bobY, z, yaw);
+    }
+
+    // 4b. 2 Slow-Gliding 1927 Rigid Dirigibles / Zeppelins in Upper Canyon & Babel Airspace
+    if (babel) {
+      for (let zi = 0; zi < 2; zi++) {
+        const ang = (zi * Math.PI + simTime * (zi === 0 ? 0.032 : -0.025)) % TAU;
+        const rad = zi === 0 ? 250 : 340;
+        const zx = babel.x + Math.cos(ang) * rad;
+        const zz = babel.z + (zi === 0 ? 95 : 15) + Math.sin(ang) * rad;
+        const zy = (zi === 0 ? 438 : 505) + Math.sin(simTime * 0.45 + zi * 2.1) * 3.5;
+        const dirS = zi === 0 ? 1 : -1;
+        const zyaw = Math.atan2(-Math.sin(ang) * dirS, Math.cos(ang) * dirS);
+        const fx = Math.sin(zyaw), fz = Math.cos(zyaw);
+        const hullCol = [0.76, 0.74, 0.70];
+        const finCol = [0.46, 0.44, 0.40];
+        const gonCol = [0.22, 0.24, 0.28];
+        // Streamlined multi-section duralumin dirigible hull (48 m long)
+        pushBox(zx, zy, zz, 9.2, 9.2, 26.0, zyaw, 0, hullCol, 0.98);
+        pushBox(zx + fx * 15.5, zy, zz + fz * 15.5, 6.8, 6.8, 12.0, zyaw, 0, hullCol, 1.02);
+        pushBox(zx - fx * 15.5, zy, zz - fz * 15.5, 6.6, 6.6, 12.0, zyaw, 0, hullCol, 0.94);
+        pushBox(zx + fx * 22.5, zy, zz + fz * 22.5, 3.4, 3.4, 5.2, zyaw, 0, finCol, 1.04);
+        pushBox(zx - fx * 22.5, zy, zz - fz * 22.5, 3.2, 3.2, 5.2, zyaw, 0, finCol, 0.92);
+        // Cruciform tail fins
+        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 13.5, 0.75, 7.0, zyaw, 0, finCol, 0.94);
+        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 0.75, 13.5, 7.0, zyaw, 0, finCol, 0.94);
+        // Underslung passenger gondola + warm illuminated cabin windows (cavity 2.2)
+        pushBox(zx + fx * 4.0, zy - 5.8, zz + fz * 4.0, 2.8, 2.4, 10.5, zyaw, 0, gonCol, 0.90);
+        pushBox(zx + fx * 4.0, zy - 5.9, zz + fz * 4.0, 2.95, 0.85, 8.2, zyaw, 0, [1.0, 0.86, 0.58], 2.2);
+      }
     }
 
     // 5. Scheduled Citizens & Shift-Change Workers
@@ -6550,9 +7334,9 @@ html, body {
       { p: find("m_machine"),     dy: 12, rad: 85,  col: [1.30, 0.46, 0.22], strength: 2.1 },
       { p: find("clock_hall"),    dy: 12, rad: 65,  col: [1.05, 0.82, 0.48], strength: 1.6 },
       { p: find("rotwang_lab"),   dy: 10, rad: 60,  col: [0.58, 0.88, 1.25], strength: 1.9 },
-      // S1: Oppressive cold overhead gloom in Workers' City + warm candlelit Catacombs
-      { p: find("workers_city"),  dy: 18, rad: 125, col: [0.54, 0.66, 0.88], strength: 1.65 },
-      { p: find("catacombs"),     dy: 8,  rad: 70,  col: [1.18, 0.76, 0.36], strength: 1.65 },
+      // S1: Harsh cold damp slate-blue overhead cone in Workers' City + tight warm candlelit Catacombs altar
+      { p: find("workers_city"),  dy: 17, dz: 0,   rad: 66,  col: [0.34, 0.48, 0.74], strength: 1.65 },
+      { p: find("catacombs"),     dy: 6,  dz: -14, rad: 44,  col: [1.35, 0.78, 0.30], strength: 2.25 },
     ];
     const posArr = new Float32Array(6 * 4);
     const colArr = new Float32Array(6 * 4);
@@ -6560,7 +7344,7 @@ html, body {
       if (!d.p) return;
       posArr[i * 4 + 0] = d.p.x;
       posArr[i * 4 + 1] = d.p.baseY + d.dy;
-      posArr[i * 4 + 2] = d.p.z;
+      posArr[i * 4 + 2] = d.p.z + (d.dz || 0);
       posArr[i * 4 + 3] = d.rad;
       colArr[i * 4 + 0] = d.col[0];
       colArr[i * 4 + 1] = d.col[1];
@@ -6819,15 +7603,18 @@ html, body {
       float hemi = N.y * 0.5 + 0.5;
       vec3 skyAmb = mix(vec3(0.07, 0.08, 0.10), vec3(0.26, 0.28, 0.32), hemi) * mix(1.0, 0.40, uNightFactor);
 
-      // Foreground canyon contrast darkening near street level
+      // Foreground canyon contrast darkening near street level & strip flat warehouse fill in S1 (y < -68 m)
+      float isS1 = 1.0 - smoothstep(-70.0, -64.0, vWorldPos.y);
       float canyonAO = mix(0.58, 1.04, smoothstep(-4.0, 150.0, vWorldPos.y));
-      vec3 lit = baseAlbedo * vCavity * uDarken * (
-        skyAmb * (0.35 + 0.65 * above) +
-        uSunCol * (ndl * (0.85 * above + 0.08) + fillNdl * above) +
+      float subAmbScale = mix(0.35 + 0.65 * above, 0.045, isS1);
+      float subSunScale = mix(0.85 * above + 0.08, 0.015, isS1);
+      vec3 lit = baseAlbedo * min(vCavity, 1.25) * uDarken * (
+        skyAmb * subAmbScale +
+        uSunCol * (ndl * subSunScale + fillNdl * above) +
         uSunCol * rim
       ) * mix(1.0, canyonAO, above);
 
-      // Stratum-specific subterranean light pools (S2 dynamo/furnace + S1 cold overhead gloom)
+      // Stratum-specific subterranean light pools (S2 dynamo/furnace + S1 harsh cold glare & Catacombs candlelight)
       vec3 subHalation = vec3(0.0);
       for (int i = 0; i < 6; i++) {
         vec3 lv = uSubPos[i].xyz - vWorldPos;
@@ -6835,11 +7622,13 @@ html, body {
         float rad = uSubPos[i].w;
         if (ld < rad && uSubCol[i].w > 0.01) {
           vec3 ldir = lv / max(ld, 0.001);
-          float att = pow(1.0 - ld / rad, 1.55) * uSubCol[i].w;
-          float ldot = max(dot(N, ldir), 0.24);
-          lit += baseAlbedo * ldot * uSubCol[i].rgb * att;
-          // Soft subterranean dynamo/candle nitrate halation glow in surrounding air/shadow
-          subHalation += uSubCol[i].rgb * pow(1.0 - ld / rad, 2.6) * 0.11 * uSubCol[i].w;
+          float fallExp = isS1 > 0.5 ? 2.15 : 1.55;
+          float att = pow(1.0 - ld / rad, fallExp) * uSubCol[i].w;
+          float ldot = max(dot(N, ldir), isS1 > 0.5 ? 0.12 : 0.24);
+          // Subtle warm candle flicker in Catacombs (y < -105 m)
+          float flicker = vWorldPos.y < -105.0 ? (0.94 + 0.06 * sin(uTime * 6.5 + vWorldPos.x * 0.4)) : 1.0;
+          lit += baseAlbedo * ldot * uSubCol[i].rgb * att * flicker;
+          subHalation += uSubCol[i].rgb * pow(1.0 - ld / rad, 2.8) * 0.11 * uSubCol[i].w * flicker;
         }
       }
 
@@ -6872,27 +7661,39 @@ html, body {
         halation += vec3(1.0, 0.80, 0.48) * haloSum;
       }
 
-      // Dynamic emissive surfaces (headlights, train windows, Heart Machine plasma rings: vCavity > 1.5)
-      if (vCavity > 1.5) {
+      // Dynamic & Architectural Emissive Surfaces:
+      //   1.5 < vCavity < 3.0 -> Always-on (headlights, traffic lenses, trains, Heart Machine rings, S1 work-lamps, candles)
+      //   vCavity >= 3.0      -> Dusk/Night-activated streetlamp globes & ground-floor storefront glow
+      if (vCavity >= 3.0) {
+        float streetNight = smoothstep(0.15, 0.75, uNightFactor);
+        vec3 stEm = vCol * (vCavity - 3.0) * 1.35 * streetNight;
+        emissive += stEm;
+        halation += stEm * 0.42;
+      } else if (vCavity > 1.5) {
         vec3 dynEm = vCol * (vCavity - 1.5) * 1.45;
         emissive += dynEm;
         halation += dynEm * 0.35;
       }
 
-      // Luminous Backlit Aerial Perspective & Canyon Mist
+      // Luminous Backlit Aerial Perspective (Surface) + Thick Damp Subterranean Haze (S1)
       float heightFactor = exp(-max(vWorldPos.y - 20.0, 0.0) * 0.0017);
       float fogStart = mix(28.0, 48.0, uNightFactor);
       float fogAmt = 1.0 - exp(-max(dist - fogStart, 0.0) * uFogDensity * (0.58 + 0.62 * heightFactor));
       float maxFog = mix(0.88, 0.74, uNightFactor);
       fogAmt = clamp(fogAmt, 0.0, maxFog) * mix(0.42, 1.0, above);
-      vec3 fogC = mix(vec3(0.03, 0.035, 0.05), uFogCol, above);
-      vec3 col = mix(lit, fogC, fogAmt);
+
+      // Thick, oppressive low-lying subterranean damp haze in S1 Workers' City & Catacombs
+      float s1DampHaze = clamp(1.0 - exp(-max(dist - 8.0, 0.0) * 0.0155), 0.0, 0.86) * isS1;
+      float finalFogAmt = max(fogAmt, s1DampHaze);
+      vec3 s1FogCol = vWorldPos.y < -105.0 ? vec3(0.045, 0.032, 0.022) : vec3(0.032, 0.040, 0.058);
+      vec3 fogC = mix(mix(vec3(0.03, 0.035, 0.05), s1FogCol, isS1), uFogCol, above);
+      vec3 col = mix(lit, fogC, finalFogAmt);
 
       vec2 uv = (gl_FragCoord.xy - uViewport.xy) / max(uViewport.zw, vec2(1.0));
       col = applyFilmMode(col, vWorldPos, N, V, uNightFactor, uVisualMode, uv, uTime);
 
       // Composite warm incandescent panes + soft nitrate halation bloom AFTER cool night grading
-      vec3 totalGlow = (emissive + halation) * (1.0 - fogAmt * 0.52);
+      vec3 totalGlow = (emissive + halation) * (1.0 - finalFogAmt * 0.45);
       if (uVisualMode == 0) {
         col = clamp(col + totalGlow, 0.0, 1.0);
       } else if (uVisualMode == 1) {
@@ -7955,12 +8756,13 @@ html, body {
     return best;
   }
 
-  function resolveWalls(x, z, feetY) {
-    const r = 0.45;
-    const bodyLow = feetY + 0.35;
+  function resolveWalls(x, z, feetY, radius = 0.45, includeCurbs = false) {
+    const r = radius;
+    const bodyLow = feetY + 0.25;
     const bodyHigh = feetY + C.scale.humanHeightM;
     let nx = x, nz = z;
     for (const s of wallSolids) {
+      if (s.carOnly && !includeCurbs) continue;
       if (bodyHigh <= s.y0 || bodyLow >= s.y1) continue;
       if (s.shape === "circle") {
         const dx = nx - s.x;
@@ -7998,6 +8800,35 @@ html, body {
             nx = px + (ox / d) * minD;
             nz = pz + (oz / d) * minD;
           }
+        }
+      } else if (s.shape === "obb") {
+        // Transform circle center into OBB local frame (matching ARCH_VS yaw convention)
+        const cy = Math.cos(s.rotY);
+        const sy = Math.sin(s.rotY);
+        const relX = nx - s.x;
+        const relZ = nz - s.z;
+        const lx = relX * cy - relZ * sy;
+        const lz = relX * sy + relZ * cy;
+        const hw = s.w * 0.5;
+        const hd = s.d * 0.5;
+        const cx = Math.max(-hw, Math.min(lx, hw));
+        const cz = Math.max(-hd, Math.min(lz, hd));
+        let dx = lx - cx;
+        let dz = lz - cz;
+        const d = Math.hypot(dx, dz);
+        if (d < r) {
+          let nlx = lx, nlz = lz;
+          if (d > 1e-4) {
+            nlx = cx + (dx / d) * r;
+            nlz = cz + (dz / d) * r;
+          } else {
+            const penX = hw + r - Math.abs(lx);
+            const penZ = hd + r - Math.abs(lz);
+            if (penX < penZ) nlx += lx >= 0 ? penX : -penX;
+            else nlz += lz >= 0 ? penZ : -penZ;
+          }
+          nx = s.x + nlx * cy + nlz * sy;
+          nz = s.z - nlx * sy + nlz * cy;
         }
       } else {
         const hw = s.w * 0.5;
@@ -8399,6 +9230,8 @@ html, body {
   // ---------------------------------------------------------------------------
   // SIMULATION TICK & RENDER LOOP
   // ---------------------------------------------------------------------------
+  const resolveCarWalls = (x, z, y) => resolveWalls(x, z, y, 1.05, true);
+
   function stepPhysics(dt) {
     if (state.viewMode !== "3d") return;
 
@@ -8424,7 +9257,7 @@ html, body {
         throttle,
         steerIn,
         brake,
-        resolveWalls,
+        resolveCarWalls,
         floorHeightAt
       );
       state.x = state.drivingCar.x;
@@ -8579,7 +9412,7 @@ html, body {
       gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
     }
 
-    // Lazily register extended Ring 2 drivable ground & exterior block colliders once built
+    // Lazily register extended Ring 2, S3 Streetscape & S1 Crypt colliders once built
     if (!state.ring2CollidersSynced && globalThis.METROPOLIS_FABRIC) {
       const r2 = globalThis.METROPOLIS_FABRIC.getRing2Blocks();
       if (r2.length > 0) {
@@ -8594,14 +9427,26 @@ html, body {
         });
         for (const blk of r2) {
           wallSolids.push({
-            shape: "circle",
+            shape: "obb",
             x: blk.x,
             z: blk.z,
-            r: Math.max(blk.w, blk.d) * 0.48,
+            w: blk.w,
+            d: blk.d,
+            rotY: blk.rotY || 0,
             y0: 0,
             y1: blk.h,
             id: blk.id,
           });
+        }
+        if (globalThis.METROPOLIS_STREETSCAPE?.getColliders) {
+          const sc = globalThis.METROPOLIS_STREETSCAPE.getColliders();
+          for (const wf of sc.walkFloors) walkFloors.push(wf);
+          for (const ws of sc.wallSolids) wallSolids.push(ws);
+        }
+        if (globalThis.METROPOLIS_KITS?.getSubterraneanColliders) {
+          for (const ws of globalThis.METROPOLIS_KITS.getSubterraneanColliders()) {
+            wallSolids.push(ws);
+          }
         }
       }
     }
@@ -8899,6 +9744,28 @@ html, body {
       snapCamera(idx);
       renderFrame(0);
     },
+    setCameraPose(pos, target, vFovDeg = 58) {
+      state.drivingCar = null;
+      state.ridingTrainIdx = -1;
+      state.activeCameraId = null;
+      state.liftAnim = null;
+      setViewMode("3d");
+      state.vFovDeg = vFovDeg;
+      state.x = pos[0];
+      state.y = pos[1] - C.scale.eyeHeightM;
+      state.z = pos[2];
+      state.vy = 0;
+      const dx = target[0] - pos[0];
+      const dy = target[1] - pos[1];
+      const dz = target[2] - pos[2];
+      const horiz = Math.hypot(dx, dz) || 1;
+      state.yaw = Math.atan2(dx, -dz);
+      state.pitch = Math.max(-1.48, Math.min(1.48, Math.atan2(dy, horiz)));
+      state.matteOn = true;
+      syncMatteOverlay();
+      syncAtlasPose();
+      renderFrame(0);
+    },
     teleportToLandmark,
     toggleAtlas(forceMode) {
       const next = forceMode || (state.viewMode === "3d" ? "2d" : "3d");
@@ -8988,7 +9855,7 @@ html, body {
       globalThis.METROPOLIS_SIM?.update(dt);
       if (state.drivingCar && globalThis.METROPOLIS_SIM) {
         globalThis.METROPOLIS_SIM.stepPlayerCar(
-          state.drivingCar, dt, driveThrottle, driveSteer, false, resolveWalls, floorHeightAt
+          state.drivingCar, dt, driveThrottle, driveSteer, false, resolveCarWalls, floorHeightAt
         );
         state.x = state.drivingCar.x;
         state.y = state.drivingCar.y;
@@ -8996,6 +9863,14 @@ html, body {
       }
       renderFrame(dt);
     },
+    resolveWalls,
+    resolveCarWalls,
+    getColliderCounts: () => ({
+      wallSolids: wallSolids.length,
+      walkFloors: walkFloors.length,
+      streetscape: globalThis.METROPOLIS_STREETSCAPE?.getColliders().wallSolids.length || 0,
+      subterranean: globalThis.METROPOLIS_KITS?.getSubterraneanColliders().length || 0,
+    }),
     rideLiftImmediate(liftId, targetY) {
       const lift = C.liftShafts.find((l) => l.id === liftId);
       if (!lift || !lift.stops.includes(targetY)) return false;

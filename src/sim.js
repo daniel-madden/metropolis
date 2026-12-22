@@ -315,22 +315,39 @@
       });
     }
   }
-  // S3: 40 strolling pedestrians along Grand Boulevard promenades near GC-02 & Domplatz
+  // S3: 40 strolling pedestrians strictly on raised (+0.18 m) Grand Boulevard sidewalks, crosswalks & Domplatz parvis
   if (gc02) {
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 24; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const px = side * (14.5 + (i % 3) * 1.1);
+      // Keep strictly inside raised sidewalk corridors (West: -15.6..-14.9, East: +15.0..+16.8)
+      const px = side < 0 ? -15.55 + (i % 2) * 0.45 : 15.2 + (i % 3) * 0.65;
       citizens.push({
         kind: "pedestrian",
         stratum: "S3",
         x0: px,
-        z0: 45,
+        z0: 66,
         x1: px,
-        z1: 168,
-        y: 0.0,
+        z1: 160,
+        y: 0.18,
         t: (i * 0.073) % 1,
-        speed: (i % 4 < 2 ? 1 : -1) * 0.015,
+        speed: (i % 4 < 2 ? 1 : -1) * 0.014,
         col: i % 3 === 0 ? [0.34, 0.30, 0.26] : [0.24, 0.26, 0.30],
+      });
+    }
+    // 4 pedestrians crossing at the Z = 165 m Grand Boulevard crosswalk
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      citizens.push({
+        kind: "pedestrian",
+        stratum: "S3",
+        x0: side * 14.2,
+        z0: 164.5 + (i % 2) * 1.0,
+        x1: side * 5.6,
+        z1: 164.5 + (i % 2) * 1.0,
+        y: 0.02,
+        t: (i * 0.27) % 1,
+        speed: (i % 2 === 0 ? 1 : -1) * 0.045,
+        col: [0.30, 0.28, 0.26],
       });
     }
   }
@@ -339,13 +356,13 @@
       citizens.push({
         kind: "pedestrian",
         stratum: "S3",
-        x0: cathedral.x - cathedral.w * 0.5 - 12,
-        z0: cathedral.z - 16,
-        x1: cathedral.x - cathedral.w * 0.5 - 4,
-        z1: cathedral.z + 16,
-        y: 0.0,
+        x0: 74.5 + (i % 3) * 1.8,
+        z0: 132,
+        x1: 74.5 + (i % 3) * 1.8,
+        z1: 164,
+        y: 0.18,
         t: i / 12,
-        speed: (i % 2 === 0 ? 1 : -1) * 0.025,
+        speed: (i % 2 === 0 ? 1 : -1) * 0.022,
         col: [0.28, 0.26, 0.28],
       });
     }
@@ -492,6 +509,35 @@
       const yaw = Math.atan2(tx, tz);
       const bobY = Math.sin(simTime * 1.4 + i) * 2.2;
       emitBiplane(x, ac.alt + bobY, z, yaw);
+    }
+
+    // 4b. 2 Slow-Gliding 1927 Rigid Dirigibles / Zeppelins in Upper Canyon & Babel Airspace
+    if (babel) {
+      for (let zi = 0; zi < 2; zi++) {
+        const ang = (zi * Math.PI + simTime * (zi === 0 ? 0.032 : -0.025)) % TAU;
+        const rad = zi === 0 ? 250 : 340;
+        const zx = babel.x + Math.cos(ang) * rad;
+        const zz = babel.z + (zi === 0 ? 95 : 15) + Math.sin(ang) * rad;
+        const zy = (zi === 0 ? 438 : 505) + Math.sin(simTime * 0.45 + zi * 2.1) * 3.5;
+        const dirS = zi === 0 ? 1 : -1;
+        const zyaw = Math.atan2(-Math.sin(ang) * dirS, Math.cos(ang) * dirS);
+        const fx = Math.sin(zyaw), fz = Math.cos(zyaw);
+        const hullCol = [0.76, 0.74, 0.70];
+        const finCol = [0.46, 0.44, 0.40];
+        const gonCol = [0.22, 0.24, 0.28];
+        // Streamlined multi-section duralumin dirigible hull (48 m long)
+        pushBox(zx, zy, zz, 9.2, 9.2, 26.0, zyaw, 0, hullCol, 0.98);
+        pushBox(zx + fx * 15.5, zy, zz + fz * 15.5, 6.8, 6.8, 12.0, zyaw, 0, hullCol, 1.02);
+        pushBox(zx - fx * 15.5, zy, zz - fz * 15.5, 6.6, 6.6, 12.0, zyaw, 0, hullCol, 0.94);
+        pushBox(zx + fx * 22.5, zy, zz + fz * 22.5, 3.4, 3.4, 5.2, zyaw, 0, finCol, 1.04);
+        pushBox(zx - fx * 22.5, zy, zz - fz * 22.5, 3.2, 3.2, 5.2, zyaw, 0, finCol, 0.92);
+        // Cruciform tail fins
+        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 13.5, 0.75, 7.0, zyaw, 0, finCol, 0.94);
+        pushBox(zx - fx * 19.5, zy, zz - fz * 19.5, 0.75, 13.5, 7.0, zyaw, 0, finCol, 0.94);
+        // Underslung passenger gondola + warm illuminated cabin windows (cavity 2.2)
+        pushBox(zx + fx * 4.0, zy - 5.8, zz + fz * 4.0, 2.8, 2.4, 10.5, zyaw, 0, gonCol, 0.90);
+        pushBox(zx + fx * 4.0, zy - 5.9, zz + fz * 4.0, 2.95, 0.85, 8.2, zyaw, 0, [1.0, 0.86, 0.58], 2.2);
+      }
     }
 
     // 5. Scheduled Citizens & Shift-Change Workers

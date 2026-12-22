@@ -359,58 +359,266 @@
   // ---------------------------------------------------------------------------
   // SUBTERRANEAN STRATA KITS (S2 MACHINE HALLS & S1 WORKERS' CITY / CATACOMBS)
   // ---------------------------------------------------------------------------
+  const subterraneanColliders = [];
+
   function buildSubterraneanHall(p) {
     const h = p.roofY - p.baseY;
 
     if (p.id === "workers_city") {
-      // Stratum I: 12-block brutalist tenement ring around central Alarm Gong plaza
-      addBox(p.x, p.baseY - 1.2, p.z, p.w, 1.2, p.d, PAL.tenement, 0, 0.72);
-      addBox(p.x, p.roofY, p.z, p.w + 8, 1.8, p.d + 8, PAL.darkStone, 0, 0.55);
+      // Stratum I: Crushing Brutalist Subterranean Crypt (Workers' City)
+      const y0 = p.baseY;   // -97.5 m
+      const y1 = p.roofY;   // -74.0 m
+      const x0 = p.x, z0 = p.z; // (0, 40)
+      const hw = p.w * 0.5, hd = p.d * 0.5; // 58, 52
 
-      // 12 uniform tenement monoliths (4 west, 4 east, 2 north, 2 south) leaving central plaza clear
-      const bw = 15, bd = 16, bh = h - 1.5;
-      const slots = [
-        [-44, -32], [-44, -10], [-44, 12], [-44, 34],
-        [44, -32],  [44, -10],  [44, 12],  [44, 34],
-        [-18, -36], [18, -36],
-        [-22, 38],  [22, 38],
+      // Damp concrete cavern floor & heavy coffered ceiling slab
+      addBox(x0, y0 - 1.4, z0, p.w + 16, 1.4, p.d + 16, PAL.darkStone, 0, 0.56);
+      addBox(x0, y1, z0, p.w + 18, 2.4, p.d + 18, PAL.darkStone, 0, 0.44);
+
+      // Enclosing windowless battered cavern retaining walls (north, west, east + split south for lift concourse)
+      addBox(x0, y0, z0 - hd - 1.5, p.w + 6, h, 3.0, PAL.darkStone, 0, 0.52);
+      addBox(x0 - hw - 1.5, y0, z0, 3.0, h, p.d + 6, PAL.darkStone, 0, 0.52);
+      addBox(x0 + hw + 1.5, y0, z0, 3.0, h, p.d + 6, PAL.darkStone, 0, 0.52);
+      // South wall leaves X = [-24..+24] open for workers_shift_lift_w (-18, 96) & workers_shift_lift_e (+18, 96)
+      addBox(x0 - 41, y0, z0 + hd + 1.5, 34, h, 3.0, PAL.darkStone, 0, 0.52);
+      addBox(x0 + 41, y0, z0 + hd + 1.5, 34, h, 3.0, PAL.darkStone, 0, 0.52);
+      // Overhead concrete lintel & caged shift-gate header above south lift concourse
+      addBox(x0, y1 - 6.0, z0 + hd + 1.0, 48, 6.0, 2.8, PAL.concrete, 0, 0.62);
+
+      // Deep coffered/ribbed ceiling beams spanning the entire cavern every 16 m
+      for (let gx = -48; gx <= 48; gx += 16) {
+        addBox(x0 + gx, y1 - 2.4, z0, 2.2, 2.4, p.d + 4, PAL.concrete, 0, 0.62);
+      }
+      for (let gz = -44; gz <= 44; gz += 16) {
+        addBox(x0, y1 - 2.2, z0 + gz, p.w + 4, 2.2, 2.2, PAL.concrete, 0, 0.60);
+      }
+
+      // Massive battered concrete support piers & low-slung concrete arches pressing down on the plaza & alleys
+      const pierCoords = [
+        [-20, -24], [20, -24], [-20, 0], [20, 0], [-20, 24], [20, 24],
+        [-37, -36], [-37, -12], [-37, 12], [-37, 36],
+        [37, -36],  [37, -12],  [37, 12],  [37, 36],
       ];
-      for (const [ox, oz] of slots) {
-        const bx = p.x + ox, bz = p.z + oz;
-        addBox(bx, p.baseY, bz, bw - 0.6, bh, bd - 0.6, PAL.recessGlass, 0, 0.55);
+      const amberLamp = [0.95, 0.68, 0.28];
+      for (let pi = 0; pi < pierCoords.length; pi++) {
+        const [px, pz] = pierCoords[pi];
+        const wx = x0 + px, wz = z0 + pz;
+        // Battered monolithic pier shaft + flared capital & concrete arch haunches
+        addTaper(wx, y0, wz, 2.15, h - 2.2, PAL.concrete, 0.72);
+        addBox(wx, y0, wz, 4.2, 2.2, 4.2, PAL.darkStone, 0, 0.66);
+        addBox(wx, y1 - 4.4, wz, 5.2, 2.4, 5.2, PAL.concrete, 0, 0.68);
+        // Haunch arch brackets radiating from inner plaza piers
+        if (Math.abs(px) === 20) {
+          const dir = px < 0 ? 1 : -1;
+          addBeam([wx + dir * 1.4, y1 - 7.8, wz], [wx + dir * 8.5, y1 - 2.2, wz], 1.6, 2.0, PAL.concrete, 0.66);
+          // Dim sickly amber work-lamp mounted on inner plaza piers (y = y0 + 5.8 m)
+          addBox(wx + dir * 2.05, y0 + 5.4, wz, 0.42, 0.56, 0.42, amberLamp, 0, 2.08);
+        }
+        subterraneanColliders.push({
+          shape: "rect",
+          x: wx,
+          z: wz,
+          w: 4.2,
+          d: 4.2,
+          y0,
+          y1,
+          id: `s1_pier_${pi}`,
+        });
+      }
+
+      // Dense claustrophobic labyrinth of 20 monolithic concrete residential slabs (4.8 m cramped alleys!)
+      const bw = 13.4, bd = 14.8, bh = h - 2.6;
+      const slots = [
+        // West outer row (x = -47.5) & West inner row (x = -29.0) -> 5.1 m alley at x = -38.2
+        [-47.5, -36], [-47.5, -16], [-47.5, 4], [-47.5, 24], [-47.5, 42],
+        [-29.0, -36], [-29.0, -16], [-29.0, 4], [-29.0, 24],
+        // East inner row (x = +29.0) & East outer row (x = +47.5) -> 5.1 m alley at x = +38.2
+        [29.0, -36],  [29.0, -16],  [29.0, 4],  [29.0, 24],
+        [47.5, -36],  [47.5, -16],  [47.5, 4],  [47.5, 24],  [47.5, 42],
+        // North wall flanking slabs (z = -38 -> z = 2)
+        [-11.0, -38], [11.0, -38],
+      ];
+      for (let bi = 0; bi < slots.length; bi++) {
+        const [ox, oz] = slots[bi];
+        const bx = x0 + ox, bz = z0 + oz;
+        // Recessed dark interior slit-window core
+        addBox(bx, y0, bz, bw - 1.1, bh, bd - 1.1, PAL.recessGlass, 0, 0.36);
+        // Heavy battered concrete corner buttresses
         for (const sx of [-1, 1]) {
           for (const sz of [-1, 1]) {
-            addBox(bx + sx * (bw * 0.5 - 1.1), p.baseY, bz + sz * (bd * 0.5 - 1.1), 2.2, bh, 2.2, PAL.tenement, 0, 0.9);
+            addBox(bx + sx * (bw * 0.5 - 1.0), y0, bz + sz * (bd * 0.5 - 1.0), 2.1, bh, 2.1, PAL.tenement, 0, 0.78);
           }
         }
-        for (let fy = p.baseY + 4.5; fy < p.roofY - 1; fy += 4.5) {
-          addBox(bx, fy, bz, bw, 1.1, bd, PAL.tenement, 0, 0.88);
+        // Dense vertical concrete cell mullions creating prison-like slit windows
+        for (let m = -1; m <= 1; m++) {
+          const mx = bx + m * 3.1;
+          addBox(mx, y0, bz + bd * 0.5 - 0.45, 1.35, bh, 0.95, PAL.tenement, 0, 0.76);
+          addBox(mx, y0, bz - bd * 0.5 + 0.45, 1.35, bh, 0.95, PAL.tenement, 0, 0.76);
+          const mz = bz + m * 3.4;
+          addBox(bx + bw * 0.5 - 0.45, y0, mz, 0.95, bh, 1.35, PAL.tenement, 0, 0.76);
+          addBox(bx - bw * 0.5 + 0.45, y0, mz, 0.95, bh, 1.35, PAL.tenement, 0, 0.76);
+        }
+        // Tight 3.4 m floor-to-floor heavy concrete lintel bands + exterior iron-railed access galleries
+        for (let fy = y0 + 3.4; fy < y1 - 2.6; fy += 3.4) {
+          addBox(bx, fy, bz, bw + 0.25, 1.45, bd + 0.25, PAL.tenement, 0, 0.72);
+          // Iron exterior walkway gallery on lower 3 tiers facing the alleys
+          if (fy < y0 + 11.5) {
+            addBox(bx, fy + 0.05, bz, bw + 1.15, 0.16, bd + 1.15, PAL.iron, 0, 0.68);
+          }
+        }
+        // Ground-floor recessed iron blast door on inward-facing side
+        const doorDir = ox < 0 ? 1 : -1;
+        addBox(bx + doorDir * (bw * 0.5 + 0.05), y0, bz, 0.45, 2.8, 2.4, PAL.iron, 0, 0.62);
+        addBox(bx + doorDir * (bw * 0.5 + 0.25), y0 + 2.8, bz, 0.85, 0.55, 3.0, PAL.concrete, 0, 0.74);
+
+        subterraneanColliders.push({
+          shape: "rect",
+          x: bx,
+          z: bz,
+          w: bw,
+          d: bd,
+          y0,
+          y1,
+          id: `s1_tenement_${bi}`,
+        });
+      }
+
+      // Overhead industrial utility pipes, conduits & iron catwalks spanning the narrow East/West alleys!
+      for (const alleyX of [-38.2, 38.2]) {
+        // Longitudinal steam mains & conduit runs overhead at y0 + 10.5 m and y0 + 15.2 m
+        addBeam([x0 + alleyX - 1.1, y0 + 10.5, z0 - 44], [x0 + alleyX - 1.1, y0 + 10.5, z0 + 42], 0.65, 0.65, PAL.iron, 0.72);
+        addBeam([x0 + alleyX + 1.1, y0 + 11.4, z0 - 44], [x0 + alleyX + 1.1, y0 + 11.4, z0 + 42], 0.48, 0.48, PAL.bronze, 0.78);
+        addBeam([x0 + alleyX, y0 + 15.2, z0 - 44], [x0 + alleyX, y0 + 15.2, z0 + 42], 0.85, 0.85, PAL.steel, 0.68);
+        // Cross-alley iron catwalks & pipe hangers every 16 m + dim alley work-lamps
+        for (let az = -36; az <= 32; az += 16) {
+          addBox(x0 + alleyX, y0 + 7.2, z0 + az, 5.4, 0.24, 1.8, PAL.iron, 0, 0.70);
+          addBox(x0 + alleyX, y0 + 8.1, z0 + az + 0.85, 5.4, 0.12, 0.10, PAL.steel, 0, 0.75);
+          addBox(x0 + alleyX, y0 + 8.1, z0 + az - 0.85, 5.4, 0.12, 0.10, PAL.steel, 0, 0.75);
+          // Dim sickly amber alley work-lamp beneath catwalk
+          addBox(x0 + alleyX, y0 + 6.75, z0 + az, 0.36, 0.28, 0.36, amberLamp, 0, 2.02);
         }
       }
-      // Central bronze Alarm Gong plinth & frame
-      addCyl(p.x, p.baseY, p.z, 6.5, 1.6, PAL.concrete, 0.9);
-      addBox(p.x - 2.6, p.baseY + 1.6, p.z, 0.9, 7.5, 0.9, PAL.bronze, 0, 1.0);
-      addBox(p.x + 2.6, p.baseY + 1.6, p.z, 0.9, 7.5, 0.9, PAL.bronze, 0, 1.0);
-      addBox(p.x, p.baseY + 8.6, p.z, 6.4, 0.9, 1.1, PAL.bronze, 0, 1.0);
-      addCyl(p.x, p.baseY + 4.2, p.z, 2.1, 0.45, PAL.portalTrim, 1.08);
+
+      // Sunken Alarm Gong Amphitheater Plaza: recessed floor drainage channels, iron crowd barriers & bronze Gong
+      for (const side of [-1, 1]) {
+        // Drainage gutter channels & cast-iron grates flanking the central shift-march concourse
+        addBox(x0 + side * 12.2, y0 + 0.01, z0 + 4, 0.95, 0.04, 68, PAL.darkStone, 0, 0.42);
+        for (let gz = -26; gz <= 34; gz += 6) {
+          addBox(x0 + side * 12.2, y0 + 0.045, z0 + gz, 0.78, 0.03, 1.2, PAL.iron, 0, 0.72);
+        }
+        // Iron crowd-control barriers defining the shift-change lanes around the Alarm Gong
+        addBox(x0 + side * 9.5, y0, z0, 0.28, 1.15, 16.0, PAL.iron, 0, 0.76);
+        subterraneanColliders.push({
+          shape: "rect",
+          x: x0 + side * 9.5,
+          z: z0,
+          w: 0.45,
+          d: 16.0,
+          y0,
+          y1: y0 + 1.3,
+          id: `s1_plaza_barrier_${side < 0 ? "w" : "e"}`,
+        });
+      }
+
+      // Stark stepped concrete Alarm Gong dais + colossal bronze Gong monolith
+      addCyl(x0, y0, z0, 7.6, 0.65, PAL.darkStone, 0.72);
+      addCyl(x0, y0 + 0.65, z0, 5.8, 0.95, PAL.concrete, 0.82);
+      addBox(x0 - 2.8, y0 + 1.6, z0, 1.05, 8.2, 1.05, PAL.bronze, 0, 0.95);
+      addBox(x0 + 2.8, y0 + 1.6, z0, 1.05, 8.2, 1.05, PAL.bronze, 0, 0.95);
+      addBox(x0, y0 + 9.2, z0, 7.2, 1.1, 1.35, PAL.bronze, 0, 0.98);
+      addCyl(x0, y0 + 4.8, z0, 2.4, 0.52, PAL.portalTrim, 1.08);
+      subterraneanColliders.push({
+        shape: "circle",
+        x: x0,
+        z: z0,
+        r: 5.8,
+        y0,
+        y1: y0 + 10.0,
+        id: "s1_alarm_gong_dais",
+      });
       return;
     }
 
     if (p.id === "catacombs") {
-      // Stratum I: Ancient rock-cut limestone vaults & columns
-      addBox(p.x, p.baseY - 1.2, p.z, p.w, 1.2, p.d, PAL.catacomb, 0, 0.72);
-      addBox(p.x, p.roofY, p.z, p.w, 1.6, p.d, PAL.catacomb, 0, 0.52);
-      for (let ix = -2; ix <= 2; ix++) {
-        for (let iz = -2; iz <= 2; iz++) {
-          if (Math.abs(ix) <= 1 && Math.abs(iz) <= 1) continue;
-          const cx = p.x + ix * 10.5;
-          const cz = p.z + iz * 9.0;
-          addCyl(cx, p.baseY, cz, 1.35, h, PAL.catacomb, 0.85);
-          addBox(cx, p.roofY - 2.4, cz, 3.8, 2.4, 3.8, PAL.catacomb, 0, 0.78);
+      // Stratum I: Ancient Rock-Cut Subterranean Crypt, Stepped Alcoves, Low Vaulted Ribs & Maria's Shrine
+      const y0 = p.baseY; // -126 m
+      const y1 = p.roofY; // -104 m
+      const x0 = p.x, z0 = p.z; // (92, -24)
+      const hw = p.w * 0.5, hd = p.d * 0.5; // 28, 24
+
+      addBox(x0, y0 - 1.4, z0, p.w + 4, 1.4, p.d + 4, PAL.catacomb, 0, 0.62);
+      addBox(x0, y1, z0, p.w + 4, 2.2, p.d + 4, PAL.darkStone, 0, 0.42);
+
+      // Enclosed dark rock-cut limestone crypt perimeter walls (zero bright sky leak!)
+      addBox(x0, y0, z0 - hd - 1.0, p.w + 4, h, 2.2, PAL.catacomb, 0, 0.54);
+      addBox(x0, y0, z0 + hd + 1.0, p.w + 4, h, 2.2, PAL.catacomb, 0, 0.54);
+      addBox(x0 - hw - 1.0, y0, z0, 2.2, h, p.d + 4, PAL.catacomb, 0, 0.54);
+      addBox(x0 + hw + 1.0, y0, z0, 2.2, h, p.d + 4, PAL.catacomb, 0, 0.54);
+
+      // Stepped stone crypt alcoves & buttress bays along West and East walls
+      for (let az = -18; az <= 18; az += 9) {
+        for (const side of [-1, 1]) {
+          const ax = x0 + side * (hw - 2.0);
+          addBox(ax, y0, z0 + az, 3.6, h, 2.6, PAL.catacomb, 0, 0.64);
+          // Stepped tomb ledge inside each alcove
+          addBox(ax - side * 0.6, y0, z0 + az + 4.5, 2.2, 1.35, 5.2, PAL.warmSand, 0, 0.70);
+        }
+        // Low-slung vaulted stone ceiling ribs spanning across the crypt nave
+        addBox(x0, y1 - 3.2, z0 + az, p.w - 2.0, 2.6, 1.8, PAL.catacomb, 0, 0.58);
+        addBeam([x0 - hw + 2.5, y1 - 8.5, z0 + az], [x0 - 8, y1 - 2.2, z0 + az], 1.6, 2.0, PAL.catacomb, 0.60);
+        addBeam([x0 + hw - 2.5, y1 - 8.5, z0 + az], [x0 + 8, y1 - 2.2, z0 + az], 1.6, 2.0, PAL.catacomb, 0.60);
+      }
+
+      // Rough monolithic stepped stone pillars framing the central nave
+      let cpi = 0;
+      for (const ix of [-1, 1]) {
+        for (const iz of [-1.4, -0.45, 0.55, 1.45]) {
+          const cx = x0 + ix * 10.5;
+          const cz = z0 + iz * 9.5;
+          addBox(cx, y0, cz, 3.6, 1.8, 3.6, PAL.darkStone, 0, 0.64);
+          addTaper(cx, y0 + 1.8, cz, 1.55, h - 4.4, PAL.catacomb, 0.76);
+          addBox(cx, y1 - 3.0, cz, 4.2, 2.6, 4.2, PAL.catacomb, 0, 0.68);
+          subterraneanColliders.push({
+            shape: "rect",
+            x: cx,
+            z: cz,
+            w: 3.6,
+            d: 3.6,
+            y0,
+            y1,
+            id: `s1_catacomb_pillar_${cpi++}`,
+          });
         }
       }
-      // Maria's central stone pulpit plinth
-      addBox(p.x, p.baseY, p.z - 8, 8.0, 2.2, 5.0, PAL.warmSand, 0, 0.95);
+
+      // Maria's stark stone altar dais + cluster of weathered crosses + glowing wax candle clusters (clear of shaft at z=-32!)
+      const altarZ = z0 - 16.5; // z = -40.5
+      addBox(x0, y0, altarZ, 11.0, 1.1, 6.2, PAL.catacomb, 0, 0.78);
+      addBox(x0, y0 + 1.1, altarZ - 0.5, 7.6, 1.4, 4.0, PAL.warmSand, 0, 0.88);
+      // Central tall cross + flanking smaller wooden crosses
+      const crossDefs = [
+        [0, 7.8, 3.2], [-2.8, 5.2, 2.1], [2.8, 5.4, 2.2], [-4.8, 4.2, 1.6], [4.8, 4.0, 1.6],
+      ];
+      for (const [cxOff, ch, cw] of crossDefs) {
+        addBox(x0 + cxOff, y0 + 2.5, altarZ - 1.4, 0.34, ch, 0.34, PAL.timber, 0, 0.84);
+        addBox(x0 + cxOff, y0 + 2.5 + ch * 0.66, altarZ - 1.4, cw, 0.30, 0.30, PAL.timber, 0, 0.86);
+      }
+      // Warm glowing candle clusters (always-on emissive cavity 2.35)
+      const candleCol = [1.0, 0.78, 0.38];
+      for (const [kx, kz] of [[-3.2, 1.4], [-1.6, 1.8], [0, 1.9], [1.6, 1.8], [3.2, 1.4], [-5.2, 0.2], [5.2, 0.2]]) {
+        addCyl(x0 + kx, y0 + 1.1, altarZ + kz, 0.12, 0.72, PAL.paleStone, 0.92);
+        addCyl(x0 + kx, y0 + 1.82, altarZ + kz, 0.14, 0.28, candleCol, 2.38);
+      }
+      subterraneanColliders.push({
+        shape: "rect",
+        x: x0,
+        z: altarZ,
+        w: 11.0,
+        d: 6.2,
+        y0,
+        y1: y0 + 5.0,
+        id: "s1_catacomb_altar",
+      });
       return;
     }
 
@@ -661,9 +869,82 @@
 
   let buildTimeMs = 0;
 
+  // ---------------------------------------------------------------------------
+  // RING 1 GRAND CANYON ZERO-LOT-LINE PARTY-WALL INFILL WINGS
+  // ---------------------------------------------------------------------------
+  function buildCanyonPartyWallInfill() {
+    const find = (id) => C.parcels.find((p) => p.id === id);
+    const pairs = [
+      // West Canyon Wall (shoulder-to-shoulder unbroken vertical chasm)
+      ["west_fin", "west_glass", 118, PAL.darkStone],
+      ["west_glass", "west_bank", 104, PAL.slate],
+      ["west_bank", "inner_west", 88, PAL.concrete],
+      ["inner_west", "north_steps", 102, PAL.limestone],
+      ["north_steps", "west_drum", 96, PAL.slate],
+      // East Canyon Wall (shoulder-to-shoulder unbroken vertical chasm)
+      ["east_grid", "east_sign", 126, PAL.concrete],
+      ["east_sign", "east_court", 114, PAL.bronze],
+      ["east_court", "east_ribs", 108, PAL.paleStone],
+      ["east_ribs", "inner_east", 94, PAL.darkStone],
+      ["inner_east", "north_press", 112, PAL.limestone],
+      ["north_press", "east_drum", 92, PAL.bronze],
+    ];
+
+    let idx = 0;
+    for (const [idA, idB, h, col] of pairs) {
+      const a = find(idA), b = find(idB);
+      if (!a || !b) continue;
+      // Compute exact Z span between the two adjacent parcels (a is south, b is north)
+      const aSouth = a.z - a.d * 0.5;
+      const bNorth = b.z + b.d * 0.5;
+      const gapD = aSouth - bNorth;
+      if (gapD <= 0.2) continue;
+
+      const cz = (aSouth + bNorth) * 0.5;
+      const d = gapD + 1.2; // +0.6 m socket into each neighboring tower (0 m party-wall seam!)
+      const isWest = a.x < 0;
+      const innerFace = isWest
+        ? Math.min(a.x + a.w * 0.5, b.x + b.w * 0.5)
+        : Math.max(a.x - a.w * 0.5, b.x - b.w * 0.5);
+      const w = Math.min(a.w, b.w) * 0.88;
+      const cx = isWest ? innerFace - w * 0.5 : innerFace + w * 0.5;
+      const y0 = Math.max(0, Math.min(a.baseY, b.baseY));
+      const height = h - y0;
+      if (height <= 8) continue;
+
+      // Ground podium + crisp 1920s Berlin horizontal Art Deco parapet signage band
+      const podH = Math.min(15.5, height * 0.3);
+      addBox(cx, y0, cz, w + 0.3, podH, d, PAL.darkStone, 0, 0.86);
+      addBox(cx, y0 + podH - 1.6, cz, w + 0.9, 1.5, d + 0.2, PAL.bronze, 0, 1.02);
+      addBox(cx, y0 + podH, cz, w + 1.1, 1.1, d + 0.2, PAL.paleStone, 0, 1.04);
+
+      // Recessed glazed party-wall infill shaft + horizontal 4.2 m spandrel bands + setback crown
+      const shY0 = y0 + podH + 1.1;
+      const shH = height - podH - 1.1;
+      addBox(cx, shY0, cz, w - 0.5, shH, d, PAL.recessGlass, 0, 0.58);
+      for (let fy = shY0 + 4.2; fy < h - 1.5; fy += 4.2) {
+        addBox(cx, fy, cz, w + 0.15, 1.0, d, col, 0, 0.90);
+      }
+      addBox(cx, h - 1.2, cz, w + 0.8, 1.4, d + 0.2, PAL.paleStone, 0, 1.02);
+
+      // Register solid physical collider for the party-wall infill wing
+      subterraneanColliders.push({
+        shape: "rect",
+        x: cx,
+        z: cz,
+        w,
+        d,
+        y0,
+        y1: h,
+        id: `canyon_infill_${idx++}`,
+      });
+    }
+  }
+
   function populateAll() {
     const t0 = performance.now();
     cursors.fill(0);
+    subterraneanColliders.length = 0;
 
     buildInfrastructure();
 
@@ -679,8 +960,13 @@
       }
     }
 
+    buildCanyonPartyWallInfill();
+
     if (root.METROPOLIS_FABRIC?.buildFabric) {
       root.METROPOLIS_FABRIC.buildFabric(api);
+    }
+    if (root.METROPOLIS_STREETSCAPE?.buildStreetscape) {
+      root.METROPOLIS_STREETSCAPE.buildStreetscape(api);
     }
 
     buildTimeMs = Number((performance.now() - t0).toFixed(2));
@@ -888,6 +1174,7 @@
     draw,
     drawWithProgram,
     getStats,
+    getSubterraneanColliders: () => subterraneanColliders,
   };
 
   root.METROPOLIS_KITS = api;

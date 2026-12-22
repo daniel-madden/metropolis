@@ -29,6 +29,7 @@ JS_MODULES = [
     "atlas-2d.js",
     "hero-babel.js",
     "city-fabric.js",
+    "streetscape.js",
     "kits-3d.js",
     "sim.js",
     "audio.js",

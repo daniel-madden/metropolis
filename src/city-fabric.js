@@ -1,18 +1,19 @@
 /**
- * METROPOLIS (1927) — v4.0 STEP 8 URBAN DENSIFICATION (Ring 2 & Ring 3)
+ * METROPOLIS (1927) — v4.0 BLOCK-FIRST ZERO-LOT-LINE PARTY-WALL URBAN FABRIC
  *
- * Continuous, wall-to-wall 1927 megalopolis built strictly outside Ring 1:
+ * Florence-Style Perimeter Blocks & Internal Light-Wells (Cortili):
  *   - Ring 2 (r = 215 m -> 980 m around Babel):
- *     Dense radial + concentric city blocks separated by real street widths
- *     (14-22 m avenues, 6-10 m side streets/alleys) with >= 4 m clearance from
- *     all Ring 1 parcels and transit corridors.
- *     3-Layer Urban Massing per Block:
- *       1. Continuous Perimeter Streetwalls (24-65 m) + sidewalk plinths
- *       2. Stepped Mid-Rise Infill (65-140 m)
- *       3. District Skyscraper Clusters (140-290 m) stepping down outward
+ *     Each city block is generated as a 100% solid zero-lot-line perimeter ring
+ *     fused right up to the sidewalk edges (0 m gap between neighboring buildings),
+ *     subdivided into 3–6 abutting party-wall lots along its street frontages,
+ *     with a deep internal courtyard / light-well (cortile) carved out of the
+ *     center of larger blocks so the aerial skyline reads as a dense, honeycomb
+ *     urban crust broken ONLY by real streets and avenues.
+ *   - Unified Perimeter Collider: Each Ring 2 block exports one exact OBB
+ *     (x, z, w, d, rotY, h) for greybox.js so players/cars never squeeze into
+ *     gaps or enter light-wells.
  *   - Ring 3 (r = 980 m -> 2,400 m):
- *     Dense continuous horizon carpet (3x-4x massing blocks, industrial slabs,
- *     clustered mega-towers & smokestacks) fading seamlessly into backlit haze.
+ *     Dense continuous horizon carpet fading seamlessly into backlit haze.
  *
  * Emits exclusively into METROPOLIS_KITS pre-allocated WebGL 2 instance pools
  * (ZERO extra draw calls, ZERO per-frame GC).
@@ -50,15 +51,15 @@
   }
 
   const ring1Parcels = C.parcels.filter((p) => p.stratum !== "S1" && p.stratum !== "S2");
-  const ring2Blocks = [];     // { id, x, z, w, d, h, rotY, district }
-  const ring2Roads = [];      // { kind: 'ring'|'spoke', r?, angle?, r0?, r1? }
-  const ring3Blocks = [];     // { x, z, w, d, h }
+  const ring2Blocks = []; // { id, x, z, w, d, h, rotY, hasCortile, lotCount }
+  const ring2Roads = [];  // { kind: 'ring'|'spoke', r?, angle?, r0?, r1? }
+  const ring3Blocks = []; // { x, z, w, d, h }
   let built = false;
 
-  // Tight concentric avenues (14-20 m wide) & 12 radial spokes
-  const RING2_RADII = [275, 365, 465, 575, 695, 825, 960];
+  // Concentric avenues (16 m wide) & 12 radial spokes
+  const RING2_RADII = [292, 392, 502, 622, 752, 892, 980];
   const SPOKE_COUNT = 12;
-  const CORRIDOR_MARGIN = 4.4; // Strictly >= 4.0 m clearance
+  const CORRIDOR_MARGIN = 4.5; // Strictly >= 4.0 m clearance from Ring 1 corridors
   const PARCEL_MARGIN = 4.5;
 
   function isClearOfRing1(x, z, blockR) {
@@ -96,23 +97,69 @@
   }
 
   function isClearOfRing2(x, z, blockR) {
-    // Allow tight 6-9 m side-street / alley separation between neighboring blocks!
+    // Allow tight 11-16 m real avenue/street separation between adjacent perimeter blocks
     for (let i = ring2Blocks.length - 1; i >= 0; i--) {
       const o = ring2Blocks[i];
       const oR = Math.hypot(o.w, o.d) * 0.5;
-      if (Math.hypot(x - o.x, z - o.z) < blockR + oR + 3.2) return false;
+      if (Math.hypot(x - o.x, z - o.z) < blockR + oR + 2.0) return false;
     }
     return true;
   }
 
-  // Organic district height modulation (Commercial Core, Industrial North, Elite West, Old City East)
   function districtProfile(angleRad, r) {
-    const radialDecay = Math.max(0.42, 1.0 - (r - 220) / 1150);
-    // Cluster peaks in 4 architectural quadrants
-    const commercial = Math.pow(Math.max(0, Math.sin(angleRad)), 2) * 0.35;         // South flanking Grand Canyon
-    const industrial = Math.pow(Math.max(0, -Math.sin(angleRad)), 2) * 0.25;        // North industrial sector
-    const eastWest = Math.pow(Math.abs(Math.cos(angleRad)), 2) * 0.22;              // East/West mid-city clusters
-    return radialDecay * (0.85 + commercial + industrial + eastWest);
+    const radialDecay = Math.max(0.45, 1.0 - (r - 220) / 1180);
+    const commercial = Math.pow(Math.max(0, Math.sin(angleRad)), 2) * 0.34;
+    const industrial = Math.pow(Math.max(0, -Math.sin(angleRad)), 2) * 0.24;
+    const eastWest = Math.pow(Math.abs(Math.cos(angleRad)), 2) * 0.22;
+    return radialDecay * (0.86 + commercial + industrial + eastWest);
+  }
+
+  // Emit one zero-lot-line party-wall lot inside a block's local frame (0 m gap to neighbors!)
+  function emitPartyWallLot(K, bx, bz, rotY, lx, lz, lw, ld, lotH, col, rng, hasSignBand) {
+    const { PAL, addBox } = K;
+    const cy = Math.cos(rotY);
+    const sy = Math.sin(rotY);
+    const wx = bx + lx * cy + lz * sy;
+    const wz = bz - lx * sy + lz * cy;
+
+    // Slight +0.18 m overlap on party-wall edges guarantees zero hairline seams under perspective
+    const pw = lw + 0.16;
+    const pd = ld + 0.16;
+
+    // 1. Ground-floor stone podium (0 -> 14 m) fused straight to sidewalk edge
+    const podH = Math.min(14.5, lotH * 0.28);
+    addBox(wx, 0.32, wz, pw, podH, pd, col, rotY, 0.88);
+    addBox(wx, podH + 0.32, wz, pw + 0.45, 0.9, pd + 0.45, PAL.paleStone, rotY, 0.98);
+
+    // Optional crisp 1920s Berlin horizontal Art Deco parapet signage band on streetwall podium
+    if (hasSignBand) {
+      addBox(wx, podH - 1.4, wz, pw + 0.65, 1.6, pd + 0.65, PAL.bronze, rotY, 1.02);
+    }
+
+    // 2. Main zero-lot-line party-wall shaft (recessed glazed metric grid + masonry cornice)
+    const shaftY0 = podH + 1.22;
+    const tier1H = lotH > 135 ? (lotH - shaftY0) * 0.68 : lotH - shaftY0;
+    if (tier1H > 4) {
+      addBox(wx, shaftY0, wz, pw, tier1H, pd, PAL.recessGlass, rotY, 0.58);
+      addBox(wx, shaftY0 + tier1H, wz, pw + 0.5, 1.15, pd + 0.5, col, rotY, 0.96);
+    }
+
+    // 3. Stepped upper Art Deco setback & roof crown on taller party-wall lots (> 135 m)
+    if (lotH > 135) {
+      const t2Y0 = shaftY0 + tier1H + 1.15;
+      const t2H = lotH - t2Y0;
+      if (t2H > 6) {
+        const sw = pw * 0.78;
+        const sd = pd * 0.78;
+        addBox(wx, t2Y0, wz, sw, t2H, sd, PAL.recessGlass, rotY, 0.58);
+        addBox(wx, t2Y0 + t2H, wz, sw + 0.45, 1.2, sd + 0.45, col, rotY, 1.0);
+        // Sculpted crown fin / penthouse lantern
+        if (lotH > 180) {
+          const crH = Math.min(18, lotH * 0.075);
+          addBox(wx, t2Y0 + t2H + 1.2, wz, sw * 0.52, crH, sd * 0.52, PAL.paleStone, rotY, 1.04);
+        }
+      }
+    }
   }
 
   function buildFabric(K) {
@@ -126,7 +173,7 @@
     addCyl(CX, -2.0, CZ, 1080, 1.82, PAL.slate, 0.72);
     addCyl(CX, -2.4, CZ, 2650, 2.0, PAL.darkStone, 0.62);
 
-    // 2. Ring 2 Concentric Avenues & 12 Radial Spokes (visual ribbons at y = -0.10)
+    // 2. Ring 2 Concentric Avenues & 12 Radial Spokes (visual road ribbons at y = -0.10)
     for (const r of RING2_RADII) {
       ring2Roads.push({ kind: "ring", r });
       const segs = Math.max(48, Math.round(r / 12));
@@ -136,7 +183,7 @@
         const x0 = CX + Math.cos(a0) * r, z0 = CZ + Math.sin(a0) * r;
         const x1 = CX + Math.cos(a1) * r, z1 = CZ + Math.sin(a1) * r;
         if (Math.abs((x0 + x1) * 0.5) < 42 && (z0 + z1) * 0.5 > -65 && (z0 + z1) * 0.5 < 195) continue;
-        addBeam([x0, -0.10, z0], [x1, -0.10, z1], 15.0, 0.22, PAL.roadDeck, 0.88);
+        addBeam([x0, -0.10, z0], [x1, -0.10, z1], 16.0, 0.22, PAL.roadDeck, 0.88);
       }
     }
     for (let k = 0; k < SPOKE_COUNT; k++) {
@@ -148,143 +195,168 @@
       addBeam([x0, -0.08, z0], [x1, -0.08, z1], 16.0, 0.24, PAL.roadDeck, 0.9);
     }
 
-    // 3. Ring 2 Dense Wall-to-Wall 3-Layer City Blocks (r = 215 m -> 980 m)
+    // 3. Ring 2 Block-First Florence-Style Zero-Lot-Line Perimeter Blocks with Internal Light-Wells (Cortili)
     const tones = [PAL.limestone, PAL.concrete, PAL.darkStone, PAL.slate, PAL.paleStone, PAL.bronze];
     const bands = [
-      { rIn: 220, rOut: 264, subRings: 1, stepM: 34 },
-      { rIn: 286, rOut: 354, subRings: 2, stepM: 36 },
-      { rIn: 376, rOut: 454, subRings: 2, stepM: 38 },
-      { rIn: 476, rOut: 564, subRings: 2, stepM: 42 },
-      { rIn: 586, rOut: 684, subRings: 2, stepM: 46 },
-      { rIn: 706, rOut: 814, subRings: 2, stepM: 52 },
-      { rIn: 836, rOut: 950, subRings: 2, stepM: 58 },
+      { rIn: 222, rOut: 280, blockStepM: 64 },
+      { rIn: 304, rOut: 380, blockStepM: 74 },
+      { rIn: 404, rOut: 490, blockStepM: 84 },
+      { rIn: 514, rOut: 610, blockStepM: 94 },
+      { rIn: 634, rOut: 740, blockStepM: 102 },
+      { rIn: 764, rOut: 880, blockStepM: 110 },
+      { rIn: 902, rOut: 968, blockStepM: 112 },
     ];
 
     let blockIdx = 0;
     for (const band of bands) {
-      const radialSpan = band.rOut - band.rIn;
-      for (let sr = 0; sr < band.subRings; sr++) {
-        const r = band.subRings === 1
-          ? (band.rIn + band.rOut) * 0.5
-          : band.rIn + radialSpan * (sr === 0 ? 0.26 : 0.74);
-        const circum = TAU * r;
-        const count = Math.max(24, Math.floor(circum / band.stepM));
-        const dMax = Math.min(34, (radialSpan / band.subRings) * 0.84);
+      const rMid = (band.rIn + band.rOut) * 0.5;
+      const blockD = Math.min(72, band.rOut - band.rIn - 2.0);
+      const circum = TAU * rMid;
+      const sectorBlocks = Math.max(12, Math.floor(circum / band.blockStepM));
 
-        for (let i = 0; i < count; i++) {
-          const a = ((i + (sr % 2) * 0.35) / count) * TAU;
-          // Leave clean radial spoke avenues every 30 deg (12 spokes)
-          const deg = ((a * 180) / Math.PI) % 30;
-          if (deg < 2.2 || deg > 27.8) continue;
+      for (let i = 0; i < sectorBlocks; i++) {
+        const a = ((i + 0.5) / sectorBlocks) * TAU;
+        // Keep the 12 radial spoke avenues cleanly open
+        const deg = ((a * 180) / Math.PI) % 30;
+        if (deg < 1.8 || deg > 28.2) continue;
 
-          const x = CX + Math.cos(a) * r;
-          const z = CZ + Math.sin(a) * r;
-          const w = Math.min(38, band.stepM * (0.72 + rng() * 0.14));
-          const d = dMax * (0.76 + rng() * 0.18);
-          const blockR = Math.hypot(w, d) * 0.5;
+        const x = CX + Math.cos(a) * rMid;
+        const z = CZ + Math.sin(a) * rMid;
+        // Extend perimeter block right up to the avenue/sidewalk curb edges
+        const arcW = (TAU * rMid) / sectorBlocks - 13.5;
+        const w = Math.max(32, Math.min(82, arcW));
+        const d = Math.max(30, blockD);
+        const blockR = Math.hypot(w, d) * 0.5;
 
-          if (!isClearOfRing1(x, z, blockR)) continue;
-          if (!isClearOfRing2(x, z, blockR)) continue;
+        if (!isClearOfRing1(x, z, blockR)) continue;
+        if (!isClearOfRing2(x, z, blockR)) continue;
 
-          const distScale = districtProfile(a, r);
-          const roll = rng();
-          // Layer 1: Perimeter Streetwall (24-65 m) ALWAYS present on every block!
-          const wallH = 26 + rng() * 38;
-          // Layer 2: Mid-Rise Infill (65-140 m) on ~72% of blocks
-          const hasMid = roll > 0.24;
-          const midH = hasMid ? 68 + rng() * 72 * distScale : wallH;
-          // Layer 3: District Skyscraper Cluster (140-290 m) on ~34% of blocks
-          const hasTower = roll > 0.64;
-          const towerH = hasTower ? Math.min(290, (145 + rng() * 145) * distScale) : midH;
-          const maxH = Math.max(wallH, midH, towerH);
+        const distScale = districtProfile(a, rMid);
+        const rotY = -a + Math.PI * 0.5;
 
-          const col = tones[Math.floor(rng() * tones.length)];
-          const rotY = -a + Math.PI * 0.5;
+        // Raised continuous block sidewalk plinth extending 2.2 m beyond building wall to curb
+        addBox(x, 0, z, w + 4.4, 0.32, d + 4.4, PAL.concrete, rotY, 0.86);
 
-          ring2Blocks.push({ id: `r2_${blockIdx++}`, x, z, w, d, h: maxH, rotY });
+        const hasCortile = w >= 40 && d >= 38;
+        const wingD = hasCortile ? Math.min(15.5, w * 0.25, d * 0.26) : d;
+        let maxH = 0;
+        let lotCount = 0;
 
-          // Sidewalk curb plinth + Layer 1 Perimeter Streetwall (eliminates barren gaps!)
-          addBox(x, 0, z, w + 2.4, 0.35, d + 2.4, PAL.concrete, rotY, 0.85);
-          addBox(x, 0.35, z, w, wallH, d, PAL.recessGlass, rotY, 0.58);
-          addBox(x, wallH, z, w + 0.8, 1.2, d + 0.8, col, rotY, 0.96);
+        if (hasCortile) {
+          // FLORENCE PERIMETER BLOCK: 4 fused zero-lot-line streetwall wings around a deep central light-well (cortile)!
+          const innerSpanD = d - wingD * 2;
+          // Dark stone courtyard floor inside the light-well
+          addBox(x, 0.33, z, w - wingD * 2 + 0.4, 0.14, innerSpanD + 0.4, PAL.darkStone, rotY, 0.52);
 
-          // Layer 2 Stepped Mid-Rise Infill Slab
-          if (hasMid && midH > wallH + 10) {
-            addBox(x, wallH + 1.2, z, w * 0.82, midH - wallH - 1.2, d * 0.82, PAL.recessGlass, rotY, 0.58);
-            addBox(x, midH, z, w * 0.85, 1.3, d * 0.85, col, rotY, 1.0);
+          // North (+d/2 - wingD/2) & South (-d/2 + wingD/2) streetwall frontages: 3-4 abutting party-wall lots each
+          const nCols = w >= 60 ? 4 : 3;
+          const lotW = w / nCols;
+          for (const sideZ of [-1, 1]) {
+            const lz = sideZ * (d * 0.5 - wingD * 0.5);
+            for (let ci = 0; ci < nCols; ci++) {
+              const lx = -w * 0.5 + (ci + 0.5) * lotW;
+              const isCorner = ci === 0 || ci === nCols - 1;
+              const baseH = isCorner ? 78 + rng() * 145 : 52 + rng() * 165;
+              const lotH = Math.max(45, Math.min(260, baseH * distScale));
+              maxH = Math.max(maxH, lotH);
+              const col = tones[Math.floor(rng() * tones.length)];
+              emitPartyWallLot(K, x, z, rotY, lx, lz, lotW, wingD, lotH, col, rng, rng() < 0.28);
+              lotCount++;
+            }
           }
 
-          // Layer 3 District Art Deco Skyscraper Crown
-          if (hasTower && towerH > midH + 18) {
-            const topW = w * 0.58;
-            const topD = d * 0.58;
-            addBox(x, midH + 1.3, z, topW, towerH - midH - 1.3, topD, PAL.recessGlass, rotY, 0.58);
-            addBox(x, midH + 1.3, z, topW * 1.04, towerH - midH - 1.3, topD * 0.34, col, rotY, 0.96);
-            addBox(x, towerH, z, topW * 0.56, Math.min(20, towerH * 0.08), topD * 0.56, PAL.paleStone, rotY, 1.04);
+          // West (-w/2 + wingD/2) & East (+w/2 - wingD/2) side frontages filling exact innerSpanD (0 m corner gaps!)
+          if (innerSpanD > 4) {
+            const nRows = innerSpanD >= 32 ? 2 : 1;
+            const lotD = innerSpanD / nRows;
+            for (const sideX of [-1, 1]) {
+              const lx = sideX * (w * 0.5 - wingD * 0.5);
+              for (let ri = 0; ri < nRows; ri++) {
+                const lz = -innerSpanD * 0.5 + (ri + 0.5) * lotD;
+                const lotH = Math.max(45, Math.min(240, (50 + rng() * 145) * distScale));
+                maxH = Math.max(maxH, lotH);
+                const col = tones[Math.floor(rng() * tones.length)];
+                emitPartyWallLot(K, x, z, rotY, lx, lz, wingD, lotD, lotH, col, rng, rng() < 0.22);
+                lotCount++;
+              }
+            }
+          }
+        } else {
+          // Compact zero-lot-line party-wall block: 3 abutting lots fused shoulder-to-shoulder (0 m gap)
+          const nCols = 3;
+          const lotW = w / nCols;
+          for (let ci = 0; ci < nCols; ci++) {
+            const lx = -w * 0.5 + (ci + 0.5) * lotW;
+            const lotH = Math.max(45, Math.min(250, (58 + rng() * 165) * distScale));
+            maxH = Math.max(maxH, lotH);
+            const col = tones[Math.floor(rng() * tones.length)];
+            emitPartyWallLot(K, x, z, rotY, lx, 0, lotW, d, lotH, col, rng, rng() < 0.25);
+            lotCount++;
           }
         }
+
+        ring2Blocks.push({
+          id: `r2_blk_${blockIdx++}`,
+          x,
+          z,
+          w,
+          d,
+          h: maxH,
+          rotY,
+          hasCortile,
+          lotCount,
+        });
       }
     }
 
-    // 4. Elevated Cross-Avenue Viaducts between neighboring tall Ring 2 blocks
+    // 4. Elevated Cross-Avenue Skybridges between neighboring tall Ring 2 perimeter blocks
     let bridgeCount = 0;
-    for (let i = 0; i < ring2Blocks.length && bridgeCount < 54; i += 7) {
+    for (let i = 0; i < ring2Blocks.length && bridgeCount < 48; i += 4) {
       const a = ring2Blocks[i];
-      if (a.h < 95) continue;
-      let best = null, bestD = 76;
-      for (let j = i + 1; j < Math.min(ring2Blocks.length, i + 45); j++) {
+      if (a.h < 100) continue;
+      let best = null, bestD = 120;
+      for (let j = i + 1; j < Math.min(ring2Blocks.length, i + 32); j++) {
         const b = ring2Blocks[j];
-        if (b.h < 95) continue;
+        if (b.h < 100) continue;
         const dist = Math.hypot(a.x - b.x, a.z - b.z);
-        if (dist > 34 && dist < bestD) {
+        if (dist > 48 && dist < bestD) {
           bestD = dist;
           best = b;
         }
       }
       if (best) {
-        const by = Math.min(a.h, best.h) * (0.38 + (bridgeCount % 3) * 0.14);
-        if (by >= 34) {
-          addBeam([a.x, by, a.z], [best.x, by, best.z], 4.6, 2.4, PAL.steel, 0.92);
+        const by = Math.min(a.h, best.h) * (0.40 + (bridgeCount % 3) * 0.14);
+        if (by >= 36) {
+          addBeam([a.x, by, a.z], [best.x, by, best.z], 4.8, 2.4, PAL.steel, 0.92);
           bridgeCount++;
         }
       }
     }
 
-    // 5. Ring 3 — Dense Endless Horizon Urban Carpet (r = 980 m -> 2,400 m)
-    //    Continuous low-rise carpet + clustered mega-towers + industrial smokestacks (3x-4x density!)
-    const horizonRings = [
-      { r: 1030, count: 92,  hMin: 55,  hMax: 270, wBase: 54 },
-      { r: 1160, count: 104, hMin: 60,  hMax: 300, wBase: 60 },
-      { r: 1310, count: 112, hMin: 65,  hMax: 330, wBase: 66 },
-      { r: 1480, count: 120, hMin: 70,  hMax: 360, wBase: 72 },
-      { r: 1670, count: 126, hMin: 75,  hMax: 380, wBase: 78 },
-      { r: 1880, count: 132, hMin: 80,  hMax: 400, wBase: 84 },
-      { r: 2110, count: 136, hMin: 80,  hMax: 410, wBase: 92 },
-      { r: 2350, count: 136, hMin: 75,  hMax: 380, wBase: 98 },
-    ];
-
-    for (let ri = 0; ri < horizonRings.length; ri++) {
-      const hr = horizonRings[ri];
-      for (let k = 0; k < hr.count; k++) {
-        const a = ((k + (rng() - 0.5) * 0.35) / hr.count) * TAU;
-        const r = hr.r + (rng() - 0.5) * 48;
-        const x = CX + Math.cos(a) * r;
-        const z = CZ + Math.sin(a) * r;
-        const w = hr.wBase * (0.78 + rng() * 0.45);
-        const d = hr.wBase * (0.72 + rng() * 0.42);
-        const cluster = 0.65 + 0.55 * Math.pow(Math.sin(a * 3.0 + ri * 0.7) * 0.5 + 0.5, 1.6);
-        const h = (hr.hMin + rng() * (hr.hMax - hr.hMin)) * cluster;
+    // 5. Ring 3 — Endless Horizon Megalopolis Carpet (r = 995 m -> 2,400 m)
+    const ring3Radii = [1040, 1170, 1320, 1490, 1680, 1890, 2120, 2360];
+    for (let ri = 0; ri < ring3Radii.length; ri++) {
+      const r = ring3Radii[ri];
+      const count = 88 + ri * 14;
+      for (let i = 0; i < count; i++) {
+        const a = ((i + (ri % 2) * 0.5) / count) * TAU;
+        const rr = r + (rng() - 0.5) * 44;
+        const x = CX + Math.cos(a) * rr;
+        const z = CZ + Math.sin(a) * rr;
+        const w = 48 + rng() * 54;
+        const d = 44 + rng() * 50;
+        const radialFade = Math.max(0.42, 1.0 - (rr - 980) / 2100);
+        const clusterBoost = 0.72 + 0.52 * Math.pow(Math.abs(Math.sin(a * 3.0 + ri * 0.6)), 2);
+        const h = (78 + rng() * 215) * radialFade * clusterBoost;
+        const rotY = -a + Math.PI * 0.5;
         const col = tones[Math.floor(rng() * tones.length)];
-        const rotY = -a;
 
         ring3Blocks.push({ x, z, w, d, h });
 
         if (rng() < 0.10) {
-          // Industrial factory slab + twin smokestacks
           addBox(x, 0, z, w, h * 0.36, d, PAL.darkStone, rotY, 0.80);
           addTaper(x, h * 0.36, z, 5.8, h * 0.64, PAL.iron, 0.88);
         } else {
-          // Continuous urban carpet base + stepped skyscraper silhouette
           const t1 = h * 0.68;
           addBox(x, 0, z, w, t1, d, PAL.recessGlass, rotY, 0.58);
           addBox(x, t1, z, w * 0.62, h - t1, d * 0.62, col, rotY, 0.92);
@@ -296,7 +368,11 @@
   function validateClearances() {
     let parcelOverlaps = 0;
     let corridorViolations = 0;
+    let cortileCount = 0;
+    let totalLots = 0;
     for (const b of ring2Blocks) {
+      if (b.hasCortile) cortileCount++;
+      totalLots += b.lotCount || 0;
       const bR = Math.hypot(b.w, b.d) * 0.5;
       for (const p of ring1Parcels) {
         if (p.shape === "circle" || p.shape === "star5") {
@@ -321,6 +397,8 @@
     return {
       ok: parcelOverlaps === 0 && corridorViolations === 0,
       ring2BlockCount: ring2Blocks.length,
+      ring2CortileBlocks: cortileCount,
+      ring2PartyWallLots: totalLots,
       ring3BlockCount: ring3Blocks.length,
       parcelOverlaps,
       corridorViolations,

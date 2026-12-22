@@ -106,9 +106,9 @@
       { p: find("m_machine"),     dy: 12, rad: 85,  col: [1.30, 0.46, 0.22], strength: 2.1 },
       { p: find("clock_hall"),    dy: 12, rad: 65,  col: [1.05, 0.82, 0.48], strength: 1.6 },
       { p: find("rotwang_lab"),   dy: 10, rad: 60,  col: [0.58, 0.88, 1.25], strength: 1.9 },
-      // S1: Oppressive cold overhead gloom in Workers' City + warm candlelit Catacombs
-      { p: find("workers_city"),  dy: 18, rad: 125, col: [0.54, 0.66, 0.88], strength: 1.65 },
-      { p: find("catacombs"),     dy: 8,  rad: 70,  col: [1.18, 0.76, 0.36], strength: 1.65 },
+      // S1: Harsh cold damp slate-blue overhead cone in Workers' City + tight warm candlelit Catacombs altar
+      { p: find("workers_city"),  dy: 17, dz: 0,   rad: 66,  col: [0.34, 0.48, 0.74], strength: 1.65 },
+      { p: find("catacombs"),     dy: 6,  dz: -14, rad: 44,  col: [1.35, 0.78, 0.30], strength: 2.25 },
     ];
     const posArr = new Float32Array(6 * 4);
     const colArr = new Float32Array(6 * 4);
@@ -116,7 +116,7 @@
       if (!d.p) return;
       posArr[i * 4 + 0] = d.p.x;
       posArr[i * 4 + 1] = d.p.baseY + d.dy;
-      posArr[i * 4 + 2] = d.p.z;
+      posArr[i * 4 + 2] = d.p.z + (d.dz || 0);
       posArr[i * 4 + 3] = d.rad;
       colArr[i * 4 + 0] = d.col[0];
       colArr[i * 4 + 1] = d.col[1];
@@ -375,15 +375,18 @@
       float hemi = N.y * 0.5 + 0.5;
       vec3 skyAmb = mix(vec3(0.07, 0.08, 0.10), vec3(0.26, 0.28, 0.32), hemi) * mix(1.0, 0.40, uNightFactor);
 
-      // Foreground canyon contrast darkening near street level
+      // Foreground canyon contrast darkening near street level & strip flat warehouse fill in S1 (y < -68 m)
+      float isS1 = 1.0 - smoothstep(-70.0, -64.0, vWorldPos.y);
       float canyonAO = mix(0.58, 1.04, smoothstep(-4.0, 150.0, vWorldPos.y));
-      vec3 lit = baseAlbedo * vCavity * uDarken * (
-        skyAmb * (0.35 + 0.65 * above) +
-        uSunCol * (ndl * (0.85 * above + 0.08) + fillNdl * above) +
+      float subAmbScale = mix(0.35 + 0.65 * above, 0.045, isS1);
+      float subSunScale = mix(0.85 * above + 0.08, 0.015, isS1);
+      vec3 lit = baseAlbedo * min(vCavity, 1.25) * uDarken * (
+        skyAmb * subAmbScale +
+        uSunCol * (ndl * subSunScale + fillNdl * above) +
         uSunCol * rim
       ) * mix(1.0, canyonAO, above);
 
-      // Stratum-specific subterranean light pools (S2 dynamo/furnace + S1 cold overhead gloom)
+      // Stratum-specific subterranean light pools (S2 dynamo/furnace + S1 harsh cold glare & Catacombs candlelight)
       vec3 subHalation = vec3(0.0);
       for (int i = 0; i < 6; i++) {
         vec3 lv = uSubPos[i].xyz - vWorldPos;
@@ -391,11 +394,13 @@
         float rad = uSubPos[i].w;
         if (ld < rad && uSubCol[i].w > 0.01) {
           vec3 ldir = lv / max(ld, 0.001);
-          float att = pow(1.0 - ld / rad, 1.55) * uSubCol[i].w;
-          float ldot = max(dot(N, ldir), 0.24);
-          lit += baseAlbedo * ldot * uSubCol[i].rgb * att;
-          // Soft subterranean dynamo/candle nitrate halation glow in surrounding air/shadow
-          subHalation += uSubCol[i].rgb * pow(1.0 - ld / rad, 2.6) * 0.11 * uSubCol[i].w;
+          float fallExp = isS1 > 0.5 ? 2.15 : 1.55;
+          float att = pow(1.0 - ld / rad, fallExp) * uSubCol[i].w;
+          float ldot = max(dot(N, ldir), isS1 > 0.5 ? 0.12 : 0.24);
+          // Subtle warm candle flicker in Catacombs (y < -105 m)
+          float flicker = vWorldPos.y < -105.0 ? (0.94 + 0.06 * sin(uTime * 6.5 + vWorldPos.x * 0.4)) : 1.0;
+          lit += baseAlbedo * ldot * uSubCol[i].rgb * att * flicker;
+          subHalation += uSubCol[i].rgb * pow(1.0 - ld / rad, 2.8) * 0.11 * uSubCol[i].w * flicker;
         }
       }
 
@@ -428,27 +433,39 @@
         halation += vec3(1.0, 0.80, 0.48) * haloSum;
       }
 
-      // Dynamic emissive surfaces (headlights, train windows, Heart Machine plasma rings: vCavity > 1.5)
-      if (vCavity > 1.5) {
+      // Dynamic & Architectural Emissive Surfaces:
+      //   1.5 < vCavity < 3.0 -> Always-on (headlights, traffic lenses, trains, Heart Machine rings, S1 work-lamps, candles)
+      //   vCavity >= 3.0      -> Dusk/Night-activated streetlamp globes & ground-floor storefront glow
+      if (vCavity >= 3.0) {
+        float streetNight = smoothstep(0.15, 0.75, uNightFactor);
+        vec3 stEm = vCol * (vCavity - 3.0) * 1.35 * streetNight;
+        emissive += stEm;
+        halation += stEm * 0.42;
+      } else if (vCavity > 1.5) {
         vec3 dynEm = vCol * (vCavity - 1.5) * 1.45;
         emissive += dynEm;
         halation += dynEm * 0.35;
       }
 
-      // Luminous Backlit Aerial Perspective & Canyon Mist
+      // Luminous Backlit Aerial Perspective (Surface) + Thick Damp Subterranean Haze (S1)
       float heightFactor = exp(-max(vWorldPos.y - 20.0, 0.0) * 0.0017);
       float fogStart = mix(28.0, 48.0, uNightFactor);
       float fogAmt = 1.0 - exp(-max(dist - fogStart, 0.0) * uFogDensity * (0.58 + 0.62 * heightFactor));
       float maxFog = mix(0.88, 0.74, uNightFactor);
       fogAmt = clamp(fogAmt, 0.0, maxFog) * mix(0.42, 1.0, above);
-      vec3 fogC = mix(vec3(0.03, 0.035, 0.05), uFogCol, above);
-      vec3 col = mix(lit, fogC, fogAmt);
+
+      // Thick, oppressive low-lying subterranean damp haze in S1 Workers' City & Catacombs
+      float s1DampHaze = clamp(1.0 - exp(-max(dist - 8.0, 0.0) * 0.0155), 0.0, 0.86) * isS1;
+      float finalFogAmt = max(fogAmt, s1DampHaze);
+      vec3 s1FogCol = vWorldPos.y < -105.0 ? vec3(0.045, 0.032, 0.022) : vec3(0.032, 0.040, 0.058);
+      vec3 fogC = mix(mix(vec3(0.03, 0.035, 0.05), s1FogCol, isS1), uFogCol, above);
+      vec3 col = mix(lit, fogC, finalFogAmt);
 
       vec2 uv = (gl_FragCoord.xy - uViewport.xy) / max(uViewport.zw, vec2(1.0));
       col = applyFilmMode(col, vWorldPos, N, V, uNightFactor, uVisualMode, uv, uTime);
 
       // Composite warm incandescent panes + soft nitrate halation bloom AFTER cool night grading
-      vec3 totalGlow = (emissive + halation) * (1.0 - fogAmt * 0.52);
+      vec3 totalGlow = (emissive + halation) * (1.0 - finalFogAmt * 0.45);
       if (uVisualMode == 0) {
         col = clamp(col + totalGlow, 0.0, 1.0);
       } else if (uVisualMode == 1) {

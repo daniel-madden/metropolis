@@ -618,12 +618,13 @@
     return best;
   }
 
-  function resolveWalls(x, z, feetY) {
-    const r = 0.45;
-    const bodyLow = feetY + 0.35;
+  function resolveWalls(x, z, feetY, radius = 0.45, includeCurbs = false) {
+    const r = radius;
+    const bodyLow = feetY + 0.25;
     const bodyHigh = feetY + C.scale.humanHeightM;
     let nx = x, nz = z;
     for (const s of wallSolids) {
+      if (s.carOnly && !includeCurbs) continue;
       if (bodyHigh <= s.y0 || bodyLow >= s.y1) continue;
       if (s.shape === "circle") {
         const dx = nx - s.x;
@@ -661,6 +662,35 @@
             nx = px + (ox / d) * minD;
             nz = pz + (oz / d) * minD;
           }
+        }
+      } else if (s.shape === "obb") {
+        // Transform circle center into OBB local frame (matching ARCH_VS yaw convention)
+        const cy = Math.cos(s.rotY);
+        const sy = Math.sin(s.rotY);
+        const relX = nx - s.x;
+        const relZ = nz - s.z;
+        const lx = relX * cy - relZ * sy;
+        const lz = relX * sy + relZ * cy;
+        const hw = s.w * 0.5;
+        const hd = s.d * 0.5;
+        const cx = Math.max(-hw, Math.min(lx, hw));
+        const cz = Math.max(-hd, Math.min(lz, hd));
+        let dx = lx - cx;
+        let dz = lz - cz;
+        const d = Math.hypot(dx, dz);
+        if (d < r) {
+          let nlx = lx, nlz = lz;
+          if (d > 1e-4) {
+            nlx = cx + (dx / d) * r;
+            nlz = cz + (dz / d) * r;
+          } else {
+            const penX = hw + r - Math.abs(lx);
+            const penZ = hd + r - Math.abs(lz);
+            if (penX < penZ) nlx += lx >= 0 ? penX : -penX;
+            else nlz += lz >= 0 ? penZ : -penZ;
+          }
+          nx = s.x + nlx * cy + nlz * sy;
+          nz = s.z - nlx * sy + nlz * cy;
         }
       } else {
         const hw = s.w * 0.5;
@@ -1062,6 +1092,8 @@
   // ---------------------------------------------------------------------------
   // SIMULATION TICK & RENDER LOOP
   // ---------------------------------------------------------------------------
+  const resolveCarWalls = (x, z, y) => resolveWalls(x, z, y, 1.05, true);
+
   function stepPhysics(dt) {
     if (state.viewMode !== "3d") return;
 
@@ -1087,7 +1119,7 @@
         throttle,
         steerIn,
         brake,
-        resolveWalls,
+        resolveCarWalls,
         floorHeightAt
       );
       state.x = state.drivingCar.x;
@@ -1242,7 +1274,7 @@
       gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
     }
 
-    // Lazily register extended Ring 2 drivable ground & exterior block colliders once built
+    // Lazily register extended Ring 2, S3 Streetscape & S1 Crypt colliders once built
     if (!state.ring2CollidersSynced && globalThis.METROPOLIS_FABRIC) {
       const r2 = globalThis.METROPOLIS_FABRIC.getRing2Blocks();
       if (r2.length > 0) {
@@ -1257,14 +1289,26 @@
         });
         for (const blk of r2) {
           wallSolids.push({
-            shape: "circle",
+            shape: "obb",
             x: blk.x,
             z: blk.z,
-            r: Math.max(blk.w, blk.d) * 0.48,
+            w: blk.w,
+            d: blk.d,
+            rotY: blk.rotY || 0,
             y0: 0,
             y1: blk.h,
             id: blk.id,
           });
+        }
+        if (globalThis.METROPOLIS_STREETSCAPE?.getColliders) {
+          const sc = globalThis.METROPOLIS_STREETSCAPE.getColliders();
+          for (const wf of sc.walkFloors) walkFloors.push(wf);
+          for (const ws of sc.wallSolids) wallSolids.push(ws);
+        }
+        if (globalThis.METROPOLIS_KITS?.getSubterraneanColliders) {
+          for (const ws of globalThis.METROPOLIS_KITS.getSubterraneanColliders()) {
+            wallSolids.push(ws);
+          }
         }
       }
     }
@@ -1562,6 +1606,28 @@
       snapCamera(idx);
       renderFrame(0);
     },
+    setCameraPose(pos, target, vFovDeg = 58) {
+      state.drivingCar = null;
+      state.ridingTrainIdx = -1;
+      state.activeCameraId = null;
+      state.liftAnim = null;
+      setViewMode("3d");
+      state.vFovDeg = vFovDeg;
+      state.x = pos[0];
+      state.y = pos[1] - C.scale.eyeHeightM;
+      state.z = pos[2];
+      state.vy = 0;
+      const dx = target[0] - pos[0];
+      const dy = target[1] - pos[1];
+      const dz = target[2] - pos[2];
+      const horiz = Math.hypot(dx, dz) || 1;
+      state.yaw = Math.atan2(dx, -dz);
+      state.pitch = Math.max(-1.48, Math.min(1.48, Math.atan2(dy, horiz)));
+      state.matteOn = true;
+      syncMatteOverlay();
+      syncAtlasPose();
+      renderFrame(0);
+    },
     teleportToLandmark,
     toggleAtlas(forceMode) {
       const next = forceMode || (state.viewMode === "3d" ? "2d" : "3d");
@@ -1651,7 +1717,7 @@
       globalThis.METROPOLIS_SIM?.update(dt);
       if (state.drivingCar && globalThis.METROPOLIS_SIM) {
         globalThis.METROPOLIS_SIM.stepPlayerCar(
-          state.drivingCar, dt, driveThrottle, driveSteer, false, resolveWalls, floorHeightAt
+          state.drivingCar, dt, driveThrottle, driveSteer, false, resolveCarWalls, floorHeightAt
         );
         state.x = state.drivingCar.x;
         state.y = state.drivingCar.y;
@@ -1659,6 +1725,14 @@
       }
       renderFrame(dt);
     },
+    resolveWalls,
+    resolveCarWalls,
+    getColliderCounts: () => ({
+      wallSolids: wallSolids.length,
+      walkFloors: walkFloors.length,
+      streetscape: globalThis.METROPOLIS_STREETSCAPE?.getColliders().wallSolids.length || 0,
+      subterranean: globalThis.METROPOLIS_KITS?.getSubterraneanColliders().length || 0,
+    }),
     rideLiftImmediate(liftId, targetY) {
       const lift = C.liftShafts.find((l) => l.id === liftId);
       if (!lift || !lift.stops.includes(targetY)) return false;
