@@ -3,7 +3,7 @@
 Metropolis (1927) — v4.0 Zero-Dependency Single-File Builder
 
 Compiles modular studio department sources under src/ into a single,
-offline, zero-dependency HTML deliverable at dist/metropolis-v4.html.
+offline, zero-dependency HTML deliverable at root index.html.
 """
 
 from __future__ import annotations
@@ -15,8 +15,7 @@ from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "src"
-DIST_DIR = ROOT / "dist"
-OUT_FILE = DIST_DIR / "metropolis-v4.html"
+OUT_FILE = ROOT / "index.html"
 
 # Ordered manifest of department modules. Future gates (Steps 3–7) are
 # intentionally absent until earlier gates are approved.
@@ -69,7 +68,6 @@ def build() -> int:
         .replace("__BUILD_TIMESTAMP__", build_stamp)
     )
 
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
     OUT_FILE.write_text(html, encoding="utf-8")
 
     digest = hashlib.sha256(html.encode("utf-8")).hexdigest()[:12]

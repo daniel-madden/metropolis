@@ -37,8 +37,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-SHOT_DIR = ROOT / "screenshots" / "v4-final"
+DIST_HTML = ROOT / "index.html"
+SHOT_DIR = ROOT / "docs" / "screenshots" / "v4-final"
 
 
 def count_box_intersections(boxes: list[dict]) -> int:
@@ -415,15 +415,15 @@ def main() -> int:
             "gc01CrownFramed": gc01_framed,
         },
         "capturedScreenshots": [
-            "screenshots/v4-final/GC-01-day-final.png",
-            "screenshots/v4-final/GC-01-night-final.png",
-            "screenshots/v4-final/GC-01-ink-final.png",
-            "screenshots/v4-final/GC-03-babel-day-final.png",
-            "screenshots/v4-final/GC-03-babel-night-final.png",
-            "screenshots/v4-final/GC-05-stadium-final.png",
-            "screenshots/v4-final/GC-07-heart-final.png",
-            "screenshots/v4-final/ui-atlas-overview-final.png",
-            "screenshots/v4-final/ui-atlas-zoomed-final.png",
+            "docs/screenshots/v4-final/GC-01-day-final.png",
+            "docs/screenshots/v4-final/GC-01-night-final.png",
+            "docs/screenshots/v4-final/GC-01-ink-final.png",
+            "docs/screenshots/v4-final/GC-03-babel-day-final.png",
+            "docs/screenshots/v4-final/GC-03-babel-night-final.png",
+            "docs/screenshots/v4-final/GC-05-stadium-final.png",
+            "docs/screenshots/v4-final/GC-07-heart-final.png",
+            "docs/screenshots/v4-final/ui-atlas-overview-final.png",
+            "docs/screenshots/v4-final/ui-atlas-zoomed-final.png",
         ],
     }
 

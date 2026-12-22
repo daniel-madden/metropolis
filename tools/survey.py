@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         }''')
         views[name] = page.evaluate('survey33.camera()')
         print(name, views[name]['eye'],flush=True)
-        Path(f'screenshots/survey/{name}.jpg').write_bytes(base64.b64decode(data))
+        Path(f'docs/screenshots/survey/{name}.jpg').write_bytes(base64.b64decode(data))
     Path('world/views.json').write_text(json.dumps(views,indent=2)+'\n')
     page.keyboard.press('m')
     assert page.evaluate("uiDiagnostics.state().uiPage==='atlas' && uiDiagnostics.state().menu")

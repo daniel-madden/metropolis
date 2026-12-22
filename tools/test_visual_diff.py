@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INDEX_HTML = ROOT / "index.html"
 BASELINES_DIR = ROOT / "tools" / "baselines"
-DIFFS_DIR = ROOT / "screenshots" / "v4-qa" / "diffs"
+DIFFS_DIR = ROOT / "docs" / "screenshots" / "v4-qa" / "diffs"
 MAX_MEAN_DIFF_PCT = 3.0
 
 SHOTS = [

@@ -17,8 +17,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-SHOT_DIR = ROOT / "screenshots" / "v4-arch"
+DIST_HTML = ROOT / "index.html"
+SHOT_DIR = ROOT / "docs" / "screenshots" / "v4-arch"
 
 
 def main() -> int:

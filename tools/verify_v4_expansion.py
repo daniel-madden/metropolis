@@ -21,8 +21,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-SHOT_DIR = ROOT / "screenshots" / "v4-city-expansion"
+DIST_HTML = ROOT / "index.html"
+SHOT_DIR = ROOT / "docs" / "screenshots" / "v4-city-expansion"
 
 
 def main() -> int:
@@ -223,10 +223,10 @@ def main() -> int:
             "sweptFallNoTunnelOk": swept_fall_ok,
         },
         "capturedScreenshots": [
-            "screenshots/v4-city-expansion/GC-01-expansion.png",
-            "screenshots/v4-city-expansion/GC-03-babel-vista.png",
-            "screenshots/v4-city-expansion/GC-03-babel-night.png",
-            "screenshots/v4-city-expansion/GC-05-stadium-expansion.png",
+            "docs/screenshots/v4-city-expansion/GC-01-expansion.png",
+            "docs/screenshots/v4-city-expansion/GC-03-babel-vista.png",
+            "docs/screenshots/v4-city-expansion/GC-03-babel-night.png",
+            "docs/screenshots/v4-city-expansion/GC-05-stadium-expansion.png",
         ],
         "regressions": {
             "liftTraversalS1ToS5Ok": lift_ok,

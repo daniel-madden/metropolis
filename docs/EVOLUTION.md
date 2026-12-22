@@ -2,7 +2,7 @@
 
 How a 48 KB single-file silent-film timing prototype grew across 29 playable HTML builds—spanning **Codex**, **Antigravity**, and **Claude**—into two distinct candidate reconstructions preparing to merge into one.
 
-> **Current status:** Two builds are active candidates in [`candidates/`](../candidates/README.md). All earlier milestones and parallel studies are preserved unmodified in [`releases/`](../releases/README.md), organized by originating AI.
+> **Current status:** Two builds are active candidates in [`candidates/`](../archive/v3.3/README.md). All earlier milestones and parallel studies are preserved unmodified in [`releases/`](../archive/releases/README.md), organized by originating AI.
 
 ---
 
@@ -12,7 +12,7 @@ The project began with an unusual design question: *could you build a first-pers
 
 *Metropolis* (1927) became the testbed. The very first build, **`v0.1.0` — The Heart Machine** (48 KB, Codex), packed a WebGL 2 gantry, stamping pistons, elevated rail, ten-hour clock, procedural Web Audio, and a "close calls" timing loop into one file.
 
-![v0.1.0 Heart Machine](../screenshots/evolution/01-codex-v0.1.0-heart-machine.jpg)
+![v0.1.0 Heart Machine](screenshots/evolution/01-codex-v0.1.0-heart-machine.jpg)
 *`v0.1.0` — The Heart Machine (48 KB, Codex): stamping pistons, checkerboard industrial floor, elevated train, and "TAKE 01 · 0 CLOSE CALLS" timing loop.*
 
 ---
@@ -27,7 +27,7 @@ Over the next six Codex builds, the linear silent-film obstacle course transform
 
 | `v0.4` — City Life (75 KB) | `v1.2` — Monumental / Living City (168 KB) |
 | --- | --- |
-| ![v0.4 City Life](../screenshots/evolution/02-codex-v0.4-city-life.jpg) | ![v1.2 Monumental](../screenshots/evolution/03-codex-v1.2-monumental.jpg) |
+| ![v0.4 City Life](screenshots/evolution/02-codex-v0.4-city-life.jpg) | ![v1.2 Monumental](screenshots/evolution/03-codex-v1.2-monumental.jpg) |
 
 ---
 
@@ -43,7 +43,7 @@ Between `1.4` and `2.8` (all Codex), the project scaled vertically and adopted r
 
 | `v2.0` — Vertical City (225 KB) | `v2.3` — Radial City (287 KB) | `v2.8` — Human Scale (354 KB) |
 | --- | --- | --- |
-| ![v2.0 Vertical City](../screenshots/evolution/04-codex-v2.0-vertical-city.jpg) | ![v2.3 Radial City](../screenshots/evolution/05-codex-v2.3-radial.jpg) | ![v2.8 Human Scale](../screenshots/evolution/06-codex-v2.8-human-scale.jpg) |
+| ![v2.0 Vertical City](screenshots/evolution/04-codex-v2.0-vertical-city.jpg) | ![v2.3 Radial City](screenshots/evolution/05-codex-v2.3-radial.jpg) | ![v2.8 Human Scale](screenshots/evolution/06-codex-v2.8-human-scale.jpg) |
 
 ---
 
@@ -55,7 +55,7 @@ By `3.0`, the cumulative city had grown so complex that engine rewrites risked s
 - **Binding Reconstruction Standard (`RECONSTRUCTION.md`)**: Reframed the mission explicitly—*Metropolis* is not an Art Deco-inspired sandbox, but a historically grounded, film-derived reconstruction governed by 1927 film frames and UFA production art (Otto Hunte, Erich Kettelhut, Karl Vollbrecht), starting with the opening Grand Canyon / Babel vista (`GC-01`).
 - **`3.3` Civil Survey** (405 KB, Codex): Repositioned the opening observer on the balcony, cleared 191 of the 500 legacy clearance conflicts, added oriented vehicle footprint checks, and recorded repeatable Playwright survey scripts (see [`CIVIL-SURVEY.md`](CIVIL-SURVEY.md)).
 
-![v3.2 World Recovery](../screenshots/evolution/07-codex-v3.2-world-recovery.jpg)
+![v3.2 World Recovery](screenshots/evolution/07-codex-v3.2-world-recovery.jpg)
 *`v3.2` — World Recovery (402 KB, Codex): canonical recovered world baseline preserving all 20 film interiors, streets, transit, and schedules.*
 
 ---
@@ -65,21 +65,21 @@ By `3.0`, the cumulative city had grown so complex that engine rewrites risked s
 With [`RECONSTRUCTION.md`](../RECONSTRUCTION.md) established, the same film-derived reconstruction challenge was explored across three AI systems—producing genuinely different architectural and engineering strengths:
 
 ### Claude — Minimal Strata Experiment *(Archived)*
-[`releases/claude/metropolis-film-reconstruction.html`](../releases/claude/metropolis-film-reconstruction.html) (24 KB) was a barebones single-file experiment that barely scratched the reconstruction brief—kept in the archive only for completeness.
+[`releases/claude/metropolis-film-reconstruction.html`](../archive/releases/claude/metropolis-film-reconstruction.html) (24 KB) was a barebones single-file experiment that barely scratched the reconstruction brief—kept in the archive only for completeness.
 
-![Claude Film Reconstruction](../screenshots/evolution/08-claude-film-reconstruction.jpg)
+![Claude Film Reconstruction](screenshots/evolution/08-claude-film-reconstruction.jpg)
 *Claude experiment (24 KB, archived): minimal strata viewer kept for historical completeness.*
 
 ### Codex — Grand Canyon Study (**Candidate A — 1st Favorite**)
-Building directly on the 3.3 Civil Survey runtime, Codex produced [`candidates/codex-v3.3-grand-canyon.html`](../candidates/codex-v3.3-grand-canyon.html) (421 KB, also root [`index.html`](../index.html)): reworking Babel's upper drums, five-point apron, and lantern, adding 13 canyon blocks, oblique railway and motor crossings, and a verified continuous walking route across floors 36, 50, 100, and 176—while retaining all 283,771 instances, 20 original film interiors, 8 driveable cars, and full living-city schedules (see [`world/CANYON.md`](../world/CANYON.md)). Location-by-location accuracy still has a long way to go, but atmospherically and in sheer wanderable scale it remains the primary favorite.
+Building directly on the 3.3 Civil Survey runtime, Codex produced [`candidates/codex-v3.3-grand-canyon.html`](../archive/v3.3/codex-v3.3-grand-canyon.html) (421 KB, also root [`index.html`](../index.html)): reworking Babel's upper drums, five-point apron, and lantern, adding 13 canyon blocks, oblique railway and motor crossings, and a verified continuous walking route across floors 36, 50, 100, and 176—while retaining all 283,771 instances, 20 original film interiors, 8 driveable cars, and full living-city schedules (see [`world/CANYON.md`](../world/CANYON.md)). Location-by-location accuracy still has a long way to go, but atmospherically and in sheer wanderable scale it remains the primary favorite.
 
-![Candidate A — Codex Grand Canyon](../screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg)
+![Candidate A — Codex Grand Canyon](screenshots/evolution/10-candidate-codex-v3.3-grand-canyon.jpg)
 *Candidate A — Codex Grand Canyon Study (421 KB, 1st Favorite).*
 
 ### Antigravity — First-Person Five-Stratum Reconstruction (**Candidate B — 2nd Favorite**)
-Started as a clean-sheet outside test to benchmark the project from a fresh angle, Antigravity produced two iterative studies ([`study-1`](../releases/antigravity/metropolis-study-1.html) and [`study-2`](../releases/antigravity/metropolis-study-2.html), archived) before landing on [`candidates/antigravity-v3.3-first-person.html`](../candidates/antigravity-v3.3-first-person.html) (178 KB). That outside experiment unlocked a noticeably better **UI, menu hierarchy, architectural dossiers, and information/systems management**—alongside five walkable vertical strata, **Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy** visual modes, weather, 1.33:1 photo capture, cinema tour, and an in-game Provenance Ledger.
+Started as a clean-sheet outside test to benchmark the project from a fresh angle, Antigravity produced two iterative studies ([`study-1`](../archive/releases/antigravity/metropolis-study-1.html) and [`study-2`](../archive/releases/antigravity/metropolis-study-2.html), archived) before landing on [`candidates/antigravity-v3.3-first-person.html`](../archive/v3.3/antigravity-v3.3-first-person.html) (178 KB). That outside experiment unlocked a noticeably better **UI, menu hierarchy, architectural dossiers, and information/systems management**—alongside five walkable vertical strata, **Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy** visual modes, weather, 1.33:1 photo capture, cinema tour, and an in-game Provenance Ledger.
 
-![Candidate B — Antigravity](../screenshots/evolution/09-candidate-antigravity-v3.3.jpg)
+![Candidate B — Antigravity](screenshots/evolution/09-candidate-antigravity-v3.3.jpg)
 *Candidate B — Antigravity First-Person Architectural Reconstruction (178 KB, 2nd Favorite).*
 
 ---
@@ -91,4 +91,4 @@ Running an outside test paid off—each favorite now supplies a distinct half of
 - **Keep as the foundation (Candidate A — Codex):** The massive, atmospheric 283k-instance city that's genuinely fun to aimlessly meander through—all 20 original film interiors, 8 driveable period automobiles, multi-modal transit (elevated, trench, and cable/rack railways + 16 express lifts), 24-hour citizen/traffic/aircraft schedules, Canvas 2D fallback, and metre-scale civil-engineering diagnostics.
 - **Port into it (from Candidate B — Antigravity):** The superior UI, cleaner menus, architectural dossiers, information/systems management, in-game Provenance Ledger, and Nitrate B&W / Tinted 1927 / Kettelhut Ink / Stratigraphy visual modes.
 
-See [`candidates/README.md`](../candidates/README.md) for the full side-by-side comparison and step-by-step merge plan, and [`docs/CHANGELOG.md`](CHANGELOG.md) for the detailed release log.
+See [`candidates/README.md`](../archive/v3.3/README.md) for the full side-by-side comparison and step-by-step merge plan, and [`docs/CHANGELOG.md`](CHANGELOG.md) for the detailed release log.

@@ -22,8 +22,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-SHOT_DIR = ROOT / "screenshots" / "v4-ui"
+DIST_HTML = ROOT / "index.html"
+SHOT_DIR = ROOT / "docs" / "screenshots" / "v4-ui"
 
 
 def main() -> int:
@@ -224,10 +224,10 @@ def main() -> int:
             "photoFilename": photo_state["filename"],
         },
         "capturedScreenshots": [
-            "screenshots/v4-ui/ui-default-hud.png",
-            "screenshots/v4-ui/ui-dossier-modal.png",
-            "screenshots/v4-ui/ui-atlas-shell.png",
-            "screenshots/v4-ui/ui-photo-mode.png",
+            "docs/screenshots/v4-ui/ui-default-hud.png",
+            "docs/screenshots/v4-ui/ui-dossier-modal.png",
+            "docs/screenshots/v4-ui/ui-atlas-shell.png",
+            "docs/screenshots/v4-ui/ui-photo-mode.png",
         ],
         "regressions": {
             "liftTraversalS1ToS5Ok": lift_ok,

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-root = Path('screenshots/canyon')
+root = Path('docs/screenshots/canyon')
 root.mkdir(exist_ok=True)
 version = sys.argv[1]
 assert version in ('before','after')

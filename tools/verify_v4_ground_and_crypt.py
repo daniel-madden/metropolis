@@ -34,8 +34,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-SHOT_DIR = ROOT / "screenshots" / "v4-ground-and-crypt"
+DIST_HTML = ROOT / "index.html"
+SHOT_DIR = ROOT / "docs" / "screenshots" / "v4-ground-and-crypt"
 
 SHOTS = [
     {
@@ -251,7 +251,7 @@ def main() -> int:
             )
             out_path = SHOT_DIR / s["file"]
             nbytes = save_data_url(res["dataUrl"], out_path)
-            captured_files.append(f"screenshots/v4-ground-and-crypt/{s['file']}")
+            captured_files.append(f"docs/screenshots/v4-ground-and-crypt/{s['file']}")
             print(f"[verify] {s['file']} ({res['width']}x{res['height']}, {nbytes:,} B)")
 
         # 4. Gate 2–8 Regressions

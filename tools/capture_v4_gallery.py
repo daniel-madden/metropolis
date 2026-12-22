@@ -2,7 +2,7 @@
 """
 Metropolis (1927) — v4.0 Release Gallery Capture Suite (Default Nitrate B&W)
 
-Verifies that dist/metropolis-v4.html boots cleanly in default Nitrate B&W
+Verifies that index.html boots cleanly in default Nitrate B&W
 silver-gelatin grading with 0 console/page errors, and captures 10 HUD-free
 1280x960 (1.33:1 Academy matte) release stills into screenshots/v4/.
 """
@@ -16,8 +16,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-OUT_DIR = ROOT / "screenshots" / "v4"
+DIST_HTML = ROOT / "index.html"
+OUT_DIR = ROOT / "docs" / "screenshots" / "v4"
 
 SHOTS = [
     # Film-Still & Poster Compositions
@@ -171,7 +171,7 @@ def main() -> int:
             )
             out_path = OUT_DIR / s["file"]
             nbytes = save_data_url(res["dataUrl"], out_path)
-            captured.append(f"screenshots/v4/{s['file']}")
+            captured.append(f"docs/screenshots/v4/{s['file']}")
             print(f"[v4-gallery] {s['file']} ({res['width']}x{res['height']}, {nbytes:,} B)")
 
         browser.close()

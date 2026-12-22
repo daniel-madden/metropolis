@@ -24,7 +24,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
+DIST_HTML = ROOT / "index.html"
 
 
 def main() -> int:

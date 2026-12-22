@@ -1,4 +1,6 @@
-# Local QA diffs & Python caches (keep tools/ and tools/baselines/ tracked)
+# Build scratch & local QA diffs (keep root index.html, tools/, and tools/baselines/ tracked)
+dist/
+docs/screenshots/v4-qa/
 screenshots/v4-qa/
 __pycache__/
 *.pyc

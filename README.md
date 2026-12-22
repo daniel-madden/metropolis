@@ -2,9 +2,9 @@
 
 An offline, zero-dependency WebGL 2 architectural reconstruction of Fritz Lang's *Metropolis (1927)* compiled into a single playable HTML file.
 
-![Grand Canyon & New Tower of Babel — Nitrate B&W](screenshots/v4/01-grand-canyon-babel-day.png)
+![Grand Canyon & New Tower of Babel — Nitrate B&W](docs/screenshots/v4/01-grand-canyon-babel-day.png)
 
-**[Play (`index.html`)](index.html)** · **[Changelog](CHANGELOG.md)** · **[Reconstruction Standard](RECONSTRUCTION.md)** · **[Archive (`archive/`)](archive/README.md)**
+**[Play (`index.html`)](index.html)** · **[Changelog](docs/CHANGELOG.md)** · **[Reconstruction Standard](docs/RECONSTRUCTION.md)** · **[Archive (`archive/`)](archive/README.md)**
 
 ---
 
@@ -20,11 +20,11 @@ An offline, zero-dependency WebGL 2 architectural reconstruction of Fritz Lang's
 
 | Night Skyline & Sweeping Searchlights | Phased Moon, Clouds & Babel Crown |
 | :---: | :---: |
-| ![Night Skyline](screenshots/v4/02-night-skyline-searchlights.png) | ![Night Moon Phase](screenshots/v4-weather/03-night-moon-phase.png) |
+| ![Night Skyline](docs/screenshots/v4/02-night-skyline-searchlights.png) | ![Night Moon Phase](docs/screenshots/v4-weather/03-night-moon-phase.png) |
 
 | `S3` Night Rain & Wet-Asphalt Reflections | Kettelhut's 5-Fold Babel & Exterior Lifts |
 | :---: | :---: |
-| ![Street Rain Night](screenshots/v4-weather/04-street-rain-night.png) | ![Babel Architectural Audit](screenshots/v4/babel-detail-audit.png) |
+| ![Street Rain Night](docs/screenshots/v4-weather/04-street-rain-night.png) | ![Babel Architectural Audit](docs/screenshots/v4/babel-detail-audit.png) |
 
 ---
 
@@ -46,18 +46,18 @@ Download and open [`index.html`](index.html) directly in any modern desktop brow
 ## Technical Architecture
 
 - **WebGL 2 Instanced Renderer:** Renders `32,800` architectural and simulation instances in **5** static base / **8** total GPU draw calls using zero-GC pre-allocated typed arrays, procedural sky/cloud/celestial shaders, analytic Babel shadows, and exact polar-wedge colliders.
-- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by a pure-data `src/world-contract.js` single source of truth) compile via zero-dependency `python3 tools/build_v4.py` into a single ~397 KB offline deliverable (`dist/metropolis-v4.html` → `index.html`).
+- **Single-File Build Pipeline:** Modular department sources under `src/` (driven by a pure-data `src/world-contract.js` single source of truth) compile via zero-dependency `python3 tools/build_v4.py` directly into root [`index.html`](index.html) (~397 KB).
 - **Unified 5-Gate Test Suite:** Zero-footprint Playwright runner (`python3 tools/run_all_tests.py`) verifies offline bundle integrity & WebGL context recovery, GLSL shader logs & procedural audio, 200-input UI/resize fuzzing, 20-second performance/heap soak, and Pillow/NumPy `Nitrate B&W` visual regression diffs (`tools/baselines/`).
 
 ---
 
 ## Repository Structure
 
-- [`index.html`](index.html) — Canonical `v4.0` single-file offline build (~397 KB, identical to `dist/metropolis-v4.html`).
+- [`index.html`](index.html) — Canonical `v4.0` single-file offline build (~397 KB).
 - [`src/`](src/) — Modular `v4.0` engine, architecture, streetscape, look-dev, simulation, audio, and UI modules.
 - [`tools/`](tools/) — Zero-dependency `build_v4.py` compiler, 5-gate test runner (`run_all_tests.py`), and `baselines/`.
-- [`screenshots/v4/`](screenshots/v4/) — Curated `1280×960` (`1.33:1`) `Nitrate B&W` release stills.
-- [`archive/`](archive/README.md) — Preserved read-only `v3.3` donor milestones (`archive/v3.3/`, with earlier `v0.1.0`–`v3.2` snapshots in [`releases/`](releases/README.md)).
+- [`docs/`](docs/) — Reconstruction standard, contributor rules, `CHANGELOG.md`, and curated `v4` screenshots (`docs/screenshots/v4/`).
+- [`archive/`](archive/README.md) — Preserved read-only `v3.3` donor milestones (`archive/v3.3/`), historical `releases/` (`v0.1.0`–`v3.2`), and `world/` baseline.
 
 ---
 

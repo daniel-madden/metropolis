@@ -19,8 +19,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-GALLERY_DIR = ROOT / "screenshots" / "v4-gallery"
+DIST_HTML = ROOT / "index.html"
+GALLERY_DIR = ROOT / "docs" / "screenshots" / "v4-gallery"
 
 # 20 Heroic 3D Stills (1280x960 · 1.33:1)
 SHOTS_3D = [
@@ -383,7 +383,7 @@ def main() -> int:
         "count": len(captured),
         "pageErrors": page_errors,
         "consoleErrors": console_errors,
-        "outputDir": "screenshots/v4-gallery",
+        "outputDir": "docs/screenshots/v4-gallery",
     }
     print(json.dumps(summary, indent=2))
     return 0 if ok else 1

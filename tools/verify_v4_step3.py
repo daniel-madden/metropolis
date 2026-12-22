@@ -2,7 +2,7 @@
 """
 Metropolis (1927) — v4.0 Gate 3 Automated Verification
 
-1. Confirms WebGL 2 renders dist/metropolis-v4.html with 0 console/page errors.
+1. Confirms WebGL 2 renders index.html with 0 console/page errors.
 2. Captures 1.33:1 (960x720) greybox screenshots of GC-01 through GC-08 into
    screenshots/v4-greybox/.
 3. Verifies M-key toggle to Step 2 2D Master Plan with live player marker.
@@ -19,8 +19,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST_HTML = ROOT / "dist" / "metropolis-v4.html"
-SHOT_DIR = ROOT / "screenshots" / "v4-greybox"
+DIST_HTML = ROOT / "index.html"
+SHOT_DIR = ROOT / "docs" / "screenshots" / "v4-greybox"
 
 
 def main() -> int:
